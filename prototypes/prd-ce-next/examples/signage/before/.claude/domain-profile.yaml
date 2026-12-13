@@ -1,0 +1,4 @@
+# Minimal domain profile for the example project (prefix -> owning file).
+id_prefixes:
+  CFD:  { file: "SoT/SoT.customer_feedback.md",     description: "Customer feedback" }
+  PER:  { file: "SoT/SoT.USER_JOURNEYS.md",         description: "Personas" }

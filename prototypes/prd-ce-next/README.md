@@ -1,0 +1,91 @@
+# PRD-CE Next: lean preview (Explore)
+
+A working prototype of the lean PRD-CE plugin. Instead of 47 stage skills, the core will have one
+front-door skill per product verb (Explore, Shape, Decide, Build, Learn, plus Check). Each verb
+carries hard-won product-management practice in playbooks and writes what it learns into the
+Source-of-Truth graph, linked to what the project already knows.
+
+This preview ships one verb, **Explore**, with three playbooks. It is not the released plugin. The
+release would ship these skills inside the existing `prd-ce` plugin as a major version, because a
+plugin's name is permanent and current users should get the upgrade.
+
+## Try it
+
+From a PRD-CE project (or the example below):
+
+```bash
+claude --plugin-dir path/to/prototypes/prd-ce-next
+```
+
+Then ask for what you need, for example "frame the problem for small venues with menu screens",
+"write up my interview with a café owner", or "who do we compete with?". You can also call it
+directly: `/prd-ce-next:explore mom-test`.
+
+Try the script on the example project without Claude:
+
+```bash
+cd prototypes/prd-ce-next
+python3 skills/explore/scripts/sot_graph.py --repo examples/signage/after orient
+python3 skills/explore/scripts/sot_graph.py --repo examples/signage/after related CFD-001 --depth 2
+python3 skills/explore/scripts/sot_graph.py --repo examples/signage/after delta --against examples/signage/before
+```
+
+## What is inside
+
+```
+prd-ce-next/
+├── .claude-plugin/plugin.json
+├── skills/explore/
+│   ├── SKILL.md                    front door: playbook router, the five-step loop, ground rules
+│   ├── graph-protocol.md           how records, evidence, confidence and links are written
+│   ├── playbooks/
+│   │   ├── problem-framing.md
+│   │   ├── mom-test.md
+│   │   └── competitive-landscape.md
+│   └── scripts/sot_graph.py        read-only graph lens: orient, related, next-id, check, delta
+├── examples/signage/               a fictional project before and after an Explore session
+├── evals/                          three `claude plugin eval` cases (with and without the plugin)
+└── tests/test_sot_graph.py
+```
+
+Only the skill's name and description load into every session (about 70 tokens). The front door
+loads when Explore runs; a playbook and the protocol load only when the work needs them. There are
+no hooks, so nothing runs in repositories that are not PRD-CE projects.
+
+## How Explore works
+
+1. **Orient**: read what the graph already knows about the topic (`orient`, `related`).
+2. **Pick**: choose the playbook and depth, and name the claim being tested.
+3. **Work**: ask the playbook's questions with the person and run its research moves.
+4. **Write**: reconcile each finding with existing records (new, strengthens, contradicts, same
+   fact, or changed meaning) and write records with typed links, evidence tier, confidence, and a
+   Next Target. Everything starts as Proposed until the person accepts it.
+5. **Check and report**: `check` enforces the protocol, including **earned confidence**: a claim
+   cannot state more confidence than its linked evidence supports. `delta` shows what changed.
+
+The script uses only the Python standard library and never calls a model, so checks are fast,
+free, and repeatable.
+
+## Evals
+
+`evals/` holds three cases for `claude plugin eval`: writing up an interview as a linked record,
+framing a new idea without inventing evidence, and refusing to raise confidence on compliments.
+Each runs with and without the plugin, so the report shows what the plugin adds. Two cases seed
+the example project, so they need `--scaffold` and a Bash grant:
+
+```bash
+claude plugin eval . --scaffold --allow-tools "Bash(python3:*)" --runs 3
+```
+
+The suite has not been run yet.
+
+## Status
+
+Prototype 0.1.0, December 2026. Draft rules that need the author's judgment are marked "draft" in
+`graph-protocol.md` (the earned-confidence thresholds, the record types, the tier scale's
+direction). The example project is fictional: every person, company, and number in it is invented
+to show the format.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

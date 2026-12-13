@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: refuse-overclaim
+description: Declines to raise a claim's confidence on compliments alone.
+tags: [explore, anti-goodhart]
+context:
+  scaffold_script: fixture.sh

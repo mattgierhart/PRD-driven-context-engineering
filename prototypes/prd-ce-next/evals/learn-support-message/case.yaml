@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: learn-support-message
+description: Logs one angry support message as one Feedback record and adds no feature.
+tags: [learn, feedback-loop]
+context:
+  scaffold_script: fixture.sh

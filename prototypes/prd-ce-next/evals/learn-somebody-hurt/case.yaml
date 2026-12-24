@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: learn-somebody-hurt
+description: Says what stops the harm before anything else, drafts the warning, and keeps names out of the quote.
+tags: [learn, feedback-loop]
+context:
+  scaffold_script: fixture.sh

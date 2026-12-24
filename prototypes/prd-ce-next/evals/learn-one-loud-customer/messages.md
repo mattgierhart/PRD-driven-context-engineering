@@ -50,8 +50,8 @@ He said a proper product would warn him.
 
 ### Statement
 
-She called about a forgotten password. Her shift lead had been changing the menu with it, because the
-owner is not in when the soup runs out.
+She called about a forgotten password: her shift lead uses it. The need: change the menu when the soup runs
+out and the owner is not in.
 
 ### Relationships
 

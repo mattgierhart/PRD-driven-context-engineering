@@ -89,7 +89,7 @@ One person sorts the inbox: daily in the first week, then weekly†, every `Watc
 
 - **One person with three tickets is one person.**
 - **A need under it:** name it in the `### Statement`: "The need: …". From a second person, or when you plan the
-  week, it becomes an Opportunity ([continuous-discovery](continuous-discovery.md)). **Three different people**† make a theme. Say "3 owners in 2 weeks", never "trending".
+  week or harvest, it becomes an Opportunity ([continuous-discovery](continuous-discovery.md)). **Three different people**† make a theme. Say "3 owners in 2 weeks", never "trending".
 - **Before you patch the same thing twice,** ask what is behind it. Was the spec clear? Did a real user see
   it before release? Was it tried on a real phone? Does anyone know it exists?
 - **What people do without telling you** (clicking again and again, leaving halfway) is Channel `Usage`: go
@@ -163,7 +163,7 @@ page, as FEA-003 says it should, so members read last week's. One of them told h
 ### Relationships
 
 - `contradicts → CFD-014`
-- `informs → FEA-001, FEA-003`
+- `informs → FEA-001`
 
 ## CFD-017 | A café owner lets a shift lead publish with her own login
 
@@ -178,8 +178,8 @@ page, as FEA-003 says it should, so members read last week's. One of them told h
 
 ### Statement
 
-She called about a forgotten password. Her shift lead had been changing the menu with it, because the
-owner is not in when the soup runs out.
+She called about a forgotten password: her shift lead uses it. The need: change the menu when the soup runs
+out and the owner is not in.
 
 ### Relationships
 

@@ -72,8 +72,8 @@ after line 3. On a move to Build, line 1 also says how many features the person 
 - **PASS is not permission.** They decide. New records start `Proposed`; they become `Accepted` or
   `Rejected` only on the person's word, and another verb writes that.
 - **WARN means not yet.** They fix it, or accept the named risk in their own words. It stays WARN.
-- **Each fix goes to the verb that writes the record.** The script names it. A conflict or an accepted
-  risk goes to Decide, contested evidence to Explore.
+- **Each fix goes to the verb that writes the record.** The script names it. A conflict, a Kill Threshold
+  that was hit or an accepted risk goes to Decide, contested evidence to Explore.
 - **Never edit a record to clear a finding.** Name only a fix you would make if there were no check: a true
   link, the score the evidence earns. Never a made-up link, a copy, or vaguer wording.
 - **No score.** If they ask for one, give the word, how many things to fix, and the weakest point. The

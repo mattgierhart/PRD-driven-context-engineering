@@ -54,6 +54,8 @@ Never ask "would you pay?". Ask what they pay today.
   Landscape is a WARN, and only for Decide and Shape.
 - **What those records rest on comes in too**, with the evidence against it, and always the Product Type
   and Target rules.
+- **What the move is there to settle is a question, not a finding:** a Kill Threshold that was hit, on the
+  way to Decide; a contested claim, on the way to Explore. In every other move they count.
 - **Errors elsewhere do not count.** Name each under "Left out". If one is about this choice, say it first.
 
 **Other counts are questions, never findings.** Ask why when there are fewer. Decide: three pains*
@@ -71,6 +73,7 @@ to five behind it*, and three journeys*.
 - **Many symptoms, one cause.** If an item "rests on" another, start with the other. A new target flags
   every record written for the old one. Each has to be reread. Linking the new rule and stopping there
   gives a PASS for the wrong customer.
+- **A Kill Threshold was hit:** say so first, in the words of the record. The person decides what happens next.
 - **The same blocker twice**, with no accepted risk on it: the fix is not working.
 
 <!-- MATT: how you word a BLOCK so the team fixes the cause and does not argue -->

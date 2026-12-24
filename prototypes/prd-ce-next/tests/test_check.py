@@ -30,6 +30,7 @@ MOVES = ("decide", "shape", "build", "learn", "explore")
 NEVER = "readiness.py"
 RIVALS = ("Direct", "Direct", "Direct", "Adjacent", "Adjacent", "Workaround", "Do-nothing")
 FEEDBACK = "SoT/SoT.customer_feedback.md"
+PASSED = "Passing, 2026-12-20"
 SIGNED = 'Founder, 2026-12-15: "Yes, this one."'
 AIM = "designed-for → BR-002"
 
@@ -60,7 +61,7 @@ def make_sound() -> dict:
                                      "What we saw": "Venues use it for one screen and give up when a second price changes."})
     graph["EPIC-01"]["fields"]["State"] = "Testing"
     for test in ("TEST-001", "TEST-002"):
-        graph[test]["fields"]["Result"] = "Passing, 2026-12-20"
+        graph[test]["fields"]["Result"] = PASSED
     return graph
 
 
@@ -315,19 +316,40 @@ def test_an_older_project_is_told_which_line_to_add_and_where(tmp_path):
 
 
 def test_wrong_pass_1_tests_that_never_ran(tmp_path):
-    for n, state in enumerate(("Testing", "Complete")):
+    for state, rule, fix in (("Testing", "tests-never-run", ""), ("Complete", "complete-untested", ", or reopen the epic")):
         graph = change("TEST-001", Result="Not run", graph=change("TEST-002", Result="Not run",
                                                                   graph=change("EPIC-01", State=state)))
-        root = write_graph(tmp_path / str(n), graph)
+        root = write_graph(tmp_path / state, graph)
         data = verdict(root, "--to", "learn")
-        assert data["verdict"] == "BLOCK" and ("EPIC-01", "tests-never-run") in rules(data)
-        assert text(root, "--to", "learn")[2] == "Fix first: EPIC-01: run the tests and record the Result → Build."
+        assert data["verdict"] == "BLOCK" and rules(data) == [("EPIC-01", rule)]  # said once, not by both scripts
+        assert text(root, "--to", "learn")[2] == f"Fix first: EPIC-01: run the tests and record the Result{fix} → Build."
     assert verdict(write_graph(tmp_path / "c", graph), "--all")["verdict"] == "BLOCK"  # Complete says it was tested
 
 
 def test_wrong_pass_1b_some_tests_never_ran(tmp_path):
     data = verdict(write_graph(tmp_path, change("TEST-002", Result="Not run")), "--to", "learn")
     assert data["verdict"] == "WARN" and rules(data) == [("EPIC-01", "tests-not-run")]
+
+
+@pytest.mark.parametrize("first, second, expected, said", [
+    ("Not run", PASSED, "WARN", [("EPIC-01", "complete-untested")]),
+    ("Failing, 2026-12-20", PASSED, "BLOCK", [("TEST-001", "failing-test")]),
+    ("Failing, 2026-12-20", "Not run", "BLOCK", [("EPIC-01", "complete-untested"), ("TEST-001", "failing-test")]),
+    # The graph check reads the first word, so only Check sees that a run was not whole.
+    ("Passing (2 of 9), 2026-12-20", PASSED, "WARN", [("EPIC-01", "tests-not-run")]),
+    ("Passing (2 of 9), 2026-12-20", "Passing, 3 failed, 2026-12-20", "BLOCK", [("EPIC-01", "tests-never-run")]),
+    ("Passing (2 of 9), 2026-12-20", "Not run", "BLOCK", [("EPIC-01", "tests-never-run"), ("EPIC-01", "complete-untested")]),
+])
+def test_wrong_pass_1c_a_complete_epic_hears_each_thing_once(tmp_path, first, second, expected, said):
+    graph = change("TEST-001", Result=first, graph=change("TEST-002", Result=second, graph=change("EPIC-01", State="Complete")))
+    for scope in (["--to", "learn"], ["EPIC-01"]):
+        data = verdict(write_graph(tmp_path, graph), *scope)
+        assert data["verdict"] == expected and rules(data) == said
+
+
+def test_wrong_pass_1d_a_complete_epic_with_no_test_at_all(tmp_path):
+    data = verdict(write_graph(tmp_path, change("EPIC-01", State="Complete", graph=untyped("Test"))), "--to", "learn")
+    assert data["verdict"] == "BLOCK" and rules(data) == [("EPIC-01", "complete-untested")]
 
 
 def test_wrong_pass_2_a_floor_nobody_looked_at(tmp_path):
@@ -487,8 +509,9 @@ def test_a_field_written_twice_is_not_read_as_its_first_line(tmp_path, move, rid
 @pytest.mark.parametrize("move, rid, fields, expected", [
     ("shape", "BR-002", dict(Status="Accepted, pending legal", Decided_By=SIGNED), "BR-002 says `Accepted, pending legal`"),
     ("decide", "CFD-001", dict(Status="Accepted, then rejected 2026-12-20"), "CFD-001 says `Accepted, then rejected 2026-12-20`"),
-    ("learn", "TEST-001", dict(Result="Passing locally"), "TEST-001 says `Passing locally`"),
-    ("learn", "TEST-001", dict(Result="Passing, one test skipped"), "TEST-001 says `Passing, one test skipped`"),
+    ("learn", "TEST-001", dict(Result="Passing locally, 2026-12-20"), "TEST-001 says `Passing locally, 2026-12-20`"),
+    ("learn", "TEST-001", dict(Result="Passing, one test skipped, 2026-12-20"),
+     "TEST-001 says `Passing, one test skipped, 2026-12-20`"),
     ("learn", "EPIC-01", dict(State="Complete, except payments"), "EPIC-01 says `Complete, except payments`"),
 ])
 def test_what_follows_the_first_word_is_a_question(tmp_path, move, rid, fields, expected):
@@ -504,7 +527,7 @@ def test_open_boxes_count_once_the_epic_says_it_is_complete(tmp_path, state, exp
     path.write_text(path.read_text(encoding="utf-8").replace("### Relationships", "- [x] Sign in\n- [ ] Harvest\n\n### Relationships"),
                     encoding="utf-8")
     data = verdict(root, "--to", "learn")
-    assert data["verdict"] == expected and (("EPIC-01", "unfinished-below") in rules(data)) == (expected == "WARN")
+    assert data["verdict"] == expected and rules(data) == [("EPIC-01", "complete-open-boxes")] * (expected == "WARN")
 
 
 def test_one_epic_tested_does_not_cover_another(tmp_path):
@@ -602,7 +625,7 @@ def test_an_unclosed_fence_can_hide_the_record_that_matters(tmp_path):
     against("KPI-001", Evidence_Tier="5", Confidence="1/5 (a guess)"),
     change("BR-001", Status="Accepted", Decided_By=SIGNED),
     change("BR-003", like="BR-001", links=["informed-by → CFD-001", "supersedes → BR-001"]),
-    change("TEST-001", Result="Passing, 9 of 9, 0 failed, 12/20/2026"),
+    change("TEST-001", Result="Passing, 9 of 9, 0 failed, 2026-12-20"),
     change("CFD-001", Why_Now="None of the venues has staff for it"),
     change("CFD-002", Confidence="4/5 (they hired someone)", Evidence_Tier="1"),
     change("FEA-002", like="FEA-001", Status="Rejected"),
@@ -828,6 +851,46 @@ def test_a_contested_claim_goes_back_to_explore(tmp_path):
     assert rules(data)[0] == ("CFD-001", "contested") and data["blockers"][0]["hand_to"] == "explore"
 
 
+KILLED = change("CFD-015", Against_Target="Kill threshold hit", Value="41 minutes",
+                links=["monitors → KPI-001", "contradicts → CFD-001"],
+                graph=change("KPI-001", Kill_Threshold="Above 30 on day 30; fix publishing first"))
+
+
+@pytest.mark.parametrize("move", ["shape", "build", "learn", "explore"])
+def test_a_kill_threshold_that_was_hit_stops_every_move_but_one(tmp_path, move):
+    """Ruling 81. It leads the warnings, and it goes to Decide."""
+    root = write_graph(tmp_path, KILLED)
+    data = verdict(root, "--to", move)
+    assert data["verdict"] == "WARN" and rules(data)[0] == ("CFD-015", "kill-threshold-hit")
+    assert data["blockers"][0]["hand_to"] == "decide" and data["blockers"][0]["rests_on"] == []
+    why, fix = text(root, "--to", move)[1:3]
+    assert "hit the Kill Threshold of KPI-001" in why and "take it to Decide" not in why  # line 3 says so
+    assert "what happens next" in why
+    assert "ask what happens next" in fix and fix.endswith("→ Decide.")
+
+
+def test_on_the_way_to_decide_a_hit_is_the_reason_to_go(tmp_path):
+    """The other way round the check would send them where they are going, and say "not yet"."""
+    alone = change("CFD-015", Against_Target="Kill threshold hit")  # it contradicts no claim
+    for name, graph, expected in (("alone", alone, "PASS"), ("claim", KILLED, "WARN")):
+        root = write_graph(tmp_path / name, graph)
+        data = verdict(root, "--to", "decide")
+        assert data["verdict"] == expected and "kill-threshold-hit" not in {r for _, r in rules(data)}
+        assert asked(data)["kill-threshold-hit"][0].startswith("CFD-015 hit the Kill Threshold of KPI-001")
+        assert "The choice about CFD-015 cannot wait: a Kill Threshold was hit." in text(root, "--to", "decide")[0]
+        assert data["elsewhere"]["warnings"] == 0  # and it is not counted as somebody else's problem
+    assert rules(data) == [("CFD-001", "contested")]  # nothing new rests on that claim until it is settled
+    assert verdict(write_graph(tmp_path / "alone", alone), "--to", "build")["verdict"] == "WARN"  # through its metric
+
+
+def test_once_the_person_chose_only_the_claim_is_left(tmp_path):
+    graph = change("BR-003", like="BR-001", Kind="Policy", links=["informed-by → CFD-015"], Confidence="1/5 (one reading)", graph=KILLED)
+    for move in ("shape", "build"):
+        assert rules(verdict(write_graph(tmp_path / move, graph), "--to", move)) == [("CFD-001", "contested")]
+    data = verdict(write_graph(tmp_path / "explore", graph), "--to", "explore")
+    assert data["verdict"] == "PASS" and asked(data)["contested"] == ["CFD-001"]  # finding out is what Explore is for
+
+
 # ----------------------------------------------------------------------------- questions for the person
 
 
@@ -839,7 +902,23 @@ def test_questions_never_change_the_verdict(tmp_path):
     questions = asked(data)
     assert questions["kill-date-passed"] == ["CFD-001"] and questions["no-p0"] == ["FEA-001"]
     assert questions["two-targets"] == ["BR-002", "BR-009"]
-    assert questions["reading-against-threshold"] == ["CFD-015 (4 minutes) on KPI-001 (kill: above 30)"]
+
+
+def test_a_reading_is_asked_about_only_while_it_does_not_say(tmp_path):
+    for name, graph in (("said", SOUND), ("silent", change("CFD-015", drop="Against Target"))):
+        questions = asked(verdict(write_graph(tmp_path / name, graph), "--to", "build"))
+        assert questions.get("reading-against-threshold") == (
+            ["CFD-015 (4 minutes) on KPI-001 (kill: above 30)"] if name == "silent" else None)
+
+
+def test_a_metric_past_its_date_is_asked_about_until_a_reading_is_in(tmp_path):
+    late = change("KPI-001", Kill_Threshold="Above 30 on 2027-01-10")
+    on = lambda name, graph, day: asked(verdict(write_graph(tmp_path / name, graph), "--to", "explore", "--today", day))
+    assert "reading-due" not in on("a", late, "2027-01-09") and on("a", late, "2027-01-11")["reading-due"] == ["KPI-001"]
+    read = change("CFD-019", like="CFD-015", Source="test, 2027-01-10", graph=late)
+    assert not {"reading-due", "kill-date-passed"} & set(on("b", read, "2027-01-11"))
+    unread = on("c", {i: r for i, r in late.items() if i != "CFD-015"}, "2027-01-11")
+    assert unread["reading-due"] == ["KPI-001"] and "metric-without-reading" not in unread  # one line about it, not two
 
 
 def test_every_feature_first_is_a_question_and_so_is_a_pain_nobody_answers(tmp_path):

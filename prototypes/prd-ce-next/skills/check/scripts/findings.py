@@ -158,11 +158,6 @@ def weak_records(graph: sg.Graph, links: Links) -> List[sg.Finding]:
             warn("evidence-overrated", rid, f"states {rec.confidence}/5 at tier {rec.tier}; 4/5 needs money "
                  "spent, a person hired or a script built, which is tier 1 or 2")
 
-        if rec.type == "epic" and rec.status != "complete":  # a finished one may have built something since retired
-            gone = [i for i in graph.linked(rid, ("implements",)) if i in graph.records and not graph.records[i].active]
-            if gone:
-                warn("rests-on-retired", rid, "builds " + some([f"{i} ({graph.records[i].status})" for i in gone]))
-
         # Evidence against a claim is `contested` in the graph check, which weighs it. Nothing there
         # weighs what stands against a choice, a design or other evidence, or one claim against another.
         # A person who gave an answer after it came in has dealt with it.
@@ -285,7 +280,9 @@ def result_of(test: sg.Record) -> str:
 
 
 def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:
-    """What Learn has to trust about each epic: it was tested, and what it needs is built."""
+    """What Learn has to trust about each epic: it was tested, and what it needs is built. For a Complete
+    epic, sot_graph.py names the tests that failed or never ran and the open boxes. It reads only the first
+    word of a Result, so a test that partly passed is named here."""
     out: List[sg.Finding] = []
     built = {e.target for r in graph.records.values() if r.prefix == "EPIC" and r.status in DONE
              for e in graph.outbound(r.id)}
@@ -297,23 +294,23 @@ def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:
         specs = graph.linked(epic.id, ("implements",))
         tests = {t.id: graph.linked(t.id, ("verifies",)) for t in graph.of_type("test")}
         states = {t: result_of(graph.records[t]) for t, checks in tests.items() if set(specs) & set(checks)}
-        words = [f"{t} {state}" for t, state in states.items() if state != "passed"]
-        if "passed" not in states.values():
+        done = epic.status == "complete"
+        owed = {t: state for t, state in states.items() if state != "passed"
+                and (not done or state.startswith("only partly"))}
+        words = [f"{t} {state}" for t, state in owed.items()]
+        if (owed and "passed" not in states.values()) or not (states or done):
             add("error", "tests-never-run", "no test on what it built has passed"
                 + (f": {some(words, 3)}" if states else "; it has no test at all"))
-        elif any(state != "failed" for state in states.values() if state != "passed"):
+        elif any(state != "failed" for state in owed.values()):
             add("warn", "tests-not-run", f"not every test on it has passed: {some(words, 3)}")
         bare = [i for i in alive(specs) if i[:2] in ("FE", "UJ") and not any(i in checks for checks in tests.values())]
         if bare and states:
             add("warn", "spec-without-test", f"no test checks {some(bare)}")
         waits = [f"{i} is {graph.records[i].fields.get('state', 'not finished')}"
                  for i in alive(graph.linked(epic.id, ("depends-on",))) if graph.records[i].status not in DONE]
-        still_open = sum(bool(re.match(r"\s*[-*]\s+\[ \]", line)) for line in epic.prose)
-        if epic.status != "complete":  # once it is out, its journeys may grow by a feature for a later epic
+        if not done:  # once it is out, its journeys may grow by a feature for a later epic
             waits += [f"{i} is in no finished epic" for spec in alive(specs)
                       for i in alive(graph.linked(spec, ("requires",), ("FEA",))) if i not in built]
-        elif still_open:  # an epic in Testing may still have its last steps to do
-            add("warn", "unfinished-below", f"it is Complete, with {still_open} of its boxes not ticked")
         if waits:
             add("warn", "unfinished-below", f"it needs something unfinished: {some(dict.fromkeys(waits), 3)}")
     return out

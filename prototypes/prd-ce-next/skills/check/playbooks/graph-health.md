@@ -100,9 +100,9 @@ stays.
 | 30 to 90 days ago* | Review before anything new depends on it |
 | Over 90 days ago* | History. Check it against today first |
 
-Stale does not mean wrong. Judge age by the date in the record, never the file's. The script ages claims
-only, so read the dates on prices, rules and features yourself. When a Kill Criteria date has passed, ask
-first: "Did we run this test?"
+Stale does not mean wrong. Judge age by the date in the record, never the file's. The script ages only
+claims and lessons, so read the dates on prices, rules and features yourself. When a Kill Criteria date has
+passed, ask first: "Did we run this test?"
 
 <!-- MATT: how old is too old for a customer claim, a price, and a technical choice -->
 <!-- MATT: two rules that looked fine alone and broke together, and how you scoped them -->

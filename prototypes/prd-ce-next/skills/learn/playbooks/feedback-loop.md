@@ -62,8 +62,8 @@ Harm decides; count only breaks ties. One report of lost data is Critical. Anger
 | Low | An edge case, a small annoyance | At the weekly review |
 
 **Critical: first say what stops the harm now** ("take the screen down"). Then draft a warning to everybody else
-it could hit; the person sends it. The fix is Build's: write the record at once, `Severity: Critical` and
-`Disposition: Build`. Write `Severity` whenever there is harm: the scripts sort by it.
+it could hit; the person sends it. The fix is Build's: write at once `Severity: Critical`, `Disposition: Build` and
+who was warned. Write `Severity` for any harm: the scripts sort by it.
 
 One person sorts the inbox: daily in the first week after release, then weekly†, every `Watch` included.
 
@@ -105,9 +105,9 @@ One person sorts the inbox: daily in the first week after release, then weekly�
 Draft the reply for the person to send: what we understood, what happens next, when they will hear again.
 Promise nothing that nobody has decided. A no gets a reply too.
 
-When `orient` says "Fixed, TEST-005 is Passing", draft that message too, and one to everybody you warned. Ask
-them to try it: whether it works is their test, not ours. Once it is sent, set `Closed`, with the date and how
-it ended in brackets.
+When `orient` says "Fixed, TEST-005 is Passing", ask first: **"Do they have the new version?"** A passing test is
+no release. Then draft that message, and one to everybody you warned: try it. Once sent, set
+`Closed`, with the date and how it ended in brackets.
 
 <!-- MATT: how you tell a user no and keep them -->
 
@@ -124,11 +124,11 @@ it ended in brackets.
 
 ## 8. What to write
 
-- **The statement:** what they expected, and what happened. **`### Evidence`:** their words, unedited.
+- **The statement:** what they expected, what happened. **`### Evidence`:** their words, names replaced.
 - **`Channel`:** In-app, Support, Community, Survey, Direct (a text to you, too), Usage. The tool's
   name goes in `Source`.
-- **Links:** `supports →` or `contradicts →` the claim it bears on, `informs →` the feature. None fits: leave it
-  out; `check` warns, and the warning is true.
+- **Links:** `supports →` or `contradicts →` the claim it bears on. A defect always `informs →` its feature, or
+  `open-fault` misses it. None fits: `check` warns, rightly.
 - **Leave out** how we work, whose fault it was, and which file to change.
 
 ## 9. Worked example

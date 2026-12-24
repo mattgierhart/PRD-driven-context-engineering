@@ -237,7 +237,7 @@ def test_when_the_fault_is_fixed_the_user_is_told(tmp_path):
     graph, found = findings(tmp_path, {**STORY, "TEST-005": SHOWN.format(result="Passing, 2027-02-27")})
     assert "open-fault" not in {f.rule for f in found}
     note = next(g.notes["CFD-016"] for g in sg.find_gaps(graph, "learn", TODAY, 90) if g.gap == "feedback-open")
-    assert "Fixed, TEST-005 is Passing: tell them, then close it" in note
+    assert "Fixed, TEST-005 is Passing: tell them once they have the new version, then close it" in note
     assert 'When `orient` says "Fixed, TEST-005 is Passing"' in play("feedback-loop")
 
 

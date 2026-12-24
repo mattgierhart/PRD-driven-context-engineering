@@ -394,7 +394,8 @@ def test_a_record_that_rests_on_a_retired_one(tmp_path, link, fires):
         assert [(f.id, f.severity) for f in hits] == ([("BR-002", "warn")] if fires else [])
         assert not fires or hits[0].message == (
             f"rests on BR-040 ({status.split()[0].lower()}); reread it against what replaced the old record, "
-            "change what no longer holds, then link the new one")
+            "change what no longer holds, then link the new one; if nothing replaced it, take the link out "
+            "and rescore it")
     graph["BR-002"]["fields"]["Status"] = "Rejected"
     assert not found(write_graph(tmp_path / "both", graph), "rests-on-retired")
 

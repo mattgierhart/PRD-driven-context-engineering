@@ -3,7 +3,8 @@
 For each `skills/*/playbooks/*.md` (and the protocol itself), the records in fenced ```markdown
 blocks are written into a copy of examples/signage/after, in the file that owns their prefix. A
 record with an ID that is already there replaces it. An ID that only another verb's playbook writes
-gets an empty stand-in, which lends no confidence. Any error on an added record fails the test.
+gets an empty stand-in, which counts for nothing. Any error on an added record fails the test, and so
+does a Confidence line on a choice.
 
 @verifies P6-015 (prototype: worked examples obey the protocol they teach)
 """
@@ -79,7 +80,7 @@ def add_stand_ins(project: Path, ids: List[str]) -> None:
 def problems(project: Path, ids: List[str]) -> List[str]:
     add_stand_ins(project, ids)
     graph = sg.load_graph(project)
-    out = [f"{f.id} {f.rule}: {f.message}" for f in sg.check_graph(graph, set(ids)) if f.severity == "error"]
+    out = [f"{f.id} {f.rule}: {f.message}" for f in sg.check_graph(graph, set(ids)) if f.severity == "error" or f.rule == "choice-scored"]
     # Without a registered Type the checks above do not run, so an example must have one.
     return out + [f"{i}: `Type` is not one the protocol lists for {graph.records[i].prefix}" for i in ids
                   if i in graph.records and graph.records[i].prefix in sg.TYPED_PREFIXES
@@ -112,7 +113,6 @@ GOOD = """Story.
 - **Type:** Rule
 - **Kind:** Product Type
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012)
 - **Source:** Decide session, 2026-12-15
 
 ### Relationships
@@ -123,7 +123,6 @@ GOOD = """Story.
 
 - **Type:** Metric
 - **Status:** Proposed
-- **Confidence:** 1/5 (one interview, CFD-004)
 - **Source:** Shape session, 2026-12-16
 - `informed-by → CFD-004`
 ```
@@ -134,17 +133,25 @@ def test_the_harness_reads_every_home_and_catches_errors(tmp_path):
     assert [rid for rid, _ in records_in(GOOD)] == ["BR-001", "KPI-001"]
     assert example_problems(GOOD, tmp_path / "good") == []
     assert (tmp_path / "good" / "README.md").is_file()
-    over = example_problems(GOOD.replace("2/5 (rests", "4/5 (rests"), tmp_path / "over")
-    assert len(over) == 1 and over[0].startswith("BR-001 over-claimed")
+    claim = GOOD + ("\n```markdown\n## CFD-030 | Nobody checks the screens\n\n- **Type:** Problem\n- **Status:** Proposed\n"
+                    "- **Confidence:** 4/5 (one interview)\n- **Source:** Explore session, 2026-12-16\n"
+                    "- **Next Target:** 5/5: watch five venues\n- `supported-by → CFD-004`\n```\n")
+    over = example_problems(claim, tmp_path / "over")
+    assert len(over) == 1 and over[0].startswith("CFD-030 over-claimed")
     typo = example_problems(GOOD.replace("** Metric", "** Metrik"), tmp_path / "typo")
     assert typo == ["KPI-001: `Type` is not one the protocol lists for KPI"]
 
 
-def test_a_stand_in_satisfies_a_link_but_lends_nothing(tmp_path):
+def test_a_stand_in_satisfies_a_link_but_counts_for_nothing(tmp_path):
     reading = GOOD.replace("`informed-by → CFD-004`", "`informed-by → CFD-901, CFD-902`")
-    assert example_problems(reading, tmp_path / "honest") == []
-    over = example_problems(reading.replace("1/5 (one", "2/5 (one"), tmp_path / "over")
-    assert len(over) == 1 and "not counted: CFD-901, CFD-902" in over[0]
+    assert example_problems(reading, tmp_path / "links") == []
+    graph = sg.load_graph(tmp_path / "links")
+    assert sg.behind_words(graph, graph.records["KPI-001"]) == "no evidence behind it"
+
+
+def test_a_choice_with_a_score_is_a_problem(tmp_path):
+    scored = GOOD.replace("- **Kind:**", "- **Confidence:** 2/5 (two records)\n- **Kind:**", 1)
+    assert [p.split(":")[0] for p in example_problems(scored, tmp_path / "x")] == ["BR-001 choice-scored"]
 
 
 def test_the_harness_replaces_a_record_and_judges_every_version(tmp_path):

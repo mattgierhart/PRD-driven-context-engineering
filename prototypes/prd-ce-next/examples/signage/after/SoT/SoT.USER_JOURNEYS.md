@@ -4,8 +4,6 @@
 
 - **Type:** Persona
 - **Status:** Proposed
-- **Confidence:** 1/5 (founder's description, no interviews yet)
-- **Next Target:** Would move to 2/5 if interviews confirm the role and screen count
 - **Source:** Founder conversation, 2026-12-01
 
 ### Statement

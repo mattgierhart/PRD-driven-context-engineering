@@ -326,9 +326,9 @@ def test_a_yes_is_one_tap_and_nobody_waits_for_it():
         text = play(name)
         asks = text[text.index("the app's choice prompt (protocol section 8)"):]
         assert text.count("the app's choice prompt") == 1, "one prompt a step"
-        assert "cannot answer" in asks[:400] and "question in the report" in asks[:500], name
+        assert re.search("cannot answer|No answer", asks[:400]) and "question in the report" in asks[:500], name
     assert "**`Closed` and Won't Fix need their yes.**" in play("feedback-loop")
-    assert "accepts the records you showed, never a decision found in the notes: ask for none here." in play("harvest")
+    assert "accepts the records you showed, never a decision found in the notes: ask about that only in its hand-off line." in play("harvest")
     assert not re.search(r"(?:looks good|sounds good|fine|thumbs up)\W+(?:is|are) not", front + play("harvest") + play("feedback-loop"))
 
 

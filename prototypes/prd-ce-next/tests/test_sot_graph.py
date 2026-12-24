@@ -152,6 +152,12 @@ def test_related_by_term_and_by_id():
     assert "Pointed at by" in out.stdout and "CFD-009" in out.stdout
 
 
+@pytest.mark.parametrize("asked,terms", [
+    ("naïve café", ["naïve", "café"]), ("меню на экране", ["меню", "экране"]), ("don't re-type", ["don't", "re-type"])])
+def test_search_reads_every_alphabet(asked, terms):
+    assert sg.search_terms(asked) == terms
+
+
 def test_delta_against_folder():
     out = run("--repo", str(AFTER), "--json", "delta", "--against", str(BEFORE))
     data = json.loads(out.stdout)
@@ -171,3 +177,15 @@ def test_delta_since_git_ref(tmp_path):
     shutil.copy(AFTER / "SoT" / "SoT.customer_feedback.md", project / "SoT" / "SoT.customer_feedback.md")
     data = json.loads(run("--repo", str(project), "--json", "delta", "--since", "HEAD").stdout)
     assert len(data["added"]) == 9
+
+
+def test_delta_before_the_first_commit(tmp_path):
+    """Everything is new, and a mistyped name is still an error."""
+    if not shutil.which("git"):
+        pytest.skip("git not installed")
+    project = tmp_path / "proj"
+    shutil.copytree(BEFORE, project)
+    subprocess.run(["git", "-C", str(project), "init", "-q"], check=True)
+    data = json.loads(run("--repo", str(project), "--json", "delta", "--since", "HEAD").stdout)
+    assert len(data["added"]) == len(sg.load_graph(project).records) and not data["removed"]
+    assert run("--repo", str(project), "delta", "--since", "v1").returncode == 2

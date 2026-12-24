@@ -2,9 +2,7 @@
 # Graph protocol (draft)
 
 How every PRD-CE verb writes what it learns into the Source of Truth, so the next session can build
-on it. Headings, fields and links follow the V2 blueprint (sections 6.6, 6.7); the 1 to 5 score,
-proposed records in the SoT, and epics as whole files are this prototype's own. Rules marked
-**draft** are working choices the author has not settled.
+on it. Rules marked **draft** are working choices the author has not settled.
 
 `orient`, `related`, `next-id` and `check` are commands of this skill's `scripts/sot_graph.py`, run
 from the project root. `check <IDs>` tests only those.
@@ -64,12 +62,12 @@ features, rules and decisions. `check` does not look for Kill Criteria or every 
 | **Shape** ||||
 | `Value` (CFD), a claim | What someone gains when a pain goes away | Framing, Value Unit, Desire Tier | `derived-from →` the Problem, Pattern or interview that shows the pain; `supported-by →` evidence that people want it |
 | `Metric` (KPI) | How we would know it works | Baseline, Target, Window, Kill Threshold, Feeds Decision | `informed-by →` the baseline's evidence |
-| `Feature` (FEA) | Something we could offer | **Class**, **Priority**, `### Done When` | `derived-from →` or `informed-by →` the CFD or BR record that is its reason (required; `designed-for → KPI` passes too); `requires → FEA` |
+| `Feature` (FEA) | Something we could offer | **Class**, **Priority**, `### Done When` | `derived-from →` or `informed-by →` the CFD or BR record that is its reason (required; a KPI link passes too); `designed-for → KPI` at P0 or P1; `requires → FEA` |
 | `Persona` (PER) | Who a journey is for | | `informed-by →` evidence |
 | `Journey` (UJ) | A person's path to the value moment | Kind, Trigger, Value Moment, `### Steps` | `informed-by →` the evidence it follows; `designed-for → PER`, and `→ KPI` when Core; `requires → FEA` |
 | **Decide** ||||
 | `Rule` (BR) | A product choice that limits later work | **Kind**, Reversibility, Review Trigger, `### Options` | `informed-by →` evidence; `constrains →` what it limits |
-| `Decision` (TECH) | Build, buy, integrate or reuse | same as Rule | same as Rule |
+| `Decision` (TECH) | Build, buy, integrate or reuse | same as Rule | same as Rule, with one to the FEA or BR it serves |
 | **Build** ||||
 | `Epic` (EPIC) | One slice of work | **State**, Goal, `## Session State` | `implements →` specs in scope (required); `depends-on → EPIC` |
 | `Test` (TEST) | One check on a spec | **Status**, **Kind**, Result, `### Scenario` | `verifies →` the spec (required) |
@@ -90,16 +88,17 @@ A required link must reach a record still in force. Allowed values:
 - Rule `Kind`: Product Type, Target, Avoid, Wedge, Focus, Policy. Decision `Kind`: Build, Buy,
   Integrate, Reuse. `Reversibility`: Easy, Costly, One-way.
 - Epic `State`: Planned, In Progress, Testing, Complete. Test `Kind`: Unit, Integration, Contract,
-  Journey, Manual. Test `Result`: not run, pass or fail, with the date.
+  Journey, Manual. `Result`: Not run, Passing, Failing. Add the date.
 
 A `Review Trigger` names the event or ISO date that reopens the choice; `orient --for decide` lists the
 dates that have passed.
 
-**Shape checks.** `check` fails an accepted Value at Desire Tier 5. It warns about a Core journey with
-no KPI, 15 or more steps, and, once a Journey exists, any feature no Journey requires.
+**More checks.** `check` fails an accepted Value at Desire Tier 5. It warns about a `Failing` test, and
+fails it once a Complete epic implements the spec. It warns about a journey of 15 or more steps, a
+feature no Journey requires (once one exists), and a loop of `requires` or `depends-on` links.
 
-**Accepted risks.** A risk the person chooses to live with is a Rule, Kind Policy, with a Review
-Trigger: "We accept the risk that…". There is no risk type.
+**Accepted risks.** A risk the person chooses to live with is a Rule, Kind Policy, never its own
+type, with a Review Trigger: "We accept the risk that…".
 
 **Who writes what.** Write only your verb's rows; Check writes nothing. Work for another verb goes in
 your report as a hand-off. The one exception is a status the person sets (section 8).
@@ -146,7 +145,8 @@ its chain reaches evidence: claims that rest on each other add nothing.
 active record they are `informed-by`, `derived-from` or `supported-by`; `designed-for`, `requires` and
 `constrains` never lend. The ceiling is the higher of:
 
-- the strongest claim, choice or design among them, at what it has earned or borrowed
+- the strongest claim, choice or design among them, at what it states, up to what it has earned or
+  borrowed
 - what the evidence among them would earn a claim on the ladder above
 
 So one 4/5 interview lends 1/5, and a 2/5 claim plus that interview still lends 2/5. A 2/5 bet may be
@@ -169,7 +169,7 @@ sentence is prose, not a link.
 - `derived-from`: record → source it was made from
 - `part-of`: record → parent
 - `requires` / `depends-on`: record → prerequisite
-- `constrains`: rule → what it limits
+- `constrains`: rule or decision → what it limits
 - `designed-for`: design → persona or metric it serves
 - `implements` / `verifies`: epic or code → spec it builds / test → spec it checks
 - `monitors`: reading → metric it measured
@@ -186,11 +186,11 @@ Before creating any record, run `related` on its key nouns and pick the case:
 
 1. **New.** Nothing similar exists. Create it and link it to what it bears on.
 2. **Strengthens** an existing claim. Create the evidence record with `supports →`; raise the claim's
-   score only if its ceiling allows.
+   score only if it is your verb's and its ceiling allows.
 3. **Contradicts** an existing claim. Create it with `contradicts →` and tell the person. Do not
    quietly lower or delete the claim.
-4. **Same fact.** The same source, or a copy of it, is already recorded. Add to that record; if it is
-   accepted, ask first. Another person saying the same thing is case 2.
+4. **Same fact.** The same source, or a copy of it, is already recorded. Add to that record. Another
+   person saying the same thing is case 2.
 5. **Changed meaning.** The old record is wrong or narrower now. Write a new record that
    `supersedes →` it, and link the evidence that still holds: nothing carries over. A proposed old
    record becomes `Superseded` now; an accepted one only when the person accepts the new one.
@@ -203,18 +203,17 @@ Agents write `Proposed`. Ask before editing an accepted record or its evidence. 
 
 **Who accepts.** Only the person. On their explicit word in the session, any verb except Check may set
 `Accepted` or `Rejected` on any record. Change only `Status`, and add their role, the date, and their
-words. `check` fails an accepted Rule or Decision without that line:
+words. `check` fails an accepted Rule or Decision without that line, and warns on a rejected one:
 
 `- **Decided By:** Owner, 2026-12-15: "Small venues only. No chains."`
 
-**One-way doors.** `check` warns when a `One-way` Rule or Decision rests on 2/5 or less. Get stronger
-evidence, or find a version you can undo.
+**One-way doors.** `check` warns when a `One-way` Rule or Decision rests on 2/5 or less.
 
 ## 9. Files and IDs
 
 Run `next-id <PREFIX>` for the next free ID and its file. Never reuse an ID. IDs are plain (`BR-004`);
 the sub-type goes in `Kind` or `Class`. KPI records live in `README.md`. Write records below a file's
-template section, never inside. If the file says `template_state: uninitialized`, set it to `active`.
+template section, never inside. Set `template_state: uninitialized` to `active`.
 
 **An epic is a whole file**, `epics/EPIC-NN-slug.md`. The readiness scorer reads its frontmatter, its
 `> **State**:` line and its `## Context & IDs`, where its links go: keep all three. List each

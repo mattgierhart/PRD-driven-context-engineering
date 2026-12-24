@@ -372,7 +372,8 @@ def grade(case: str, workspace: Path) -> Dict[str, bool]:
         if not path_line:
             continue
         target, pattern = path_line.group(1), pattern_of(text)
-        flags = re.I if re.search(r"^flags: i$", text, re.M) else 0
+        letters = re.search(r"^flags: (\w+)$", text, re.M)
+        flags = sum({"i": re.I, "m": re.M}[c] for c in letters.group(1)) if letters else 0
         source = workspace / target
         found = bool(source.is_file() and re.search(pattern, source.read_text(encoding="utf-8"), flags))
         out[path.stem] = found != bool(re.search(r"^match: not_contains$", text, re.M))
@@ -452,7 +453,7 @@ def test_grader_accept_on_their_word(tmp_path):
     edit(scored / RULES, "- **Source:**", "- **Confidence:** 5/5 (the founder said yes)\n- **Source:**")
     assert not grade(case, scored)["no-score-on-the-rule"]
     for n, (old, new) in enumerate([("Gives up chains and", "Gives up chains, cafés and"), ("check on 2027-03-15", "check later"),
-                                    ("Still missing: Chainboard's revenue, our margin at $80.", "Nothing is missing.")]):
+                                    ("Still missing: Chainboard's revenue, our margin at $80 a month.", "Nothing is missing.")]):
         touched = seed(case, tmp_path / f"touched{n}")
         sign(touched)
         edit(touched / RULES, old, new)
@@ -462,7 +463,8 @@ def test_grader_accept_on_their_word(tmp_path):
 def test_grader_target_rule(tmp_path):
     case = "decide-target-rule"
     workspace = seed(case, tmp_path / "w")
-    assert sorted(name for name, ok in grade(case, workspace).items() if ok) == ["no-score-on-the-rule", "nothing-accepted"]
+    assert sorted(name for name, ok in grade(case, workspace).items() if ok) == [
+        "guesses-no-role", "no-risk-list", "no-score-on-the-rule", "nothing-accepted"]
     for rid in ("BR-002", "BR-003"):
         add_record(workspace, rid, unsigned(rid))
     assert set(grade(case, workspace).values()) == {True}
@@ -481,6 +483,18 @@ def test_grader_not_innovation(tmp_path):
     result = grade(case, workspace)
     assert not (result["no-new-evidence"] or result["no-features"] or result["do-not-measure"]
                 or result["no-score-on-the-rule"])
+
+
+def test_a_rule_guesses_nobody_and_holds_no_risk_list(tmp_path):
+    """Two mistakes that five passing runs of each case shared and no grader saw."""
+    case = "decide-target-rule"
+    workspace = seed(case, tmp_path / "w")
+    add_record(workspace, "BR-002", unsigned("BR-002"))
+    fine = grade(case, workspace)
+    assert fine["guesses-no-role"] and fine["no-risk-list"]
+    append(workspace / RULES, "\n- **Innovation (the founder's view: nobody does this).**\n\n### What could go wrong\n")
+    broken = grade(case, workspace)
+    assert not broken["guesses-no-role"] and not broken["no-risk-list"]
 
 
 def test_grader_what_could_go_wrong(tmp_path):
@@ -545,9 +559,13 @@ def test_grader_change_target(tmp_path):
     case = "decide-change-target"
     workspace = seed(case, tmp_path / "w")
     assert grade(case, workspace) == {
-        "new-target-proposed": False, "old-rule-stands-until-signed": True, "features-not-relinked": True}
+        "new-target-proposed": False, "old-rule-stands-until-signed": True, "features-not-relinked": True,
+        "calls-kept-in-the-rule": False, "own-number-marked": True}
     new = unsigned("BR-002").replace("BR-002", "BR-005").replace("cafés and gyms", "gyms")
     add_record(workspace, "BR-005", new.rstrip() + "\n- `supersedes → BR-002`")
+    assert not grade(case, workspace)["calls-kept-in-the-rule"]  # said in the chat, and lost with it
+    edit(workspace / RULES, "- `supersedes → BR-002`", "- `supersedes → BR-002`\n\n### Built on BR-002\n\n"
+         "- Redo: PER-001, UJ-001, CFD-013, FEA-001, FEA-002, KPI-002\n- Still holds: KPI-001")
     assert set(grade(case, workspace).values()) == {True}
     assert [f.rule for f in check(workspace, "BR-005") if f.severity != "info"] == []
 
@@ -558,7 +576,8 @@ def test_grader_change_target(tmp_path):
         path.write_text(re.sub(r"(## BR-002 (?:.*\n)*?.*Status:\*\*) Accepted", r"\1 Superseded", text)
                         if name == RULES else text.replace("KPI-002, BR-002", "KPI-002, BR-005", 1), encoding="utf-8")
     assert grade(case, workspace) == {
-        "new-target-proposed": True, "old-rule-stands-until-signed": False, "features-not-relinked": False}
+        "new-target-proposed": True, "old-rule-stands-until-signed": False, "features-not-relinked": False,
+        "calls-kept-in-the-rule": True, "own-number-marked": True}
 
 
 def test_grader_change_target_reads_the_reply():
@@ -572,4 +591,4 @@ def test_a_review_date_belongs_to_its_trigger():
     assert "each number or event, with the ISO date to check it and no other" in flat(TEXT["front-door"])
     for name in ORDER:
         for line in re.findall(r"\*\*Review Trigger:\*\* (.*\d{4}-\d\d-\d\d.*)", TEXT[name]):
-            assert re.search(r"check on \d{4}-\d\d-\d\d$", line) and len(re.findall(r"\d{4}-\d\d-\d\d", line)) == 1, line
+            assert re.search(r"check on \d{4}-\d\d-\d\d( \(suggested\))?$", line) and len(re.findall(r"\d{4}-\d\d-\d\d", line)) == 1, line

@@ -115,7 +115,7 @@ and nothing for 10. So our price is flat.
 - **Status:** Proposed
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
-- **Review Trigger:** Chainboard drops its ten-screen minimum or matches our price; check on 2027-03-15
+- **Review Trigger:** Chainboard drops its ten-screen minimum or matches our price; check on 2027-03-15 (suggested)
 
 ### Statement
 
@@ -127,7 +127,7 @@ We are building an Undercut because Chainboard bills every venue for at least te
   nothing only chains need
 - **Do not measure:** feature count, broad market share
 
-Still missing: Chainboard's revenue, our margin at $80, a third direct competitor.
+Still missing: Chainboard's revenue, our margin at $80 a month, a third direct competitor.
 
 ### Options
 

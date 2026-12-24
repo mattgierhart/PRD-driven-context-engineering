@@ -12,8 +12,8 @@ write, 8 example.
 
 Run `related` on each Competitor record, workarounds and doing nothing included.
 
-- **No Competitor record with a source:** stop and hand off to Explore. Never target on a guess about how the
-  category usually works.
+- **No Competitor record with a source:** stop and hand off to Explore. Never target on a guess about the
+  category.
 - **No claim about these people** (a Problem, Pattern, or Hypothesis): the target is a bet, whatever number the
   script puts behind it. You may propose it, with "a claim about these people" after `Still missing:`. Hand
   Explore the question.
@@ -36,7 +36,7 @@ Run `related` on each Competitor record, workarounds and doing nothing included.
 7. **"What would a well-funded competitor do to block you?"** The answer is usually the Review Trigger.
 8. **"What would make our target choose a competitor instead?"**
 
-The answers to 7 and 8 start the pre-mortem (front door, step 3). Run it once.
+The answers to 7 and 8 start the pre-mortem (front door, step 3). Run it once; write no list.
 
 <!-- MATT: the question that gets an owner to name who they will turn away -->
 
@@ -108,14 +108,14 @@ tomorrow, not "SMBs who need efficiency".
 
 - **One Rule per choice,** with its Kind and the sentence from section 6, saying when it applies and when not.
   `informed-by →` the claim, people, and competitors behind it; `derived-from →` the Product Type rule.
-- **The Target rule also lists every competitor:** compete, avoid, or wedge, what holds customers there, and
+- **The Target rule lists every competitor:** compete, avoid, or wedge, what holds customers there, and
   the cost of leaving, or "not measured".
 - **Any new rule that replaces an old one** `supersedes →` it. Run `related <old ID>`, and again on each rule
-  that points at it. When you ask, list every record built on the old rule and your call on each: still holds,
+  that points at it. In the new rule and your ask, list every record built on the old one and your call on each: still holds,
   redo, or drop. On their yes, set the old rule to `Superseded` and settle the list with them. Redo rules and
   decisions here; a drop is a `Rejected` they sign. Hand over the rest by ID, to be reread before anyone links
   it to the new rule.
-- **A changed target:** also check what its links miss: the Product Type, Avoid, Wedge, and Focus rules. Do
+- **A changed target:** check what its links miss: the Product Type, Avoid, Wedge, and Focus rules. Do
   their price, channel, and competitors still suit the new people? Run `related "<the old people>"` for the
   rest.
 - **Nothing to write** when every segment is Strong or Impenetrable and none is ignored: revisit the type.
@@ -132,7 +132,7 @@ Fictional.
 - **Status:** Proposed
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
-- **Review Trigger:** Chainboard drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15
+- **Review Trigger:** Chainboard drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15 (suggested)
 
 ### Statement
 

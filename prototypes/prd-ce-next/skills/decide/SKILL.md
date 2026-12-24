@@ -12,7 +12,7 @@ metadata:
 
 # Decide
 
-Decide works one choice through with the person: recommend, let them decide, and record what it gives up and
+Work one choice through with the person: recommend, let them decide, record what it gives up and
 who said yes. Evidence belongs to Explore, features and metrics to Shape.
 
 ## Pick a playbook
@@ -28,8 +28,8 @@ Read only the one you need. Usual order: type, target, Shape, then technology if
 These need only the loop:
 
 - **Records waiting, or "accept everything".** First show each in one line, weakest on top: ID, what it
-  says, what is behind it and against it. Then ask once (step 4), with no lecture. For evidence ask "Is this
-  what happened?", not whether they like it.
+  says, what is behind and against it. Then ask once (step 4), with no lecture. For evidence ask "Is this
+  what happened?" Where its source shows less, recommend Change something.
 - **A choice to look at again** (`orient` lists them). Show what changed and ask if it still stands. If so,
   add their new dated words to `Decided By`. If not, or a Kill Threshold
   was hit, write a new record, `informed-by` what changed. If a date came and nothing fired, move it.
@@ -48,8 +48,8 @@ These need only the loop:
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for decide` from the project
    root, then `related "<topic>"`. Say what the graph knows and rules out. Revive a rejected option only on
    new evidence.
-2. **Pick.** Put the choice as one question. Ask which one person decides. Not here? It stays `Proposed`;
-   write step 4's question for them. Depth: **quick** (under 15 minutes, say what you skipped), **standard**
+2. **Pick.** Put the choice as one question. Ask which one person decides; never guess roles. Not here? It stays `Proposed`;
+   write them step 4's summary and question. Depth: **quick** (under 15 minutes, say what you skipped), **standard**
    (default), **deep** (3/5 behind it where evidence exists, otherwise "blocked on research").
 3. **Work.** Follow the playbook, one or two questions at a time. Once per choice, ask whatever the graph
    cannot answer:
@@ -58,7 +58,7 @@ These need only the loop:
    - "Who disagrees with you on this?" Their best case goes under Options.
    - "What's the worst-case scenario?" This sets Reversibility.
    - "What would change your mind?" This is the Review Trigger: each number or event, with the ISO
-     date to check it and no other. Mark your own numbers.
+     date to check it and no other. Mark your own "(suggested)".
 
    **Add a short pre-mortem** for a Costly or One-way choice, a product type, a target, or "what could go
    wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, the
@@ -82,14 +82,14 @@ These need only the loop:
 
    **Replacing a rule?** Link it `supersedes`, run `related <old ID>`, and give each record built on it a
    call: still holds, redo, or drop ([targeting](playbooks/targeting.md), section 7).
-5. **Report.** Run `check` again; an error, or an accepted rule on rejected evidence, means asking again,
-   never a quiet edit. Run `delta` (outside git, `--against <folder>`). Repeat or drop its lines:
+5. **Report.** Run `check` again; an error, or an accepted rule on rejected evidence, means asking again.
+   Run `delta` (outside git, `--against <folder>`). Repeat or drop its lines:
 
 ```
-Worked through: <the question>
+Worked through: <question>
 Graph delta: +N records, +M links
 Recommended: <option>, evidence behind it X/5 (<IDs>); missing: <proof>; reopens if <Review Trigger>
-Could go wrong: <reason>, now <where it went>
+Could go wrong: <every reason, yours marked>, now <where it is>
 Your call: <ID> accepted | rejected | open, <role and words>
 Built on the old rule: <ID> still holds | redo | drop, because <why>
 Next: <one action>

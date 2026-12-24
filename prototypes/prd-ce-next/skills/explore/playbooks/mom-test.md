@@ -107,7 +107,8 @@ and who to talk to next.
 
 Before writing each Interview record, confirm: the goal was stated first, questions were past
 behavior, you talked under 30%, at least one specifics probe happened, the bad data inventory
-exists, and the write-up is within four hours.
+exists, and the write-up is within four hours. If one of these did not happen, still write the record,
+and say in it which one: "the founder talked for half the call".
 
 ## 8. What to write
 
@@ -116,5 +117,7 @@ exists, and the write-up is within four hours.
   `Next Target`, a `### Statement` of the specific past instances, `### Evidence` with quotes,
   `### Bad Data` (compliments, fluff, ideas with the job underneath), and relationships:
   `supports →` or `contradicts →` the claim under test, `informs →` the persona if one exists.
+- **When the graph already holds this story second-hand,** say from the founder on the day before, the
+  Interview `supersedes →` that record (protocol section 7, case 5).
 - **A `Pattern` claim** when three or more interviews share a specific behavior.
 - **Do not raise the claim under test** past what `check` says its evidence earns.

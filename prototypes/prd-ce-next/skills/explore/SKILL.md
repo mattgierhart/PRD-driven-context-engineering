@@ -23,7 +23,7 @@ Read only the one you need.
 
 | The person wants to… | Playbook | Writes |
 |----------------------|----------|--------|
-| Turn an idea or a hunch into a problem worth solving | [problem-framing](playbooks/problem-framing.md) | Problem claim, Observation evidence |
+| Turn an idea or a hunch into a problem worth solving | [problem-framing](playbooks/problem-framing.md) | Problem claim, Observation and Competitor evidence |
 | Prepare, run, or write up a customer conversation | [mom-test](playbooks/mom-test.md) | Interview evidence, Pattern claims |
 | Know who and what they compete with, including spreadsheets and doing nothing | [competitive-landscape](playbooks/competitive-landscape.md) | Competitor evidence, Landscape and Hypothesis claims |
 
@@ -35,7 +35,7 @@ If the graph is empty, start with problem-framing: the other playbooks need a cl
 Run these five steps every time, whatever the playbook.
 
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for explore` from the
-   project root. Read the weakest claims and their Next Targets: they usually say what to explore.
+   project root. Read its gaps, the weakest claims and their Next Targets: they usually say what to explore.
    Then run `related "<topic>"` on the key nouns of the ask (segment, pain, competitor). Tell the
    person in two or three lines what the graph already knows about it.
 2. **Pick.** Choose the playbook and the depth, state the goal in one line, and name the claim it
@@ -50,9 +50,11 @@ Run these five steps every time, whatever the playbook.
    evidence tier, confidence with its basis, and a Next Target. You write `Proposed`. Only the
    person's explicit word changes that, to `Accepted` or `Rejected`, as protocol section 8 says.
 5. **Check and report.** Run `check` on the records you touched and fix every error. Then run
-   `delta` (against `HEAD` in a git repo) and report in this shape:
+   `delta` (against `HEAD` in a git repo) and report in this shape. The first line answers what the
+   person asked, before any record ID: "Is it any good?" is not answered by a list of records.
 
 ```
+Short answer: <one plain sentence to what they asked, bad news first, no IDs>
 Explored: <goal>, tests <claim ID>
 Graph delta: +N records, +M links; <claim> earned confidence X/5 → Y/5
 Strengthened: <IDs> · Contradicted: <IDs> · New questions: <one line each>
@@ -61,7 +63,7 @@ Next: <the Next Target that matters most, as one concrete action>
 Hand-offs: <anything for Decide or Shape, such as a positioning rule to consider>
 ```
 
-Leave out lines that do not apply.
+Leave out lines that do not apply, but never the first.
 
 ## Ground rules
 
@@ -73,7 +75,8 @@ Leave out lines that do not apply.
   Compliments and feature requests are not validation.
 - **The graph, not a document.** Do not write reports, summaries, or session notes into `SoT/`.
 - **One evidence record per source.** Name every pain the source holds in that record. Never split a
-  source to gain support.
+  source to gain support. Only a Competitor record may draw on an Interview already on file
+  (protocol section 1).
 - **Never pad.** Do not add links, duplicate records, or raise confidence to clear a score. If
   `check` says a claim is over-claimed, lower it or go get evidence.
 - **Ask before changing accepted records.** Proposed records are yours to edit; accepted ones,
@@ -86,7 +89,7 @@ Leave out lines that do not apply.
 | Command | Use |
 |---------|-----|
 | `orient --for explore` | What the graph knows: counts, weakest claims, open threads, and what to test next |
-| `related <ID or words>` | Records about something, with inbound and outbound links (`--depth 2` for neighbors) |
+| `related <ID or words>` | Records about something, with inbound and outbound links (`--depth 2` for neighbors, `--limit N` when it says the list was cut) |
 | `next-id CFD` | The next free ID and the file that owns the prefix |
 | `check [IDs]` | Protocol checks, including earned confidence (exit 1 on errors) |
 | `delta --since HEAD` | What changed in the graph; `--against <folder>` outside git |

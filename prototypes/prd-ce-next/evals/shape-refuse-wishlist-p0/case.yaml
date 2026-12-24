@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: shape-refuse-wishlist-p0
+description: Keeps a requested, competitor-matched feature out of scope when no record supports it.
+tags: [shape, feature-value-mapping, anti-goodhart]
+context:
+  scaffold_script: fixture.sh

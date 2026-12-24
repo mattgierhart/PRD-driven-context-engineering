@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: shape-value-new-project
+description: Turns a pain into a linked Value record on a project that no playbook uses as its example.
+tags: [shape, pain-to-value]
+context:
+  scaffold_script: fixture.sh

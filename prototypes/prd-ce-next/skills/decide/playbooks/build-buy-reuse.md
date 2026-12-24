@@ -1,34 +1,25 @@
 # Playbook: build, buy, or reuse
 
-For each capability a feature needs, settle whether to reuse it, buy it, connect to it, or build it. Run
-it when a feature raises a technology question, before anyone plans the build. It ends in one Decision for
-each capability that matters, and many need none.
+For each capability a feature needs, settle whether to reuse it, buy it, connect to it, or build it. Run it
+when a feature raises a technology question, before anyone plans the build.
 
-Numbers marked † are uncalibrated working numbers: earlier PRD-CE skills used them and gave no source.
-Never quote one as a benchmark.
+Numbers marked † are uncalibrated working numbers with no source. Never quote one as a benchmark.
 
-## Contents
-
-1. Read first
-2. Questions, in order
-3. Sort each capability
-4. Cost, compliance, and the way out
-5. Score only a real contest
-6. Tripwires
-7. What to write
-8. Worked example
+Contents: 1 read first, 2 questions, 3 sorting, 4 cost, compliance and the way out, 5 scoring, 6 tripwires, 7
+what to write, 8 example.
 
 ## 1. Read first
 
-Discover before you evaluate: the most expensive mistake is re-evaluating technology that already works.
-Run `related` on the features in scope, and read every Decision and accepted Rule, accepted risks included.
+Discover before you evaluate: the most expensive mistake is re-evaluating technology that already works. Run
+`related` on the features in scope, and read every Decision and accepted Rule, accepted risks included.
 
 - **No features yet** ("should we make our own player?"): still answer. Say what the Product Type and Target
   rules already settle, ask questions 1, 4 and 5, recommend, and write a Decision `informed-by →` that rule.
   Say what waits for features. No rule either: answer from the evidence, and settle the product type before
   writing the Decision.
-- **Record a choice** when it moves cost by more than 20%†, touches security, breaks an accepted rule, is
-  hard to undo, or reuses something a feature leans on. Leave the rest to whoever builds.
+- **Record a choice** when it moves cost by more than 20%†, touches security, breaks an accepted rule, is hard
+  to undo, or reuses something a feature leans on. For the rest there is nothing to write: leave it to whoever
+  builds.
 
 <!-- MATT: which technical choices you leave out of the record on purpose -->
 
@@ -37,7 +28,8 @@ Run `related` on the features in scope, and read every Decision and accepted Rul
 Start with what is already settled, so nobody compares options for something you have.
 
 1. **"I found these decisions: [list]. Are these still current? Any changes since?"** With none on record:
-   "What do we already run, own, or pay for that touches this?" Then: "Who operates it? Same team or different?"
+   "What do we already run, own, or pay for that touches this?" Then: "Who operates it? Same team or
+   different?"
 2. **"What are we not free to choose?"** Ask before naming any option: a vendor we must use, a regulated
    industry (healthcare, finance, government), what the team can operate, a budget ceiling.
 3. **"What technical capability does this feature require?"** Ask it per feature. Do not walk a checklist of
@@ -45,16 +37,16 @@ Start with what is already settled, so nobody compares options for something you
 4. **"Do we already run this? Does every product need it? Is it why users choose us?"** Per capability. The
    first yes sorts it: reuse, buy, build.
 5. **Heading for Build: "What have you never built before? What could take 10x longer than you expect?"**
-6. **Heading for Buy: "What happens if they raise the price 10x? What's your fallback if they are down?"**
-   The answers give Reversibility and the Review Trigger.
+6. **Heading for Buy: "What happens if they raise the price 10x? What's your fallback if they are down?"** The
+   answers give Reversibility and the Review Trigger.
 7. **Still undecided: "What must we learn, how will we measure it, and by when do we take the default?"**
 
 <!-- MATT: what you ask an engineer who wants to build something everyone else buys -->
 
 ## 3. Sort each capability
 
-**Reuse, then a vendor you are committed to, then two or three others, then build custom.** Default to
-Buy for everything that isn't a core differentiator.
+**Reuse, then a vendor you are committed to, then two or three others, then build custom.** Default to Buy for
+everything that isn't a core differentiator.
 
 | What you hear | Points to |
 |---------------|-----------|
@@ -73,20 +65,20 @@ Buy for everything that isn't a core differentiator.
 
 **Before accepting a reuse,** see it work for this use, and ask its owner whether it is still maintained.
 
-**Undecided is a test with an end,** never "we'll figure it out". For example: "default to the database
-we run, unless search takes over 200 ms at 10 million items; decide by 2027-02-01".
+**Undecided is a test with an end,** never "we'll figure it out". For example: "default to the database we
+run, unless search takes over 200 ms at 10 million items; decide by 2027-02-01".
 
 ## 4. Cost, compliance, and the way out
 
 - **Compliance is pass or fail,** checked before cost or fit. No score buys it back.
-- **Write two costs: now, and at 10x.** Choose on today's. The 10x number tells you which choice will be
-  hard to undo, and counts only when you score (section 5). "TBD" is not a cost. No price on record? Write
-  that, never a guess.
-- **Buy speed first.** In a first version, $200 to $300† a month that is good to build on often beats $50†
-  a month that needs constant upkeep. Judge it against your burn rate, not the cheapest. Cut costs after
-  people clearly want it.
-- **Say how you would leave.** Data you can take with you: Easy. Moderate switching cost: Costly.
-  Effectively locked in: One-way.
+- **Write two costs: now, and at 10x.** Choose on today's. The 10x number tells you which choice will be hard
+  to undo, and counts only when you score (section 5). "TBD" is not a cost. No price on record? Write that,
+  never a guess.
+- **Buy speed first.** In a first version, $200 to $300† a month that is good to build on often beats $50† a
+  month that needs constant upkeep. Judge it against your burn rate, not the cheapest. Cut costs after people
+  clearly want it.
+- **Say how you would leave.** Data you can take with you: Easy. Moderate switching cost: Costly. Effectively
+  locked in: One-way.
 - **A Buy may be temporary.** Say so, and set the trigger at the usage that would make you look again.
 
 ## 5. Score only a real contest
@@ -106,25 +98,20 @@ Use this when two or more options are still standing. Score each 1 to 5, multipl
 
 | Trap | Signal | Fix |
 |------|--------|-----|
-| Starting from zero | "Pick a framework" when one is running | Ask question 1 again |
 | Resume-driven choice | "Let's use [new thing]" | Boring technology for anything that isn't why users choose us |
 | Build everything | No Buy or Integrate on record | "Is this really a differentiator?" |
 | Buy everything | No Build on record | Something must be ours, or there is nothing to choose us for |
-| Cost blindness | A Buy with no price | Today's price and the 10x price |
 | Built for a crowd | "We need it to scale" | Design for 10x today, not 1000x |
 
-Good looks like: every decision names the feature it serves, at least two alternatives with why not, and a
-Build you can defend as the reason users choose you.
+Good looks like: at least two alternatives with why not, and a Build you can defend as the reason users choose
+you.
 
 ## 7. What to write
 
-- **One Decision per capability.** `constrains →` the features it serves; `informed-by →` the evidence or
-  rule behind it. Options carry the alternatives and both costs. A vendor's price gets its page and the
-  date you read it.
-- **What we already run** goes in `Source` and Options with the file or invoice named. It lends no
-  confidence (protocol, section 5).
+- **One Decision per capability.** `constrains →` the features it serves; `informed-by →` the evidence or rule
+  behind it. Options carry the alternatives and both costs. A vendor's price gets its page and the date you
+  read it.
 - **Hand-off to Build:** the test or spike a Next Target names.
-- **Nothing to write** when nothing in section 1 calls for a record.
 
 ## 8. Worked example
 

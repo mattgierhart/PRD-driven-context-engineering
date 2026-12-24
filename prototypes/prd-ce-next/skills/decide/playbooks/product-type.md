@@ -1,60 +1,49 @@
 # Playbook: product type
 
-Settle which of six approaches this product takes, and what that commits you to. Run it once a
-Landscape exists, before anyone lists features. It ends in one Product Type rule, or in a question for
-Explore.
+Settle which of six approaches this product takes, and what that commits you to. Run it once a Landscape
+exists, before anyone lists features.
 
-Numbers marked † are uncalibrated working numbers: earlier PRD-CE skills used them and gave no source.
-Never quote one as a benchmark.
+Numbers marked † are uncalibrated working numbers with no source. Never quote one as a benchmark.
 
-## Contents
-
-1. Read first
-2. Questions, in order
-3. The proof each type needs
-4. What the type commits you to
-5. How it goes wrong
-6. What to write
-7. Worked example
+Contents: 1 read first, 2 questions, 3 proof, 4 guardrails, 5 failures, 6 records to write, 7 example.
 
 ## 1. Read first
 
-Pull the Landscape and its Competitor records with `related`. You want at least three direct
-competitors plus adjacent tools, with prices. No Landscape: stop and hand off to Explore.
+Read the Landscape and its Competitor records, prices included. No Landscape: stop and hand off to Explore.
 
 Crowding already says something:
 
-- **Five or more†, all much the same:** find a niche they serve badly, become the best add-on to a
-  platform they share, or stay out.
+- **Five or more†, all much the same:** find a niche they serve badly, become the best add-on to a platform
+  they share, or stay out.
 - **Five or more†, each in its own segment:** take the one nobody serves, or clone the weakest.
 - **Two or fewer†, and nobody uses a workaround:** stop. The signal is too weak.
 - **Two or fewer†, and others tried and failed:** Innovation is possible, at high risk.
-- **Anything else:** go on, and say in Confidence which competitors are missing.
+- **Anything else:** go on, and name the missing competitors in Confidence.
 
 ## 2. Questions, in order
 
-The first type that fits is your candidate; question 7 checks for a second. Innovation is the last
-resort.
+The first type that fits is your candidate. Innovation is the last resort.
 
 1. **"Does a dominant platform offer your thing as one of many, and do it poorly?"** Yes to both:
-   **Unbundle**, pulling that one category out. A slide deck or spreadsheet bent to the job is a
-   workaround, not a platform.
-2. **"Is there a single-purpose leader with a validated market?"** Then **"Can you price 60%† or more
-   lower for a niche?"** Yes: **Undercut**, the same job, simpler and cheaper. If not, **"Can you execute
-   better, on speed or ease of use?"** Yes: **Clone**, a proven product done better. Neither: go on.
+   **Unbundle**, pulling that one category out. A slide deck or spreadsheet bent to the job is a workaround,
+   not a platform.
+2. **"Is there a single-purpose leader with a validated market?"** If a cheaper competitor already serves your
+   niche, it is the leader on price. Then **"Can you price 60%† or more lower for a niche?"** Yes:
+   **Undercut**, the same job, simpler and cheaper. If not, **"Can you execute better, on speed or ease of
+   use?"** Yes, and you can name the edge: **Clone**, a proven product done better. "We'll just do it better"
+   is a no: go on.
 3. **"Does the customer live inside a platform, and does it have an app marketplace?"** Yes to both:
    **Slice**, an add-on sold there. No marketplace: try question 4, or stand alone beside the platform.
-4. **"Is there a gap between two tools, and a documented API to fill it?"** Yes to both: **Wrapper**, an AI
-   or API layer on what exists. "We'll scrape it" is not an API.
-5. **"Are today's solutions fundamentally broken, and is the pain severe enough to pay for teaching
-   people something new?"** Yes to both: **Innovation**, a new answer to a known problem. No to either: no
-   type fits.
-6. **"Who already earns money solving something similar?"** One name with revenue means you are not
-   innovating. You are cloning or undercutting.
-7. **If two types fit: "Which one drives the price, the channel, and the scope?"** Record that one and
-   name the other in the statement. Common pairs: Clone or Unbundle with Undercut, Slice with Wrapper.
+4. **"Is there a gap between two tools, and a documented API to fill it?"** Yes to both: **Wrapper**, an AI or
+   API layer on what exists. "We'll scrape it" is not an API.
+5. **"Are today's solutions fundamentally broken, and is the pain severe enough to pay for teaching people
+   something new?"** Yes to both: **Innovation**, a new answer to a known problem. No to either: no type fits.
+6. **"Who already earns money solving something similar?"** One name with revenue means you are cloning or
+   undercutting, not innovating. Say "like [leader], for [niche], at [x]% less", not "revolutionary".
+7. **If two types fit: "Which one drives the price, the channel, and the scope?"** Record that one and name
+   the other in the statement. Common pairs: Clone or Unbundle with Undercut, Slice with Wrapper.
 
-<!-- MATT: what you say to a founder who insists the idea is new and nobody does it -->
+<!-- MATT: what you say to a founder who insists nobody does this -->
 
 ## 3. The proof each type needs
 
@@ -67,20 +56,17 @@ resort.
 | Wrapper | API access, a validated use, a cost model | Public API docs; manual workarounds |
 | Innovation | Failed alternatives, severe pain, a budget | Others tried and failed |
 
-The bar rises from Clone and Unbundle, through Undercut, Slice, and Wrapper, to Innovation. Name each
-missing proof after `missing:` in Confidence, and advise getting it before they accept; the Next Target
-stays what would raise the score. When most are missing, go back to Explore first. For Innovation, advise
-against accepting while any is missing: if nobody spends money on this today, the market may not exist.
-Job ads with a budget suggest one does.
+The bar rises from Clone and Unbundle, through Undercut, Slice, and Wrapper, to Innovation. Name each missing
+proof after `missing:` in Confidence, and advise getting it before they accept. When most are missing, go back
+to Explore. For Innovation, advise against accepting while any is missing: if nobody spends money on this
+today, the market may not exist. Job ads with a budget suggest one does.
 
-**The Undercut test.** 60%† is the bar. Below it, ask the Clone question; with an edge and a gap over
-50%†, record the pair. The strong form is "Can you deliver 80%† of the value at 30%† of the price?" Then:
-"Is the 20% you cut unused by this niche?" If not, say it is risky. Do the sum for the niche's
-smallest and largest customer, against the leader and against what they pay today.
+**The Undercut test.** Do the sums first: the gap and your margin, for the niche's smallest and largest
+customer, against the leader and what that customer pays now. A gap of 50 to 60%† with an edge is a Clone
+and Undercut pair. The strong form is "Can you deliver 80%† of the value at 30%† of the price?" Then: "Is the
+20% you cut unused by this niche?" If not, call it risky.
 
-## 4. What the type commits you to
-
-These are guardrails.
+## 4. The guardrails each type sets
 
 | Type | Price† | Channel | Scope† | First version† | Do not measure |
 |------|-------|---------|-------|---------------|----------------|
@@ -104,26 +90,20 @@ These are guardrails.
 | Wrapper | The data source closes | An API deprecation notice | Add a second source | Innovation, or leave |
 | Innovation | There is no market | Zero inbound interest | Pivot early | Clone or Undercut, once a competitor has revenue |
 
-| Trap | Signal | Fix |
-|------|--------|-----|
-| False Innovation | A competitor has revenue | Say "like [leader], built for [niche], at [x]% less", not "revolutionary" |
-| Clone with no edge | "We'll just do it better" | Name the edge, pick a niche and undercut, or leave |
-| Undercut with no sums | No 50%† saving or margin shown | Do the unit economics first |
-
-Good looks like: a reason specific enough to argue with, and one for each type you turned down.
+Good looks like: a reason specific enough to argue with, and one per type turned down.
 
 ## 6. What to write
 
-- **One Rule, Kind Product Type.** Statement: "We are building a [type] because [specific evidence]",
-  then the limits from section 4, `Do not measure` included: Shape reads them there. Add what
-  the product must not have and channels to avoid. `informed-by →` the claims and competitors behind it.
+- **One Rule, Kind Product Type.** Statement: "We are building a [type] because [specific evidence]", then the
+  limits from section 4, the scope share and `Do not measure` included: Shape reads them there. Add what the
+  product must not have and channels to avoid. `informed-by →` the claims and competitors behind it.
 - **Review Trigger:** start from the early warning in section 5.
 - **No type fits:** write nothing. Hand Explore the question that stopped you.
 
 ## 7. Worked example
 
-Fictional. If we charged SignStack's $20 a screen with no minimum, the gap would be 70% for 3 screens,
-50% for 5, and nothing for 10. Only a flat price holds across the niche.
+Fictional. At SignStack's $20 a screen with no minimum, the gap would be 70% for 3 screens, 50% for 5, and
+nothing for 10. So the price is flat.
 
 ```markdown
 ## BR-001 | We undercut SignStack for venues with 3 to 10 screens
@@ -143,17 +123,18 @@ We are building an Undercut because SignStack bills every venue for at least ten
 (CFD-007). A flat $80 or less is at least 60% lower at every size from 3 to 10.
 
 - **Channel:** direct and self-serve; no field sales at this price
-- **Scope:** the core workflow only; no point-of-sale system, nothing only chains need
+- **Scope:** the core workflow only, 80% of the value from 30% of the features; no point-of-sale system,
+  nothing only chains need
 - **Do not measure:** feature count, broad market share
 
 ### Options
 
 - **Undercut (recommended).** Gives up chains. Best case against it: $80 saves the gym $20 a month but is
-  new spending for the café (CFD-010), and MenuCast asks $35 (CFD-008).
+  new spending for the café (CFD-010). MenuCast's $35 is only for its own point-of-sale users (CFD-008).
 - **Clone.** At $160 to $240 a month, a three-screen café still pays for ten.
 - **Unbundle, Slice, Wrapper.** No platform, marketplace, or API on record.
 - **Innovation.** Two competitors already sell this.
-- **Do nothing.** Owners keep losing 90 minutes a week or $100 a month (CFD-010).
+- **Do nothing.** Owners lose 90 minutes a week or $100 a month (CFD-010).
 
 ### Relationships
 

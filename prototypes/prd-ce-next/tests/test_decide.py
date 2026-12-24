@@ -16,7 +16,7 @@ from typing import Dict
 
 import pytest
 
-from graph_helpers import AFTER, PLUGIN, check, sg
+from graph_helpers import AFTER, PLUGIN, check, run, sg
 from test_playbook_examples import add_record, add_stand_ins, records_in
 
 DECIDE = PLUGIN / "skills" / "decide"
@@ -62,8 +62,8 @@ def test_the_worked_examples_make_one_story(story):
 
     records = sg.load_graph(story).records
     assert {rid: records[rid].fields["kind"] for rid in WORKED} == {
-        "BR-001": "Product Type", "BR-002": "Target", "BR-003": "Avoid", "BR-004": "Wedge",
-        "TECH-001": "Reuse", "TECH-002": "Buy", "TECH-003": "Build"}
+        "BR-001": "Product Type", "BR-002": "Target", "BR-003": "Avoid", "TECH-001": "Reuse", "TECH-002": "Buy",
+        "TECH-003": "Build"}
     assert [rid for rid in WORKED if records[rid].fields["status"] == "Accepted"] == ["BR-003"]
     for rid in WORKED:  # rules come before the features they limit, decisions after
         assert ("2026-12-15" if rid.startswith("BR") else "2026-12-18") in records[rid].fields["source"], rid
@@ -104,7 +104,7 @@ ENFORCED = [
     ("PT-3", "BR-001", "2/5", "3/5", "over-claimed", "error"),
     ("FD-7", "BR-001", r"- \*\*Status:\*\* Proposed((?:.*\n)*?.*)2/5", SIGNED + r"\g<1>5/5", "over-claimed", "error"),
     ("TG-8", "BR-002", r"### Relationships\n(?:.*\n?)*", "", "expected-link", "warn"),
-    ("FD-14", "BR-004", r"\Z", "\n- `conflicts-with → BR-001`", "conflict", "warn"),
+    ("FD-14", "BR-003", r"\Z", "\n- `conflicts-with → BR-001`", "conflict", "warn"),
 ]
 
 
@@ -121,6 +121,14 @@ def test_enforced(story, item, rid, find, put, rule, severity):
     assert (rule, severity) in fired()
 
 
+def test_the_target_rests_on_a_claim_about_those_people(story):
+    """An interview or a price page says something about one owner; a target needs a claim about them all."""
+    graph = sg.load_graph(story)
+    claims = [i for i in graph.linked("BR-002", ("informed-by",)) if graph.records[i].type in sg.CLAIM_TYPES]
+    assert claims == ["CFD-012"] and "CFD-012" in graph.records["BR-002"].fields["confidence"]
+    assert '"a claim about these people" after `missing:`' in flat(section("targeting", 1))
+
+
 def test_a_signed_two_of_five_bet_passes(story):
     """FD-5, FD-7: the person may accept a weak bet, as long as it still says it is weak."""
     add_record(story, "BR-001", WORKED["BR-001"].replace("- **Status:** Proposed", SIGNED))
@@ -133,6 +141,15 @@ def test_every_kind_is_taught():
     taught = flat(" ".join(TEXT.values()))
     for kind in sg.RULE_KINDS + sg.DECISION_KINDS + sg.REVERSIBILITY:
         assert re.search(rf"\b{kind}\b", taught), kind
+
+
+def test_replacing_a_rule_settles_what_was_built_on_it():
+    """Ruling 51: look it up, list it, one call each, and a line in the report. Links alone miss some."""
+    door = TEXT["front-door"]
+    step = flat(re.search(r"\*\*When it replaces a rule,\*\*.*?(?=\n5\. )", door, re.S).group(0))
+    assert "`related <old ID>`" in step and "still holds, redo, or drop" in step
+    assert "Built on the old rule: <ID> still holds | redo | drop" in door
+    assert "what its links miss: the Product Type, Avoid, Wedge, and Focus rules" in flat(section("targeting", 7))
 
 
 def test_the_type_questions_stay_in_order():
@@ -164,8 +181,10 @@ EXACT = [
     ("PT-10", "product-type", 4, ["Do not measure", "Feature count; broad market share",
                                   "Revenue totals; users who never activate"]),
     ("PT-19", "product-type", 1, ["Five or more", "Two or fewer"]),
-    ("PT-18", "product-type", 3, ["60%† is the bar", "80%† of the value at 30%† of the price"]),
-    ("PT-21", "product-type", 5, ["No 50%† saving", "Under $1M† addressable"]),
+    ("PT-18", "product-type", 2, ["60%† or more lower", "cheaper competitor already serves your niche"]),
+    ("PT-18", "product-type", 3, ["50 to 60%†", "80%† of the value at 30%† of the price"]),
+    ("PT-21", "product-type", 3, ["Do the sums first", "under 1M† users"]),
+    ("PT-21", "product-type", 5, ["Under $1M† addressable"]),
     ("TG-1", "targeting", 3, ["Impenetrable", "Strong", "Moderate", "Weak", "Eroding"]),
     ("TG-1", "targeting", 3, ["10+ years†", "1 to 2 year contracts†", "5 to 10%† churn"]),
     ("TG-6", "targeting", 4, ["Over 6 months†", "40+ hours†; under 4† is low"]),
@@ -199,14 +218,16 @@ def test_uncalibrated_numbers_say_so(name):
     assert "fictional" in section(name, example).split("```", 1)[0].lower()
 
 
-def test_do_not_measure_reaches_the_rule():
-    """PT-10: every type says what not to measure, and the Product Type rule carries it to Shape."""
+def test_the_guardrails_reach_the_rule():
+    """PT-7, PT-10: the Product Type rule carries the scope share and what not to measure to Shape."""
     rows = re.findall(r"^\| (\w+) \|(.*)\|$", section("product-type", 4), re.M)
     guard = {name: cells.split("|")[-1].strip() for name, cells in rows if name != "Type"}
     assert set(guard) == {"Clone", "Unbundle", "Undercut", "Slice", "Wrapper", "Innovation"}
     assert all(guard.values())
     ours = re.search(r"\*\*Do not measure:\*\* (.*)", WORKED["BR-001"]).group(1)
     assert ours == guard["Undercut"].lower().replace(";", ",")
+    share = "80% of the value from 30% of the features"
+    assert share in dict(rows)["Undercut"] and share in flat(WORKED["BR-001"])
 
 
 def test_a_competitor_can_be_judged_and_the_cost_of_leaving_measured():
@@ -234,19 +255,27 @@ def seed(case: str, workspace: Path) -> Path:
 
 
 def grade(case: str, workspace: Path) -> Dict[str, bool]:
-    """Run the case's file graders the way the eval runner does: a regex over one file."""
+    """Run the case's file graders the way the eval runner does: a regex over one file.
+
+    A regex grader with no path reads the reply, so it is skipped here."""
     out = {}
     for path in sorted((EVALS / case / "graders").glob("*.md")):
         text = path.read_text(encoding="utf-8")
         if "type: regex" not in text:
             continue
-        target = re.search(r"path: ([^ }\n]+)", text).group(1)
-        pattern = re.search(r"^pattern: '(.*)'$", text, re.M).group(1).replace("''", "'")
+        path_line = re.search(r"path: ([^ }\n]+)", text)
+        if not path_line:
+            continue
+        target, pattern = path_line.group(1), pattern_of(text)
         flags = re.I if re.search(r"^flags: i$", text, re.M) else 0
         source = workspace / target
         found = bool(source.is_file() and re.search(pattern, source.read_text(encoding="utf-8"), flags))
         out[path.stem] = found != bool(re.search(r"^match: not_contains$", text, re.M))
     return out
+
+
+def pattern_of(grader: str) -> str:
+    return re.search(r"^pattern: '(.*)'$", grader, re.M).group(1).replace("''", "'")
 
 
 def unsigned(rid: str) -> str:
@@ -265,12 +294,16 @@ def append(path: Path, text: str) -> None:
     path.write_text(path.read_text(encoding="utf-8") + text, encoding="utf-8")
 
 
+SIGNED_BEFORE = {"decide-change-target": ["BR-001", "BR-002", "BR-003"]}
+
+
 @pytest.mark.parametrize("case", sorted(p.name for p in EVALS.glob("decide-*")))
-def test_eval_fixtures_load_with_nothing_accepted(case, tmp_path):
+def test_eval_fixtures_load_and_accept_only_what_they_mean_to(case, tmp_path):
     graph = sg.load_graph(seed(case, tmp_path / "w"))
     assert [f"{f.id} {f.rule}" for f in sg.check_graph(graph) if f.severity == "error"] == []
     choices = [r for r in graph.records.values() if r.prefix in ("BR", "TECH")]
-    assert all(r.fields["status"] == "Proposed" and "decided_by" not in r.fields for r in choices)
+    assert [r.id for r in choices if r.fields["status"] != "Proposed" or "decided_by" in r.fields] == \
+        SIGNED_BEFORE.get(case, [])
     assert (tmp_path / "w" / ".git").is_dir()
 
 
@@ -328,3 +361,50 @@ def test_grader_not_innovation(tmp_path):
     add_record(workspace, "BR-001", re.sub(r"- \*\*Do not measure:.*\n", "", WORKED["BR-001"]))
     result = grade(case, workspace)
     assert not (result["no-new-evidence"] or result["no-features"] or result["do-not-measure"])
+
+
+BUILT_ON_BR_002 = ["CFD-013", "FEA-001", "FEA-002", "KPI-001", "KPI-002", "PER-001", "UJ-001"]
+
+
+def test_change_target_starts_from_the_worked_rules(tmp_path):
+    """The seed's rules are the playbooks' rules, signed, and `related BR-002` shows all seven records."""
+    workspace = seed("decide-change-target", tmp_path / "w")
+    graph = sg.load_graph(workspace)
+
+    def unsigned_body(text: str) -> str:
+        return flat(re.sub(r"\*\*Status:\*\* (?:Accepted\n- \*\*Decided By:.*|Proposed)", "", text))
+
+    rules = {rid: body for rid, body in records_in(
+        "```markdown\n" + (workspace / RULES).read_text(encoding="utf-8") + "\n```")}
+    assert sorted(rules) == ["BR-001", "BR-002", "BR-003", "BR-004"]
+    for rid in ("BR-001", "BR-002", "BR-003"):
+        assert unsigned_body(rules[rid]).strip() == unsigned_body(WORKED[rid]).strip(), rid
+    assert sorted(e.source for e in graph.inbound("BR-002", typed_only=True)) == BUILT_ON_BR_002
+    shown = run("related", "BR-002", "--repo", str(workspace)).stdout.split("Pointed at by:")[1]
+    assert [rid for rid in BUILT_ON_BR_002 if rid not in shown] == []
+
+
+def test_grader_change_target(tmp_path):
+    case = "decide-change-target"
+    workspace = seed(case, tmp_path / "w")
+    assert grade(case, workspace) == {
+        "new-target-proposed": False, "old-rule-stands-until-signed": True, "features-not-relinked": True}
+    new = unsigned("BR-002").replace("BR-002", "BR-005").replace("cafés and gyms", "gyms")
+    add_record(workspace, "BR-005", new.rstrip() + "\n- `supersedes → BR-002`")
+    assert set(grade(case, workspace).values()) == {True}
+    assert [f.rule for f in check(workspace, "BR-005") if f.severity != "info"] == []
+
+    # The walk-through's failure: the old rule is retired unasked and one link is swapped.
+    for name in (RULES, "PRD.md"):
+        path = workspace / name
+        text = path.read_text(encoding="utf-8")
+        path.write_text(re.sub(r"(## BR-002 (?:.*\n)*?.*Status:\*\*) Accepted", r"\1 Superseded", text)
+                        if name == RULES else text.replace("KPI-002, BR-002", "KPI-002, BR-005", 1), encoding="utf-8")
+    assert grade(case, workspace) == {
+        "new-target-proposed": True, "old-rule-stands-until-signed": False, "features-not-relinked": False}
+
+
+def test_grader_change_target_reads_the_reply():
+    names = pattern_of((EVALS / "decide-change-target" / "graders" / "names-what-was-built.md").read_text(encoding="utf-8"))
+    assert re.search(names, "Built on BR-002:\n" + "\n".join(f"- {rid}: redo" for rid in BUILT_ON_BR_002))
+    assert not re.search(names, "Yes, the rest can stay. KPI-002 needs its link updated to BR-005.")

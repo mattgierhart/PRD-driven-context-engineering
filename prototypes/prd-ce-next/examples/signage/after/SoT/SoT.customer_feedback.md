@@ -157,7 +157,7 @@ update, on Saturday, took about five minutes. She has never paid for signage sof
 
 - Compliments: "Cool idea!"
 - Fluff: none
-- Ideas: "Could it show my Instagram?" Underlying job: keep the screen fresh without extra work.
+- Ideas: "Could it show my photos?" Underlying job: keep the screen fresh without extra work.
 
 ### Relationships
 

@@ -52,6 +52,7 @@ three.
 **Report.**
 
 ```
+Short answer: mixed. Two owners lose time or money to screen updates; the one-screen shop is fine as it is.
 Explored: test CFD-001 with three in-segment owners (mom-test, standard)
 Graph delta: +3 records, +4 links; CFD-001 earned confidence 2/5 → 2/5
 Strengthened: CFD-001 (CFD-004, CFD-005) · Contradicted: CFD-001 (CFD-006)

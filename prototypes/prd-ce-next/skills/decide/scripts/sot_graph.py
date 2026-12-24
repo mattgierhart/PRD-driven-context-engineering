@@ -37,8 +37,8 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   error  speculation            tier 5 evidence marked Accepted
   error  builder-assumes        a Value at Desire Tier 5 (the builder assumes it) is Accepted
   error  unsigned-acceptance    an accepted Rule or Decision has no Decided By
-  error  orphan-feature         a Feature links to no active CFD, BR or KPI record as its reason, and
-                                no active Feature `requires` it
+  error  orphan-feature         a Feature links to no active CFD, BR or KPI record as its reason (the
+                                Target rule is not one), and no active Feature `requires` it
   error  epic-without-specs     an Epic implements nothing
   error  test-verifies-nothing  a Test has no `verifies` link
   error  reading-without-metric a Reading has no `monitors` link to a KPI
@@ -71,11 +71,15 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   failing-test           a Test's Result is Failing (error when a Complete epic implements
                                 the spec it verifies)
   warn   dependency-loop        `requires` and `depends-on` links lead back to where they started
-  warn   rests-on-retired       the record rests on, or requires, one that is rejected or superseded
+  warn   rests-on-retired       the record rests on, requires or is designed for one that is rejected
+                                or superseded
+  warn   no-target-link         a Shape record names no Target rule, though one is active
   warn   conflict               two active records are linked `conflicts-with`
   warn   still-active           an accepted record supersedes this one, but it is still active
   warn   contested              records contradict a claim (info while support outweighs them)
   info   awaiting-review        the record is Proposed
+
+A list cut at --limit says so. A reader that stops early (`| head`) changes nothing.
 
 Exit codes: 0 ok (warnings allowed), 1 errors found (or warnings with --strict) or an unknown ID given
 to `related`, 2 bad usage: a wrong folder or git ref, or nothing there for `check` or `delta` to read.
@@ -88,6 +92,8 @@ With --json, a failure is {"error": "..."}.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -173,8 +179,9 @@ MEGA_JOURNEY_STEPS = 15
 SOURCE_LINKS = ("informed-by", "derived-from", "supported-by")
 # Links to look at again once the other end is rejected or superseded (rests-on-retired). Only the
 # record that writes one can mend it, so a retired record's own `supports` link is left alone.
-RESTS_ON_LINKS = SOURCE_LINKS + ("requires",)
-# Links that say why a feature exists. A rule that `constrains` it limits it; that is no reason.
+RESTS_ON_LINKS = SOURCE_LINKS + ("requires", "designed-for")
+# Links that say why a feature exists. A rule that `constrains` it limits it; that is no reason. See
+# `reasons` for the one that depends on its target, `designed-for`.
 REASON_LINKS = SOURCE_LINKS + ("designed-for", "implements", "enforces")
 NOT_A_SPEC = {"CFD", "LL", "EPIC", "TEST", "KPI", "PER"}
 
@@ -247,7 +254,8 @@ _ROWS = (
                   **{"class": ("Moat", "Outcome", "Parity", "Delta", "Tier", "Table Stakes")}),
              (LinkRule("orphan-feature", REASON_LINKS, ("CFD", "BR", "KPI"),
                        "no `derived-from →` or `informed-by →` link to the CFD, BR or KPI record that is "
-                       "its reason to exist, and no active feature `requires` it; add it or cut the feature",
+                       "its reason to exist (the Target rule says who, not why), and no active feature `requires` "
+                       "it; add it or cut the feature",
                        unless_needed=True),
               LinkRule("expected-link", ("designed-for",), ("KPI",),
                        "no `designed-for → KPI` link; which metric should it move?",
@@ -301,6 +309,7 @@ SECTION_ALIASES = {"goal": ("objective",)}  # an Epic may carry its goal as `## 
 CLAIM_TYPES = {k for k, t in TYPES.items() if t.kind == "claim"}
 BORROWS = ("intent", "decision")  # the kinds that borrow their confidence; claims earn it
 EXPLORE_TYPES = {k for k, t in TYPES.items() if t.verb == "explore"}
+SHAPE_TYPES = {k for k, t in TYPES.items() if t.verb == "shape"}
 TYPED_PREFIXES = {t.prefix for t in TYPES.values()}
 VERBS = ("explore", "shape", "decide", "build", "learn", "check")
 
@@ -320,6 +329,7 @@ RULES = {
     "feature-coverage": "warn", "core-journey-kpi": "warn", "mega-journey": "warn",
     "one-way-door": "warn", "unsigned-rejection": "warn", "decision-serves-nothing": "warn",
     "failing-test": "warn", "dependency-loop": "warn", "rests-on-retired": "warn",
+    "no-target-link": "warn",
     "conflict": "warn", "still-active": "warn", "contested": "warn",
     "awaiting-review": "info",
 }
@@ -428,6 +438,11 @@ class Record:
     @property
     def kind(self) -> str:
         return self.spec.kind if self.spec else ""
+
+    @property
+    def is_target(self) -> bool:
+        """A Rule that says who the product is for."""
+        return self.value("kind") == "Target"
 
     @property
     def is_evidence(self) -> bool:
@@ -1134,7 +1149,7 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
         gone = [i for i in rec.rests_on if i in records and not records[i].active] if in_force else []
         if gone and any(map(in_scope, [rid] + gone)):
             add("rests-on-retired", rid, f"rests on {', '.join(retired_name(graph, i, rec) for i in gone)}; "
-                "link what still holds and drop the rest")
+                "reread it against what replaced the old record, change what no longer holds, then link the new one")
     for rel in graph.uninitialized_with_records:
         if file_in_scope(rel):
             add("template-flag", rel, "file holds records but still says template_state: uninitialized, "
@@ -1181,6 +1196,15 @@ def retired_name(graph: Graph, rid: str, reader: Record) -> str:
     return f"{rid} ({graph.records[rid].status}{', see ' if new else ''}{', '.join(new)})"
 
 
+def reasons(graph: Graph, rid: str, predicates: Tuple[str, ...], prefixes: Tuple[str, ...],
+            active: bool = False) -> List[str]:
+    """What a feature exists for: `linked`, less what only says who it is for. That is any rule it is
+    `designed-for`, and the Target rule whatever the link."""
+    why = graph.linked(rid, tuple(p for p in predicates if p != "designed-for"), prefixes, active)
+    why += graph.linked(rid, ("designed-for",), tuple(p for p in prefixes if p != "BR"), active)
+    return [i for i in dict.fromkeys(why) if i not in graph.records or not graph.records[i].is_target]
+
+
 def needed_by(graph: Graph, rec: Record) -> List[Record]:
     """The active features that `requires` this one, which gives it a reason to exist."""
     return [r for r in pointing_at(graph, rec.id, "requires") if r.prefix == "FEA"]
@@ -1220,8 +1244,9 @@ def check_type(graph: Graph, rec: Record, add) -> None:
             if link.unless_needed and any(not only or (o.value(only) or "P9") <= rec.value(only)
                                           for o in needed_by(graph, rec)):
                 continue
-            if not graph.linked(rid, link.predicates, link.targets, active=rec.status != "complete"):
-                gone = graph.linked(rid, link.predicates, link.targets)
+            reach = reasons if link.rule == "orphan-feature" else Graph.linked
+            if not reach(graph, rid, link.predicates, link.targets, active=rec.status != "complete"):
+                gone = reach(graph, rid, link.predicates, link.targets)
                 add(link.rule, rid, link.message
                     + (f" (missing or no longer active: {', '.join(gone)})" if gone else ""))
     if spec.kind == "evidence":
@@ -1323,10 +1348,16 @@ def check_confidence(graph: Graph, rec: Record, add) -> None:
 
 
 def check_scope(graph: Graph, in_scope, add) -> None:
+    targets = [r.id for r in graph.of_type("rule") if r.is_target]
+    for rec in graph.of_type(*SHAPE_TYPES) if targets else []:
+        # A link to a retired Target rule is rests-on-retired: reread first, so no nudge to relink here.
+        if in_scope(rec.id) and not any(graph.records[i].is_target for i in rec.rests_on if i in graph.records):
+            add("no-target-link", rec.id, f"no `designed-for →` link to a Target rule ({', '.join(targets)}); "
+                "read it against that rule, then link the rule, so that a new target flags it")
     features = graph.of_type("feature")
     for f in features:
         if in_scope(f.id) and f.value("class") == "Table Stakes" and f.value("priority") == "P0":
-            points_at = graph.linked(f.id, SOURCE_LINKS + ("designed-for",), ("KPI", "BR"), active=True)
+            points_at = reasons(graph, f.id, SOURCE_LINKS, ("KPI", "BR"), active=True)
             if not points_at and not any(o.value("priority") == "P0" and o.value("class") != "Table Stakes"
                                          for o in needed_by(graph, f)):
                 add("table-stakes-p0", f.id, "Table Stakes alone does not make a P0; link the metric, "
@@ -1439,6 +1470,11 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         return {i for r in sources for i in graph.linked(r.id, predicates)}
 
     if verb == "explore":
+        # Nobody has asked yet whether these people have the problem.
+        untested = {r.id: r.title for r in graph.of_type("rule") if r.is_target and not any(
+            graph.records[i].kind == "claim" for i in graph.linked(r.id, SOURCE_LINKS, active=True))}
+        gap("target-without-claim", "Target rules that rest on no claim; find out if these people have the problem",
+            untested, untested)
         claims = [r for r in graph.of_type(*CLAIM_TYPES)
                   if r.fields.get("next_target") and (r.confidence or 0) < 5]
         claims.sort(key=lambda r: (r.confidence or 0, r.id))
@@ -1450,6 +1486,8 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         answered |= {e.target for e in graph.edges if e.predicate == "supports" and e.source in answered}
         gap("pain-without-value", "Problems and patterns no Value answers",
             [r for r in graph.of_type("problem", "pattern") if r.id not in answered])
+        gap("no-metric", "No Metric yet to judge these by",
+            graph.of_type("value", "feature") if not graph.of_type("metric") else [])
         gap("value-without-feature", "Values no Feature serves",
             [r for r in graph.of_type("value")
              if not graph.linked(r.id, prefixes=("FEA",), active=True)])
@@ -1529,6 +1567,12 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
     return gaps
 
 
+def cut(rows: List, limit: int, indent: str = "  ") -> None:
+    """Say so when a list that was just printed stopped at --limit."""
+    if len(rows) > limit:
+        print(f"{indent}{limit} of {len(rows)} shown; add `--limit {len(rows)}`")
+
+
 def cmd_orient(graph: Graph, args) -> int:
     by_prefix: Dict[str, int] = {}
     by_status: Dict[str, int] = {}
@@ -1573,10 +1617,12 @@ def cmd_orient(graph: Graph, args) -> int:
             print(f"      evidence: {len(sup)} supporting, {len(con)} contradicting")
             if c.fields.get("next_target"):
                 print(f"      next: {c.fields['next_target']}")
+        cut(claims, args.limit)
     if threads:
         print("\nOpen threads:")
         for f in threads[: args.limit]:
             print(f"  [{f.severity}] {f.id}: {f.message}")
+        cut(threads, args.limit)
     if proposed:
         print(f"\nAwaiting the person's review: {', '.join(sorted(proposed))}")
     if args.verb:
@@ -1587,8 +1633,10 @@ def cmd_orient(graph: Graph, args) -> int:
             if not gap.ids:
                 continue
             print(f"  {gap.label}: " + ", ".join(gap.ids))
-            for rid in [i for i in gap.ids if i in gap.notes][: args.limit]:
+            noted = [i for i in gap.ids if i in gap.notes]
+            for rid in noted[: args.limit]:
                 print(f"      {rid}: {gap.notes[rid]}")
+            cut(noted, args.limit, "      ")
         if not any(g.ids for g in gaps):
             print("  No gaps this script can see.")
     return 0
@@ -1618,21 +1666,22 @@ def cmd_related(graph: Graph, args) -> int:
         if hits:
             scored.append((hits, score, rec))
     scored.sort(key=lambda x: (-x[0], -x[1], x[2].id))
-    top = scored[: args.limit]
-    if args.json:
-        print(json.dumps([dict(r.card(), matched_terms=h, score=s,
-                               links=summarize_links(graph, r)) for h, s, r in top], indent=2))
+    if args.json:  # with no --limit, every match: a bare list has no room to say it was cut
+        print(json.dumps([dict(r.card(), matched_terms=h, score=s, links=summarize_links(graph, r))
+                          for h, s, r in scored[: args.limit]], indent=2))
         return 0
-    if not top:
+    if not scored:
         print(f"No records mention: {', '.join(terms)}. This would be new to the graph.")
         return 0
     print(f"Records related to \"{query}\" (terms: {', '.join(terms)}):")
-    for hits, score, rec in top:
+    limit = args.limit or 8
+    for hits, score, rec in scored[:limit]:
         print(f"  {fmt_card(rec, graph)}")
         links = summarize_links(graph, rec)
         if links:
             print(f"      links: {links}")
         print(f"      at {rec.file}:{rec.line} · matched {hits}/{len(terms)} terms")
+    cut(scored, limit)
     return 0
 
 
@@ -1898,7 +1947,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("orient", parents=[common], help="what the graph already knows")
-    p.add_argument("--limit", type=int, default=8)
+    p.add_argument("--limit", type=positive, default=8, help="how many to list (default 8; --json has them all)")
     p.add_argument("--for", dest="verb", choices=VERBS, help="add the gaps this verb usually works on")
     p.add_argument("--stale-days", type=int, default=90,
                    help="with --for check: how long a claim may go without news (default 90)")
@@ -1906,7 +1955,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                    help="with --for check or decide: the date to count from, for repeatable runs")
     p = sub.add_parser("related", parents=[common], help="records about an ID or a term, with links")
     p.add_argument("query", nargs="+")
-    p.add_argument("--limit", type=int, default=8)
+    p.add_argument("--limit", type=positive, help="how many to list (default 8, or all with --json)")
     p.add_argument("--depth", type=int, default=1, choices=(1, 2))
     p = sub.add_parser("next-id", parents=[common], help="next free ID for a prefix")
     p.add_argument("prefix")
@@ -1925,15 +1974,21 @@ def main(argv: Optional[List[str]] = None) -> int:
     root = Path(args.repo).resolve() if args.repo else find_root(Path(os.getcwd()))
     handlers = {"orient": cmd_orient, "related": cmd_related, "next-id": cmd_next_id,
                 "check": cmd_check, "delta": cmd_delta}
+    text = io.StringIO()
     try:
         if not root.is_dir():
             raise BadUsage(f"{root} is not a folder")
-        return handlers[args.command](load_graph(root), args)
+        with contextlib.redirect_stdout(text):
+            code = handlers[args.command](load_graph(root), args)
     except BadUsage as exc:
-        if args.json:
-            print(json.dumps({"error": str(exc)}))
+        text, code = io.StringIO(json.dumps({"error": str(exc)}) + "\n" if args.json else ""), 2
         print(f"error: {exc}", file=sys.stderr)
-        return 2
+    try:
+        sys.stdout.write(text.getvalue())
+        sys.stdout.flush()
+    except BrokenPipeError:  # the reader stopped early (`| head`); the answer and exit code still stand
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    return code
 
 
 if __name__ == "__main__":

@@ -72,14 +72,15 @@ workarounds and what they spend on them, and the bad data inventory (even when e
 
 ## 5. Score each interview
 
-Confidence for one interview's data, on the P4 scale:
+Confidence for one interview's data, on the protocol's scale for evidence (section 4):
 
-| Score | What you heard |
-|-------|----------------|
-| 2/5 | Generic statements: "I sometimes have this problem" |
-| 3/5 | A specific past instance: "Last Tuesday I spent two hours doing X" |
-| 4/5 | A specific instance plus money spent, a person hired, or a script built: "I pay $30 a month for a tool that almost does this" |
-| 5/5 | Repeated specific instances and ongoing investment in a better way (commitment beats talk) |
+| Score | Sounds like |
+|-------|-------------|
+| 2/5 | "I sometimes have this problem" |
+| 3/5 | "Last Tuesday I spent two hours doing X" |
+| 4/5 | "I pay $30 a month for a tool that almost does this" |
+
+5/5 takes more than a quote: commitment beats talk.
 
 Tier follows the strongest signal: money is tier 1, a workaround tier 2, a costed complaint tier 3.
 

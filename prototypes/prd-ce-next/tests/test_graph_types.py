@@ -294,6 +294,33 @@ def test_scope_bloat(tmp_path):
     assert not found(features(tmp_path, "too-few", ["P0", "P2", "P2", "P3"]), "scope-bloat")
 
 
+def enabling(user, **enabler):
+    """FEA-005 rests on nothing of its own. FEA-001 `requires` it, when the test says so."""
+    graph = bend("FEA-001", links=[*HEALTHY["FEA-001"]["links"], *(["requires → FEA-005"] if user else [])])
+    graph["FEA-001"]["fields"].update(user or {})
+    graph["FEA-005"] = bend("FEA-001", links=[], Confidence="1/5 (enables FEA-001)", **enabler)["FEA-001"]
+    graph["UJ-001"]["links"].append("requires → FEA-005")
+    return graph
+
+
+@pytest.mark.parametrize("user,priority,rules", [
+    ({"Priority": "P0"}, "P0", set()),                           # a P0 needs it: reason enough
+    ({"Priority": "P0"}, "P2", set()),
+    ({"Priority": "P2"}, "P1", {"expected-link"}),               # a P2 cannot make it a P1
+    ({"Status": "Rejected"}, "P0", {"orphan-feature", "expected-link"}),
+    ({}, "P2", {"orphan-feature"}),                              # nothing needs it
+], ids=["needed", "needed-later", "needed-by-less", "needed-by-a-dropped-one", "not-needed"])
+def test_a_feature_another_one_requires_is_no_orphan(tmp_path, user, priority, rules):
+    root = write_graph(tmp_path, enabling(user, Priority=priority))
+    assert {f.rule for f in check(root, "FEA-005") if f.severity != "info"} == rules
+
+
+def test_being_required_lends_no_confidence(tmp_path):
+    graph = enabling({"Priority": "P0"}, Priority="P0")
+    graph["FEA-005"]["fields"]["Confidence"] = "2/5 (x)"
+    assert "borrow only 1/5" in found(write_graph(tmp_path, graph), "over-claimed", "FEA-005")[0].message
+
+
 def test_builder_assumes_only_stops_an_acceptance(tmp_path):
     assert not found(write_graph(tmp_path / "open", bend("CFD-013", Desire_Tier="5")), "builder-assumes")
     asked = bend("CFD-013", Status="Accepted", Desire_Tier="4 (agrees when prompted)")
@@ -350,6 +377,35 @@ def test_conflicts_between_active_records(tmp_path):
     assert len(hits) == 1 and hits[0].severity == "warn"
     graph["BR-001"]["fields"]["Status"] = "Superseded"
     assert not found(write_graph(tmp_path / "settled", graph), "conflict")
+
+
+@pytest.mark.parametrize("link,fires", [
+    ("informed-by", True), ("derived-from", True), ("supported-by", True), ("requires", True),
+    ("designed-for", False), ("constrains", False), ("contradicts", False), ("supersedes", False)])
+def test_a_record_that_rests_on_a_retired_one(tmp_path, link, fires):
+    graph = bend("BR-002")
+    graph["BR-002"]["links"].append(f"{link} → BR-040")
+    graph["BR-040"] = bend("BR-001")["BR-001"]
+    assert not found(write_graph(tmp_path / "in-force", graph), "rests-on-retired")
+    for status in ("Rejected (misattributed)", "Superseded"):
+        graph["BR-040"]["fields"]["Status"] = status
+        hits = found(write_graph(tmp_path / status[:3], graph), "rests-on-retired")
+        assert [(f.id, f.severity) for f in hits] == ([("BR-002", "warn")] if fires else [])
+        assert not fires or f"BR-040 ({status.split()[0].lower()})" in hits[0].message
+    graph["BR-002"]["fields"]["Status"] = "Rejected"
+    assert not found(write_graph(tmp_path / "both", graph), "rests-on-retired")
+
+
+def test_rests_on_retired_names_the_successor_and_answers_to_either_id(tmp_path):
+    graph = bend("CFD-002", Status="Superseded")
+    graph["CFD-020"] = bend("CFD-002", links=["supersedes → CFD-002", "supports → CFD-001"])["CFD-002"]
+    root = write_graph(tmp_path, graph)
+    hits = {f.id: f.message for f in found(root, "rests-on-retired")}
+    # CFD-001 is not here: only CFD-002 itself wrote that link, and the old record keeps it.
+    assert set(hits) == {"PER-001", "CFD-013", "KPI-001", "TECH-001", "CFD-018"}
+    assert "rests on CFD-002 (superseded, see CFD-020)" in hits["KPI-001"]
+    assert {f.id for f in found(root, "rests-on-retired", "CFD-002")} == set(hits)
+    assert [f.id for f in found(root, "rests-on-retired", "KPI-001")] == ["KPI-001"]
 
 
 def test_unknown_ids_and_untyped_records_do_not_pass_quietly(tmp_path):
@@ -499,7 +555,23 @@ def gaps(root, verb, *extra):
 
 def test_orient_for_explore(tmp_path):
     graph = bend("CFD-013", Confidence="1/5 (guess)")
-    assert gaps(write_graph(tmp_path, graph), "explore")[1] == {"claims-to-test": ["CFD-013", "CFD-001", "CFD-018"]}
+    assert gaps(write_graph(tmp_path, graph), "explore")[1]["claims-to-test"] == ["CFD-013", "CFD-001", "CFD-018"]
+
+
+def test_claims_ready_to_raise_are_a_gap_and_never_a_finding(tmp_path):
+    settled = write_graph(tmp_path / "settled", HEALTHY)  # every claim states what it has earned
+    graph = bend("CFD-013", Confidence="1/5 (two records)")
+    graph["CFD-001"]["fields"]["Confidence"] = "1/5 (two records, and a doubt)"
+    graph["CFD-004"] = bend("CFD-002", links=["contradicts → CFD-001"])["CFD-002"]
+    graph["CFD-018"]["fields"].update(Confidence="1/5 (dropped)", Status="Rejected")
+    graph["BR-001"]["fields"]["Confidence"] = "1/5 (cautious)"  # a choice, not a claim
+    root = write_graph(tmp_path / "ready", graph)
+    for verb in sg.VERBS:
+        assert "ready-to-raise" not in gaps(settled, verb)[1]
+        assert gaps(root, verb)[1]["ready-to-raise"] == ["CFD-001", "CFD-013"]
+    assert [f for f in check(root, "CFD-013") if f.severity != "info"] == []
+    text = run("--repo", str(root), "orient", "--for", "decide").stdout
+    assert "CFD-013: states 1/5, earned 2/5" in text and "at 3/5 or better); contradicted by CFD-004" in text
 
 
 def test_orient_for_shape(tmp_path):
@@ -640,3 +712,11 @@ def test_delta_since_reads_the_same_files_as_the_working_tree(tmp_path):
         git(root, *args)
     data = json.loads(run("--repo", str(root), "--json", "delta", "--since", "HEAD").stdout)
     assert not any(data[k] for k in ("added", "removed", "changed", "edges_added", "edges_removed"))
+
+
+def test_a_lesson_may_point_at_a_choice_that_was_replaced(tmp_path):
+    graph = bend("LL-001")
+    graph["LL-001"]["links"].append("derived-from → BR-040")
+    graph["BR-040"] = bend("BR-001")["BR-001"]
+    graph["BR-040"]["fields"]["Status"] = "Superseded"
+    assert not found(write_graph(tmp_path, graph), "rests-on-retired")

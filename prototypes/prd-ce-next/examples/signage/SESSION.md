@@ -16,7 +16,7 @@ The person pastes notes from three 20 to 30 minute calls.
 
 ```
 Claims, weakest first:
-  CFD-001 · Problem · accepted · 2/5 (earned 2) — Small venues with 1–10 screens lose time and
+  CFD-001 · Problem · accepted · 2/5 (earned 2) | Small venues with 1–10 screens lose time and
       sales updating signage by hand
       evidence: 2 supporting, 0 contradicting
       next: Would move to 3/5 if three in-segment owners describe a specific recent update
@@ -85,7 +85,7 @@ rounds, paid help, or slides on a streaming stick.
 ```
 Check: 13 records · 0 error(s) · 1 warning(s)
   [warn] CFD-011 landscape-quota: below the discovery minimum: direct 2/3, adjacent 0/2
-         (or note why fewer exist)
+         (or say why fewer exist in a **Coverage Note:** field)
 ```
 
 **Delta for both runs** (`delta --against before`):

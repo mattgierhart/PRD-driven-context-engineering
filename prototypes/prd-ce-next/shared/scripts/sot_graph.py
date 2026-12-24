@@ -20,7 +20,8 @@ epics/EPIC-*.md (one record per file, from its `# EPIC-NN` heading), and from RE
 KPI records. A record's prefix must be in HOMES or in the domain profile.
 
 Record format: see ../graph-protocol.md. The parser also reads PRD-CE v1 records
-(`**Field**: value` lines and bare ID mentions), treating untyped mentions as `references`.
+(`**Field**: value` lines and bare ID mentions), treating untyped mentions as `references`. A
+`- **Field:** value` may wrap onto the lines below it, up to the next blank line or bullet.
 Type checks apply only to a record with a `- **Type:** X` line where X is in TYPES and the ID has
 that type's prefix. Any other record is read for its links and never held to them.
 
@@ -35,7 +36,8 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   error  speculation            tier 5 evidence marked Accepted
   error  builder-assumes        a Value at Desire Tier 5 (the builder assumes it) is Accepted
   error  unsigned-acceptance    an accepted Rule or Decision has no Decided By
-  error  orphan-feature         a Feature links to no active CFD, BR or KPI record as its reason
+  error  orphan-feature         a Feature links to no active CFD, BR or KPI record as its reason, and
+                                no active Feature `requires` it
   error  epic-without-specs     an Epic implements nothing
   error  test-verifies-nothing  a Test has no `verifies` link
   error  reading-without-metric a Reading has no `monitors` link to a KPI
@@ -52,7 +54,8 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   bad-data-inventory     an Interview has no Bad Data section
   warn   competitor-category    a Competitor has no valid Category
   warn   problem-elements       a Problem misses one of its five elements
-  warn   landscape-quota        a Landscape is below the discovery minimum
+  warn   landscape-quota        a Landscape is below the discovery minimum (info when its Coverage Note
+                                says why fewer exist)
   warn   unsupported-claim      a claim has no supporting evidence
   warn   expected-field         a field or section the type usually has is missing
   warn   expected-link          a link the type usually has is missing (a KPI: on P0 and P1 features)
@@ -67,6 +70,7 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   failing-test           a Test's Result is Failing (error when a Complete epic implements
                                 the spec it verifies)
   warn   dependency-loop        `requires` and `depends-on` links lead back to where they started
+  warn   rests-on-retired       the record rests on, or requires, one that is rejected or superseded
   warn   conflict               two active records are linked `conflicts-with`
   warn   still-active           an accepted record supersedes this one, but it is still active
   warn   contested              records contradict a claim (info while support outweighs them)
@@ -110,6 +114,10 @@ EPIC_HEADING_RE = re.compile(r"^ {0,3}#\s+(EPIC-\d{2,5})(?![A-Za-z0-9-])\s*(?:[|
 FIELD_RE = re.compile(r"^\s*(?:[-*]\s+)?\*\*([^*\n]+?)(?::\*\*|\*\*\s*:)\s*(.*?)\s*$")
 EPIC_PLAIN_FIELD_RE = re.compile(r"^(State|Goal):\s*(.*?)\s*$")
 PLAIN_CONFIDENCE_RE = re.compile(r"^\s*(?:[-*]\s+)?(Confidence):\s*(.*?)\s*$")
+BULLET_FIELD_RE = re.compile(r"^\s*[-*]\s+\*\*[^*\n]+(?::\*\*|\*\*\s*:)")
+# A line that starts something of its own (a list item, a table, a rule, an unbolded field), so it
+# cannot be the rest of the field above it.
+NEW_BLOCK_RE = re.compile(r"\s*(?:$|[-*+]\s|\d+[.)]\s|#{1,6}\s|[|>]|([-*_=])\1\1|(?:Confidence|State|Goal):)")
 # The form this protocol writes. v1 wrote `**Type**: X` or `**Type:** X` without the bullet.
 TYPE_LINE_RE = re.compile(r"^\s*[-*]\s+\*\*Type:\*\*", re.I)
 # `predicate → ID, ID`. Common arrows, Markdown links and `and` between IDs are read too.
@@ -162,6 +170,9 @@ MEGA_JOURNEY_STEPS = 15
 
 # Links through which a choice or a design (feature, journey, metric, persona) rests on a record.
 SOURCE_LINKS = ("informed-by", "derived-from", "supported-by")
+# Links to look at again once the other end is rejected or superseded (rests-on-retired). Only the
+# record that writes one can mend it, so a retired record's own `supports` link is left alone.
+RESTS_ON_LINKS = SOURCE_LINKS + ("requires",)
 # Links that say why a feature exists. A rule that `constrains` it limits it; that is no reason.
 REASON_LINKS = SOURCE_LINKS + ("designed-for", "implements", "enforces")
 NOT_A_SPEC = {"CFD", "LL", "EPIC", "TEST", "KPI", "PER"}
@@ -173,6 +184,7 @@ class LinkRule(NamedTuple):
     targets: Tuple[str, ...]        # prefixes that count; () means any, ("SPEC",) any spec
     message: str
     when: Tuple[str, Tuple[str, ...]] = ("", ())  # (field, values): only records like this need it
+    unless_needed: bool = False     # a feature that another one `requires` may go without it
 
 
 class TypeSpec(NamedTuple):
@@ -234,10 +246,11 @@ _ROWS = (
                   **{"class": ("Moat", "Outcome", "Parity", "Delta", "Tier", "Table Stakes")}),
              (LinkRule("orphan-feature", REASON_LINKS, ("CFD", "BR", "KPI"),
                        "no `derived-from →` or `informed-by →` link to the CFD, BR or KPI record that is "
-                       "its reason to exist; add it or cut the feature"),
+                       "its reason to exist, and no active feature `requires` it; add it or cut the feature",
+                       unless_needed=True),
               LinkRule("expected-link", ("designed-for",), ("KPI",),
                        "no `designed-for → KPI` link; which metric should it move?",
-                       when=("priority", ("P0", "P1")))),
+                       when=("priority", ("P0", "P1")), unless_needed=True)),
              next_target=True),
     TypeSpec("Persona", "intent", "shape", "PER", SOURCED, (), STATUS,
              (_basis("no `informed-by →` link to the evidence that describes this person"),)),
@@ -305,7 +318,7 @@ RULES = {
     "expected-link": "warn", "table-stakes-p0": "warn", "scope-bloat": "warn",
     "feature-coverage": "warn", "core-journey-kpi": "warn", "mega-journey": "warn",
     "one-way-door": "warn", "unsigned-rejection": "warn", "decision-serves-nothing": "warn",
-    "failing-test": "warn", "dependency-loop": "warn",
+    "failing-test": "warn", "dependency-loop": "warn", "rests-on-retired": "warn",
     "conflict": "warn", "still-active": "warn", "contested": "warn",
     "awaiting-review": "info",
 }
@@ -316,7 +329,7 @@ OPEN_THREADS = (
     "unresolved-link", "template-flag", "conflict", "orphan-feature", "unsigned-acceptance",
     "builder-assumes", "one-way-door", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
     "reading-without-metric", "unreadable-heading", "unclosed-block", "unknown-type", "unread-link",
-    "still-active", "decision-serves-nothing", "failing-test", "dependency-loop")
+    "still-active", "decision-serves-nothing", "failing-test", "dependency-loop", "rests-on-retired")
 
 # Where each prefix lives when .claude/domain-profile.yaml is missing or does not say.
 HOMES = {
@@ -388,6 +401,7 @@ class Record:
     sections: List[str] = field(default_factory=list)
     new_form: bool = False  # its Type is written `- **Type:** X`
     prose: List[str] = field(default_factory=list)  # the body without its links, for `delta`
+    rests_on: List[str] = field(default_factory=list)  # IDs its own RESTS_ON_LINKS name
 
     @property
     def prefix(self) -> str:
@@ -664,6 +678,21 @@ def readable_lines(graph: Graph, rel: str, text: str, only: Optional[str] = None
     if (fence or hidden_by) and (not only or f"{only}-" in "\n".join(lines[since:])):
         graph.unclosed.append((rel, since, "code fence" if fence else hidden_by))
         mention(graph, "\n".join(lines[since:]), only)  # so `next-id` does not hand them out again
+    return unwrap_fields(out)
+
+
+def unwrap_fields(lines: List[Tuple[int, str]]) -> List[Tuple[int, str]]:
+    """Join the wrapped lines of a `- **Field:** value` onto its first one, as Markdown shows them."""
+    out: List[Tuple[int, str]] = []
+    open_at = -1  # the last line of the field being read, or -1 outside one
+    for n, line in lines:
+        if n - 1 == open_at and not (NEW_BLOCK_RE.match(line) or FIELD_RE.match(line)
+                                     or EDGE_RE.match(line.lstrip(" \t`*"))):  # a link keeps its line
+            out[-1] = (out[-1][0], f"{out[-1][1].rstrip()} {line.strip()}")
+            open_at = n
+        else:
+            out.append((n, line))
+            open_at = n if BULLET_FIELD_RE.match(line) else -1
     return out
 
 
@@ -685,7 +714,8 @@ def read_field(rec: Record, line: str, plain: "re.Pattern[str]") -> None:
     m = FIELD_RE.match(line) or plain.match(line)
     key = normalize_key(m.group(1), rec.prefix) if m else ""
     if key and key not in rec.fields and key not in LINK_KEYS:
-        rec.fields[key] = m.group(2).strip("` ") if rec.level == 1 else m.group(2)
+        value = re.sub(r"<!--.*?-->", "", m.group(2)).strip()  # a comment is not an answer
+        rec.fields[key] = value.strip("` ") if rec.level == 1 else value
         rec.new_form = rec.new_form or bool(TYPE_LINE_RE.match(line))
 
 
@@ -832,6 +862,8 @@ def finalize(graph: Graph, rec: Record) -> None:
             for target in dict.fromkeys(ID_RE.findall(m.group(2))):
                 src, tgt = (target, rec.id) if authored in INVERSES else (rec.id, target)
                 graph.edges.append(Edge(src, predicate, tgt, rec.id, authored, True))
+                if authored in RESTS_ON_LINKS and target not in rec.rests_on:
+                    rec.rests_on.append(target)
                 on_line.add(target)
         if in_links and rec.spec and not head:
             left_out = [i for i in dict.fromkeys(ID_RE.findall(line))
@@ -1095,6 +1127,13 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
             if new and old and new.status == "accepted" and old.active:
                 add("still-active", old.id, f"{new.id} supersedes it and is accepted; set this one to "
                     "Superseded")
+    for rid, rec in records.items():
+        # A lesson tells what happened, so it may point at a choice that has since been replaced.
+        in_force = rec.active and rec.prefix != "LL"
+        gone = [i for i in rec.rests_on if i in records and not records[i].active] if in_force else []
+        if gone and any(map(in_scope, [rid] + gone)):
+            add("rests-on-retired", rid, f"rests on {', '.join(retired_name(graph, i, rec) for i in gone)}; "
+                "link what still holds and drop the rest")
     for rel in graph.uninitialized_with_records:
         if file_in_scope(rel):
             add("template-flag", rel, "file holds records but still says template_state: uninitialized, "
@@ -1128,6 +1167,24 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
     return sorted(out, key=lambda f: (order[f.severity], f.id, f.rule))
 
 
+def pointing_at(graph: Graph, rid: str, predicate: str) -> List[Record]:
+    """The other active records with this typed link to a record."""
+    found = (graph.records.get(e.source) for e in graph.inbound(rid, typed_only=True)
+             if e.predicate == predicate and e.source != rid)
+    return [r for r in found if r and r.active]
+
+
+def retired_name(graph: Graph, rid: str, reader: Record) -> str:
+    """A retired record as a message names it: ID, status, and any active record that replaced it."""
+    new = [r.id for r in pointing_at(graph, rid, "supersedes") if r is not reader]
+    return f"{rid} ({graph.records[rid].status}{', see ' if new else ''}{', '.join(new)})"
+
+
+def needed_by(graph: Graph, rec: Record) -> List[Record]:
+    """The active features that `requires` this one, which gives it a reason to exist."""
+    return [r for r in pointing_at(graph, rec.id, "requires") if r.prefix == "FEA"]
+
+
 def label(key: str) -> str:
     return key.replace("_", " ").title()
 
@@ -1157,6 +1214,10 @@ def check_type(graph: Graph, rec: Record, add) -> None:
         for link in spec.links:  # a finished epic may have built something since retired
             only, values = link.when
             if only and rec.value(only) not in values:
+                continue
+            # The metric is the other feature's to carry only when that one is at least as urgent.
+            if link.unless_needed and any(not only or (o.value(only) or "P9") <= rec.value(only)
+                                          for o in needed_by(graph, rec)):
                 continue
             if not graph.linked(rid, link.predicates, link.targets, active=rec.status != "complete"):
                 gone = graph.linked(rid, link.predicates, link.targets)
@@ -1204,9 +1265,12 @@ def check_explore(graph: Graph, rec: Record, add) -> None:
                     if cat.startswith(c):
                         counts[c] += 1
         short = [f"{c} {counts[c]}/{q}" for c, q in LANDSCAPE_QUOTAS.items() if counts[c] < q]
+        note = rec.fields.get("coverage_note", "")
+        noted = bool(re.search(r"\w", note))
         if short:
             add("landscape-quota", rid, "below the discovery minimum: " + ", ".join(short)
-                + " (or note why fewer exist)")
+                + (f". Coverage Note: {note}" if noted else
+                   " (or say why fewer exist in a **Coverage Note:** field)"), "info" if noted else None)
 
 
 def check_shape(graph: Graph, rec: Record, add) -> None:
@@ -1262,9 +1326,8 @@ def check_scope(graph: Graph, in_scope, add) -> None:
     for f in features:
         if in_scope(f.id) and f.value("class") == "Table Stakes" and f.value("priority") == "P0":
             points_at = graph.linked(f.id, SOURCE_LINKS + ("designed-for",), ("KPI", "BR"), active=True)
-            needed_by = [o for o in features if o.id != f.id and o.value("priority") == "P0"
-                         and o.value("class") != "Table Stakes" and f.id in graph.linked(o.id, ("requires",))]
-            if not points_at and not needed_by:
+            if not points_at and not any(o.value("priority") == "P0" and o.value("class") != "Table Stakes"
+                                         for o in needed_by(graph, f)):
                 add("table-stakes-p0", f.id, "Table Stakes alone does not make a P0; link the metric, "
                     "the rule or the P0 feature that needs it, or lower its priority")
     if graph.of_type("journey"):
@@ -1353,7 +1416,7 @@ def fmt_card(rec: Record, graph: Optional[Graph] = None) -> str:
         bits.append(c)
     if rec.tier is not None:
         bits.append(f"tier {rec.tier}")
-    return " · ".join(bits) + f" — {rec.title}"
+    return " · ".join(bits) + f" | {rec.title}"
 
 
 class Gap(NamedTuple):
@@ -1454,6 +1517,14 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
                                f"{r.fields['next_target']}")
         gap("stale-claims", f"Claims whose Next Target has not moved in {stale_days} days", sorted(stale), stale)
         gap("undated-claims", "Claims with no date, so their age is unknown", undated)
+    ready = {}  # every verb sees these, because a choice borrows no more than the claim states
+    for r in graph.of_type(*CLAIM_TYPES):
+        most, why = ceiling_of(graph, r)
+        if r.confidence and most > r.confidence:
+            against = ", ".join(x.id for x in support_sets(graph, r.id)[1])
+            ready[r.id] = (f"states {r.confidence}/5, earned {most}/5 ({why})"
+                           + (f"; contradicted by {against}" if against else ""))
+    gap("ready-to-raise", "Claims that earned more than they state, for Explore or Learn to raise", ready, ready)
     return gaps
 
 
@@ -1608,7 +1679,7 @@ def print_neighborhood(graph: Graph, rec: Record, args) -> int:
                     if e2.target != rec.id:
                         t2 = graph.records.get(e2.target)
                         print(f"        └ {e2.predicate} → {e2.target}"
-                              + (f" — {t2.title}" if t2 else ""))
+                              + (f" | {t2.title}" if t2 else ""))
     show("Points to", out_edges, "target")
     show("Pointed at by", in_edges, "source")
     return 0
@@ -1782,7 +1853,7 @@ def cmd_delta(graph: Graph, args) -> int:
     for r in added:
         print(f"  + {fmt_card(r, graph)}")
     for r in removed:
-        print(f"  - {r.id} — {r.title}")
+        print(f"  - {r.id} | {r.title}")
     for r, diffs in changed:
         print(f"  ~ {r.id}: " + "; ".join(f"{a} {x} → {y}" for a, x, y in diffs))
     for word, rows in moved.items():

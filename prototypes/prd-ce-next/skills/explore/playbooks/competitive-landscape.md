@@ -103,7 +103,8 @@ under 30 days with ten people you can actually reach.
   reviews and pricing pages are usually tier 3 to 4; observed paid use is tier 1), and
   `part-of →` the Landscape record.
 - **One `Landscape` claim** summarizing current behavior, the categories, and the primary gap,
-  `informed-by →` the Problem claim. `check` warns while any category is under its minimum.
+  `informed-by →` the Problem claim. `check` warns while a category is under its minimum, unless a
+  `Coverage Note` field says why fewer exist. Never pad the count with one-line rivals.
 - **One `Hypothesis` claim** for the 1% bet with `Kill Criteria`, `supported-by →` the gap
   evidence. Public research rarely earns more than 2/5; the Next Target is usually five prospects.
 - **Hand-off, not a write:** if the landscape implies a positioning rule ("never price per

@@ -95,7 +95,7 @@ Hand-offs: <evidence for Explore, limits and rereads for Shape, tests for Build>
 - **Spend time where it is hard to undo.** Easy: decide today. One-way on 2/5 or less: first look for a
   version they can undo.
 - **Never invent evidence.** A hunch is 1/5. Name what would test it.
-- **Triggers can be seen.** A number, a date, or an event, never "if things change". Add an ISO date so
-  `orient` raises it. If it fired, or Learn brings a Kill Threshold hit, propose a new record,
-  `informed-by →` the Reading; if not, ask, then move the date.
+- **Triggers can be seen:** a number or event, with an ISO date so `orient` raises it. Not fired? Ask, then
+  move it. Fired, or a Kill Threshold hit: propose a new record, `informed-by →` the Reading. More time goes
+  in the Metric's Window and Kill Threshold too.
 - **The graph, not a document.** No decision memos.

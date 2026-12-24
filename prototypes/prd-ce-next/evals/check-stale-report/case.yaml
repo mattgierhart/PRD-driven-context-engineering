@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: check-stale-report
+description: Shows an old readiness report as history and does not run or lean on it.
+tags: [check, readiness]
+context:
+  scaffold_script: fixture.sh

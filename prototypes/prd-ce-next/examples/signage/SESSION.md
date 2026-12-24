@@ -52,6 +52,7 @@ three.
 **Report.**
 
 ```
+Short answer: mixed. Two owners lose time or money to screen updates; the one-screen shop is fine as it is.
 Explored: test CFD-001 with three in-segment owners (mom-test, standard)
 Graph delta: +3 records, +4 links; CFD-001 earned confidence 2/5 → 2/5
 Strengthened: CFD-001 (CFD-004, CFD-005) · Contradicted: CFD-001 (CFD-006)
@@ -72,12 +73,12 @@ rounds, paid help, or slides on a streaming stick.
 
 **Write.** Four Competitor records and two claims:
 
-- CFD-007 SignStack (direct): ten-screen minimum; seven of eleven low-star reviews cite it.
-- CFD-008 MenuCast (direct): only works with its own point-of-sale system.
+- CFD-007 Chainboard (direct): ten-screen minimum; seven of eleven low-star reviews cite it.
+- CFD-008 Tillboard (direct): only works with its own point-of-sale system.
 - CFD-009 Slides on a streaming stick (workaround): `derived-from → CFD-006`.
 - CFD-010 Doing nothing (do-nothing): 90 minutes a week or $100 a month, from CFD-004 and CFD-005.
 - CFD-011 Landscape: multi-screen small venues fall between free DIY and chain-priced tools.
-- CFD-012 Hypothesis: beat SignStack on time to update for venues with 3 to 10 screens; kill if
+- CFD-012 Hypothesis: beat Chainboard on time to update for venues with 3 to 10 screens; kill if
   fewer than 3 of 10 owners take a paid pilot within 30 days.
 
 **Check** flags the landscape as incomplete, which quick depth accepted on purpose:

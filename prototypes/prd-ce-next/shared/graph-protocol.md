@@ -1,7 +1,6 @@
 # Graph protocol (draft)
 
-How every verb writes to the Source of Truth. **Draft** rules are not settled yet. Commands live in
-`scripts/sot_graph.py`.
+How every verb writes to the Source of Truth. **Draft** rules are not settled yet.
 
 ## 1. Records, not documents
 
@@ -12,7 +11,7 @@ file names it in `Source` and does not `supports →` a claim.
 ## 2. Record shape
 
 ```markdown
-## CFD-012 | We can beat SignStack on time to update for venues with 3 to 10 screens
+## CFD-012 | We can beat Chainboard on time to update for venues with 3 to 10 screens
 
 - **Type:** Hypothesis
 - **Status:** Proposed
@@ -94,13 +93,13 @@ Complete epic implements its spec (until then it warns). It warns about a journe
 feature no Journey requires (once one exists), a loop of `requires` or `depends-on` links, a One-way
 choice at 2/5 or less, and an active record that rests on, `requires` or is `designed-for` a
 rejected or superseded one (lessons may). Reread it against what replaced the old record, change
-what no longer holds, then link the new one.
+what no longer holds, then link the new one; if nothing replaced it, take the link out and rescore it.
 
-**The Target link** says who a record is for, so a new target flags it. One is enough; `check` warns
-without it. It is never a feature's reason to exist.
+**The Target link** says who a record is for, so a new target flags it. Once a Target rule is in
+force, `check` warns without one. It is never a feature's reason to exist.
 
-**Enabling features.** What a P0 `requires` may be P0 with no metric or evidence of its own; it
-stays at 1/5.
+**Enabling features.** A feature a P0 `requires` may be P0 with no metric or evidence of its
+own; it stays at 1/5.
 
 **Accepted risks.** A Rule, Kind Policy, never its own type: "We accept the risk that…". It holds
 only when the risk is genuinely very unlikely, a fix costs more than it is worth today, and it has a
@@ -149,17 +148,17 @@ earned, and only when its chain reaches evidence: claims that rest on each other
 active record they are `informed-by`, `derived-from` or `supported-by`; `designed-for`, `requires` and
 `constrains` never lend. The ceiling is the higher of:
 
-- the strongest claim, choice or design among them, at what it states, up to what it has earned or
-  borrowed
+- the strongest claim, choice or design among them, at its stated score or its own ceiling, whichever is
+  lower
 - what the evidence among them would earn a claim
 
 So one 4/5 interview lends 1/5. A 2/5 bet may be accepted, if it says so.
 
-**Your own systems.** "We already run this" lends no confidence. Name the file or invoice in `Source`;
-if the score matters, hand Explore an Observation.
+**Your own systems.** "We already run this" lends no confidence. Name the file or invoice in `Source` and
+Options; if the score matters, hand Explore an Observation.
 
 **Changing a score.** `check` fails a record above its ceiling (`over-claimed`): lower it or get
-evidence; never pad links. Only Explore and Learn may raise a claim, up to its ceiling.
+evidence; never pad links. Only Explore and Learn may raise a claim.
 
 ## 6. Relationships
 
@@ -175,7 +174,7 @@ sentence, or a bare ID, is not one.
 - `designed-for`: design → persona, metric or Target rule it serves
 - `implements` / `verifies`: epic or code → spec it builds / test → spec it checks
 - `monitors`: reading → metric it measured
-- `supersedes`: new → old record it replaces; keep the old one
+- `supersedes`: new → old record it replaces
 - `conflicts-with`: record ↔ record that cannot both hold in the same scope; ask the person
 
 Inverse forms (`supported-by`, `informs`, `has-part`, `verified-by`) are fine. A predicate outside the
@@ -193,8 +192,8 @@ First run `related` on the record's key nouns, then pick the case:
    are two records.
 5. **Changed meaning.** The old record is wrong or narrower now, or second-hand when you have the
    first-hand account. Write a new record that `supersedes →` it, and link the evidence that still
-   holds: nothing carries over. A proposed old record becomes `Superseded` now; an accepted one once
-   the person accepts the new one.
+   holds: nothing carries over. A proposed old record becomes `Superseded` now; an accepted one
+   waits for the person's yes.
 
 ## 8. Proposed, then accepted (draft)
 
@@ -215,8 +214,7 @@ words. The quote must cover that record: "accept everything" covers only what yo
 ## 9. Files and IDs
 
 Run `next-id <PREFIX>` for the next free ID and its file. Never reuse an ID. IDs are plain (`BR-004`);
-the sub-type goes in `Kind` or `Class`. Write records below a file's template section. Set
-`template_state: uninitialized` to `active`.
+the sub-type goes in `Kind` or `Class`. Write records below a file's template section.
 
 **An epic is a whole file**, `epics/EPIC-NN-slug.md`. Keep the frontmatter, the `> **State**:` line
 and `## Context & IDs`, where links go: the readiness scorer reads them. List each `depends-on` epic

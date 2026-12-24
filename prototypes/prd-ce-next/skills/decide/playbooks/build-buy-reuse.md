@@ -177,7 +177,7 @@ Still missing: two pilot owners who sign in and publish without help.
 ### Options
 
 - **Build (recommended).** It is why owners would choose us. The founder's guess for what takes 10x
-  longer: slow venue wifi.
+  longer: slow venue wifi. Cost, now and at 10x: no price on record.
 - **Buy.** Slides reach one screen at a time (CFD-009); Chainboard needs ten (CFD-007).
 - **Reuse.** Nothing we run does this.
 

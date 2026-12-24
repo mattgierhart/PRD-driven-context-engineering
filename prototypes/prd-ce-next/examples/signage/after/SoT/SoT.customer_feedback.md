@@ -267,7 +267,7 @@ no option sized for them.
 - **Confidence:** 2/5 (three supporting records, two of them interviews)
 - **Next Target:** Would move to 3/5 if five owners with 3+ screens describe the same need
 - **Source:** Competitive landscape session, 2026-12-12
-- **Kill Criteria:** Fewer than 3 of 10 reachable owners agree to a paid pilot within 30 days
+- **Kill Criteria:** Fewer than 3 of 10 reachable owners take a paid pilot within 30 days
 
 ### Statement
 

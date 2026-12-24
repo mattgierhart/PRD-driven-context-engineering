@@ -126,7 +126,7 @@ research moves, the graph gains:
 - **Who:** Cafés, gyms, and shops with 1 to 10 screens and no IT staff
 - **Pain:** Updates mean walking USB sticks to each screen; no scheduling; no central control
 - **Cost:** 15–30 minutes per update cycle per site (CFD-002), before missed promotions
-- **Why Now:** $30 streaming sticks make cheap screens common; owners now run more of them
+- **Why Now:** Missing: nobody has said what changed
 - **Kill Criteria:** Three of five in-segment owners recall no recent update that cost them time or sales
 - **What Is Impossible:** Daypart menus and same-day promotions
 
@@ -140,5 +140,5 @@ week and rules out time-sensitive content.
 - `supported-by → CFD-002, CFD-003`
 ```
 
-The report then says what the graph still lacks (no interviews, no money signal) and proposes the
+The report then says what the graph still lacks (no interviews, no money signal, no why now) and proposes the
 mom-test playbook to test CFD-001 with three owners.

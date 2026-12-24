@@ -380,7 +380,7 @@ def test_one_pilot_never_counts_twice(tmp_path):
     assert supporting(CFD_030=linked) == {"CFD-015", "CFD-030"}  # the link alone does not retire the old one
     retired = TOLD["CFD-015"].replace("Proposed", "Superseded")
     assert supporting(CFD_030=linked, CFD_015=retired) == {"CFD-030"}
-    assert "Set that one to `Superseded`, or one pilot counts twice." in play("metric-readings")
+    assert "Set that one to `Superseded` (accepted: on their yes), or one pilot counts twice." in play("metric-readings")
 
 
 # ------------------------------------------------------------------------------- numbers and names

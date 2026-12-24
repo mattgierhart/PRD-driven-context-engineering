@@ -162,7 +162,7 @@ It happened once. It is kept because the next epic can go offline too. The membe
 notes, so `Why` names that record. The rest of the report:
 
 ```
-Hand-offs: Shape, "Dev wants alerts", with CFD-016 behind it, not yet a feature. Decide, "founder says no more
-features": is that a rule, and until when? Nothing accepted.
+Hand-offs: Shape, 2027-02-26: "Dev wants alerts", CFD-016 behind it, not yet a feature. Decide, 2027-02-26:
+"founder says no more features": a rule, and until when? Nothing accepted.
 Notes: 1 read: 1 record, 2 hand-offs, 0 can go (LL-001 has no other source)
 ```

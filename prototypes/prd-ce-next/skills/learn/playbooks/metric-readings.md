@@ -118,7 +118,7 @@ The first six usually mean change it; the last four, stop it. In brackets: what 
 - **`Confidence`:** 5/5 for real use over the full `Window`, 4/5 for a pilot, 3/5 for one site or one run. Say in
   `Source` how many sites and events.
 - **Links:** `monitors →` the metric, `supports →` or `contradicts →` the claim. A later Reading of the same metric
-  from the same start date `supersedes →` the earlier one. Set that one to `Superseded`, or one pilot counts twice.
+  from the same start date `supersedes →` the earlier one. Set that one to `Superseded` (accepted: on their yes), or one pilot counts twice.
   If the earlier one hit the line, the new title says both: "2 of 10 by the date, 4 ten days later". The hit stands.
 - **It contradicts a claim?** `related` on that claim lists the accepted rules and decisions that rest on it. Name
   each, and hand Decide the question: does it still hold? Change neither the rule nor its `Decided By`.
@@ -163,6 +163,5 @@ Fictional, on `examples/signage/after`.
 - `supports → CFD-012, CFD-013`
 ```
 
-Line one of the report: "Four of ten owners paid. We wanted five." Both claims have now earned 3/5. CFD-012 may go up;
-its title stays open: nobody has timed Chainboard. CFD-013 stays: the log shows a fast round, not an owner with
-her Monday back. `orient` asks for KPI-001 again: its last day is 2027-03-02.
+Line one of the report: "Four of ten owners paid. We wanted five." Both claims have now earned 3/5. Neither goes
+up: nobody has timed Chainboard, and the log shows a fast round, not an owner with her Monday back. `orient` asks for KPI-001 again: its last day is 2027-03-02.

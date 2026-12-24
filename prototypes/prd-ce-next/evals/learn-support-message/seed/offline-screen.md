@@ -22,4 +22,4 @@ page, as FEA-003 says it should, so members read last week's. One of them told h
 ### Relationships
 
 - `contradicts → CFD-014`
-- `informs → FEA-001, FEA-003`
+- `informs → FEA-001`

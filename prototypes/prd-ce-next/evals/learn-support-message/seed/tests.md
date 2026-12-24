@@ -18,7 +18,7 @@ template_state: active
 
 - **Given:** Six paired screens at two cafés, all showing the old price
 - **When:** She changes the price once on her phone and publishes
-- **Then:** All six screens show the new price in under 5 minutes, and the publish log holds the start and the time the last screen changed
+- **Then:** Her phone shows the new price live on all six screens in under 5 minutes, and the publish log holds the start and the time the last screen changed
 
 ### Relationships
 

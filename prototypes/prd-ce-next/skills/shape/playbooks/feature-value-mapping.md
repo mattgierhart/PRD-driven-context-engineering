@@ -57,8 +57,8 @@ sessions, adoption, NPS: tied to no tier 1 or 2 number, it is vanity.
   so. A benchmark with no source stays marked (lookups, section 5) and proves nothing.
 - **The Window names its last day in digits:** "30 days, to 2027-01-31".
 - **Set the Kill Threshold before there is data:** a number, a date, and what happens next. It sits short
-  of the target; in between, you fix and keep going. "Two is nearly three" does not move it: only a choice
-  in Decide does.
+  of the target; in between, you fix and keep going. "Two is nearly three" does not move it; only Decide
+  does.
 
 ## 4. Choose the features
 
@@ -115,7 +115,7 @@ without it and links `requires →` to it.
 
 | Trap | Signal | Fix |
 |---|---|---|
-| Vanity number | "10,000 sign-ups" | Count who paid, or who got the Value |
+| Vanity number | "10,000 sign-ups" | Propose who paid, or who got the Value. Write theirs only if they then insist |
 | Implementation as feature | "Use Redis for sessions" | Name what the user gets: "pages load in under 100 ms" |
 | Delta anyone can copy | No rule behind it | Tie it to a rule, or stop calling it an advantage |
 

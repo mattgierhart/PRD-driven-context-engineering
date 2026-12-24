@@ -12,7 +12,7 @@ metadata:
 
 # Shape
 
-Shape is the PRD-CE verb for turning evidence into an offer: what someone would gain, which numbers would
+Shape turns evidence into an offer: what someone would gain, which numbers would
 prove it, which few features would deliver it, and how they would use them. It works this out with the
 person and writes linked records. It proposes; it never decides.
 
@@ -32,7 +32,7 @@ name the verb that owns it.
 
 | The graph has | Do this |
 |---------------|---------|
-| No Problem, Pattern or Opportunity with evidence that bears on this ask | Stop. Offer Explore, with the one question it should answer first |
+| No Problem, Pattern or Opportunity with evidence that bears on this ask | Stop. Rank nothing, even as a guess. Offer Explore, with the one question it should answer first |
 | No Product Type or Target rule | Go on with pain-to-value. Before metrics or features, offer Decide: Check blocks this move until both exist. If they go on anyway, name the assumption in `Source` |
 | No Landscape | The same, but offer Explore. Until then, Parity and Delta are guesses |
 | A live product with no early records | On their word, add the `Starts At` line (protocol section 10). It lifts the two rows above, not a feature's need for a reason |

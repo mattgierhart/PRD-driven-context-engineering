@@ -10,7 +10,7 @@
 - **Source:** Shape session, 2026-12-16
 - **Baseline:** 90, for six screens at two cafés (CFD-004)
 - **Target:** Under 5 (CFD-012)
-- **Window:** First 30 days of the pilot, median
+- **Window:** First 30 days of the pilot, to 2027-03-02, median
 - **Kill Threshold:** Over 30 on day 30, then fix publishing first
 - **Feeds Decision:** Add dayparts, or fix publishing
 

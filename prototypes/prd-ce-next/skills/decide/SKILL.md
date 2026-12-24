@@ -47,7 +47,7 @@ Run these five steps every time.
 
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for decide` from the project
    root, then `related "<topic>"`. Say briefly what the graph knows and rules out. Revive a rejected option
-   only on new evidence. Contested claims are Explore's to narrow.
+   only on new evidence. Whoever wrote a contested claim narrows it.
 2. **Pick.** Put the choice as one question. Ask which one person decides. Not here? It stays
    `Proposed`. Depth: **quick** (under 15 minutes, may stay 1/5, say what you skipped), **standard**
    (default), **deep** (3/5 floor where evidence exists, otherwise "blocked on research").

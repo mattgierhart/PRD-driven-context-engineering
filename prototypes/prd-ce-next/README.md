@@ -5,9 +5,11 @@ front-door skill per product verb (Explore, Shape, Decide, Build, Learn, plus Ch
 carries hard-won product-management practice in playbooks and writes what it learns into the
 Source-of-Truth graph, linked to what the project already knows.
 
-This preview ships one verb, **Explore**, with three playbooks. It is not the released plugin. The
-release would ship these skills inside the existing `prd-ce` plugin as a major version, because a
-plugin's name is permanent and current users should get the upgrade.
+This preview ships one verb, **Explore**, with three playbooks. The other five are not written yet;
+what they share is in place, so they can be added side by side: one protocol, one script that knows
+every record type, and templates. It is not the released plugin. The release would ship these skills
+inside the existing `prd-ce` plugin as a major version, because a plugin's name is permanent and
+current users should get the upgrade.
 
 ## Try it
 
@@ -35,17 +37,31 @@ python3 skills/explore/scripts/sot_graph.py --repo examples/signage/after delta 
 ```
 prd-ce-next/
 ├── .claude-plugin/plugin.json
+├── shared/                         the one place to edit what every verb shares
+│   ├── graph-protocol.md           how records, evidence, confidence and links are written
+│   ├── scripts/sot_graph.py        read-only graph lens: orient, related, next-id, check, delta
+│   ├── templates/                  authoring templates for a front door and a playbook
+│   └── sync.py                     copies the protocol and the script into every skill
 ├── skills/explore/
 │   ├── SKILL.md                    front door: playbook router, the five-step loop, ground rules
-│   ├── graph-protocol.md           how records, evidence, confidence and links are written
-│   ├── playbooks/
-│   │   ├── problem-framing.md
-│   │   ├── mom-test.md
-│   │   └── competitive-landscape.md
-│   └── scripts/sot_graph.py        read-only graph lens: orient, related, next-id, check, delta
+│   ├── graph-protocol.md           generated copy
+│   ├── scripts/sot_graph.py        generated copy
+│   └── playbooks/
+│       ├── problem-framing.md
+│       ├── mom-test.md
+│       └── competitive-landscape.md
 ├── examples/signage/               a fictional project before and after an Explore session
 ├── evals/                          three `claude plugin eval` cases (with and without the plugin)
-└── tests/test_sot_graph.py
+└── tests/                          the script, the sync, every skill's shape, every worked example
+```
+
+Each skill carries its own copy of the protocol and the script, because a skill has to work alone.
+Edit the files in `shared/`, never the copies, then run the sync. The tests fail when a copy drifts.
+
+```bash
+python3 shared/sync.py              # write the copies
+python3 shared/sync.py --check      # exit 1 and name each copy that drifted
+python3 -m pytest tests -q
 ```
 
 Only the skill's name and description load into every session (about 70 tokens). The front door
@@ -66,6 +82,13 @@ no hooks, so nothing runs in repositories that are not PRD-CE projects.
 The script uses only the Python standard library and never calls a model, so checks are fast,
 free, and repeatable.
 
+## What is ready for the next verbs
+
+The shared script already reads and checks the record types the other verbs will write: values,
+metrics, features, journeys, rules, decisions, epics, tests, feedback, readings, opportunities, and
+lessons. It reads epics as whole files and metrics from a project's `README.md`. `orient --for <verb>`
+lists the gaps a verb would work on, such as features in no epic. No skill writes these records yet.
+
 ## Evals
 
 `evals/` holds three cases for `claude plugin eval`: writing up an interview as a linked record,
@@ -81,9 +104,10 @@ The suite has not been run yet.
 
 ## Status
 
-Prototype 0.1.0, December 2026. Draft rules that need the author's judgment are marked "draft" in
-`graph-protocol.md` (the earned-confidence thresholds, the record types, the tier scale's
-direction). The example project is fictional: every person, company, and number in it is invented
+Prototype 0.2.0, December 2026. Explore is a preview; the shared layer is groundwork for the other
+five verbs. Draft rules that need the author's judgment are marked "draft" in
+`shared/graph-protocol.md`: the record types, who writes what, the tier scale's direction, earned and
+borrowed confidence, who accepts a record, and the one-way-door warning. The example project is fictional: every person, company, and number in it is invented
 to show the format.
 
 ## License

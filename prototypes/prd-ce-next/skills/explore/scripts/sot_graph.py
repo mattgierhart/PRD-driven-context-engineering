@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Generated from shared/scripts/sot_graph.py. Edit it there, then run shared/sync.py.
 """sot_graph.py: a read-only lens on a PRD-CE Source-of-Truth graph.
 
 Standard library only (Python 3.8+). It never writes files and never calls a model,
@@ -6,21 +7,62 @@ so every result is cheap to recompute and the same for everyone (PRINCIPLES P7).
 
 Commands
   orient              What the graph already knows: counts, weakest claims, open threads.
+                      --for VERB adds the gaps that verb usually works on.
   related QUERY       Records about an ID or a term, with their inbound and outbound links.
   next-id PREFIX      The next free ID for a prefix, and the file that owns the prefix.
-  check [ID ...]      Validate records against the graph protocol, including earned confidence.
+  check [ID ...]      Validate records against the graph protocol, including confidence rules.
   delta               What changed against a git ref (--since) or another folder (--against).
 
 Every command takes --repo PATH (default: nearest folder above the current one that has
 SoT/ or PRD.md) and --json for machine-readable output.
 
+What it reads: SoT/*.md (or product/SoT/*.md), PRD.md, epics/EPIC-*.md (one record per file,
+from its `# EPIC-NN` heading), and from README.md only the KPI records.
+
 Record format: see ../graph-protocol.md. The parser also reads PRD-CE v1 records
 (`**Field**: value` lines and bare ID mentions), treating untyped mentions as `references`.
+Type checks apply only to a record whose **Type:** is in TYPES and whose ID has that type's
+prefix. A v1 record or v1 epic without such a Type is read for its links and never held to them.
+
+Rules `check` applies (names and severities are stable; RULES below is the same list)
+  error  duplicate-id           the ID is defined twice
+  error  not-found              an ID passed to `check` is not a record the script can read
+  error  unknown-predicate      a link uses a predicate outside the vocabulary
+  error  wrong-home             the Type belongs to another prefix (a Feature filed as CFD)
+  error  missing-field          a required field is missing or empty
+  error  invalid-value          a field holds a value outside its allowed list
+  error  over-claimed           confidence above what the record's evidence earns or lends
+  error  speculation            tier 5 evidence marked Accepted
+  error  unsigned-acceptance    an accepted Rule or Decision has no Decided By
+  error  orphan-feature         a Feature links to no CFD, BR or KPI record as its reason to exist
+  error  epic-without-specs     an Epic implements nothing
+  error  test-verifies-nothing  a Test has no `verifies` link
+  error  reading-without-metric a Reading has no `monitors` link to a KPI
+  warn   unresolved-link        a typed link points at a record that does not exist
+  warn   template-flag          a file with records still says template_state: uninitialized
+  warn   next-target            confidence below 5/5 and no Next Target
+  warn   missing-tier           an evidence record has no Evidence Tier
+  warn   orphan-evidence        an evidence record links to nothing
+  warn   interview-goal         an Interview has no Goal
+  warn   bad-data-inventory     an Interview has no Bad Data section
+  warn   competitor-category    a Competitor has no valid Category
+  warn   problem-elements       a Problem misses one of its five elements
+  warn   landscape-quota        a Landscape is below the discovery minimum
+  warn   unsupported-claim      a claim has no supporting evidence
+  warn   expected-field         a field or section the type usually has is missing
+  warn   expected-link          a link the type usually has is missing
+  warn   table-stakes-p0        a Table Stakes feature is P0 and nothing else justifies it
+  warn   scope-bloat            over 40% of active features are P2 or P3 (from 5 features up)
+  warn   one-way-door           a One-way rule or decision rests on 2/5 or less
+  warn   conflict               two active records are linked `conflicts-with`
+  warn   contested              records contradict a claim (info while support outweighs them)
+  info   awaiting-review        the record is Proposed
 
 Exit codes: 0 ok (warnings allowed), 1 errors found (or warnings with --strict), 2 bad usage.
 
 @implements P2-004 (prototype: query and trace over Markdown SoT without a generated index)
 @implements P6-004 (prototype: output-contract checks for Explore records)
+@implements P6-015 (prototype: record types, checks and gaps for all six verbs)
 """
 from __future__ import annotations
 
@@ -31,8 +73,9 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
 
 # ----------------------------------------------------------------------------- vocabulary
 
@@ -42,6 +85,9 @@ HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 RECORD_HEADING_RE = re.compile(
     r"^(#{2,3})\s+(" + ID_PATTERN + r")(?![A-Za-z0-9-])\s*(?:[|:—–-]\s*)?(.*?)\s*$"
 )
+# An EPIC file is one record: its H1 names it and the body runs to the end of the file.
+EPIC_HEADING_RE = re.compile(r"^#\s+(EPIC-\d{2,4})(?![A-Za-z0-9-])\s*(?:[|:—–-]\s*)?(.*?)\s*$")
+EPIC_PLAIN_FIELD_RE = re.compile(r"^(State|Goal):\s*(.*?)\s*$")
 FIELD_RE = re.compile(r"^\s*(?:[-*]\s+)?\*\*([^*\n]+?)(?::\*\*|\*\*\s*:)\s*(.*?)\s*$")
 EDGE_RE = re.compile(
     r"`?\s*([a-z][a-z0-9]*(?:[:-][a-z0-9]+)*)\s*(?:→|->)\s*((?:" + ID_PATTERN
@@ -49,6 +95,7 @@ EDGE_RE = re.compile(
 )
 CONFIDENCE_RE = re.compile(r"([1-5])\s*/\s*5")
 TIER_RE = re.compile(r"([1-5])")
+ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)")
 TEMPLATE_OPEN = "<!-- SECTION: template-structure -->"
 TEMPLATE_CLOSE = "<!-- /SECTION: template-structure -->"
 
@@ -73,20 +120,182 @@ INVERSES = {
 }
 SYMMETRIC = {"conflicts-with"}
 
-# Explore record types (graph-protocol.md). Evidence records observe; claims synthesize.
-EVIDENCE_TYPES = {"interview", "observation", "competitor"}
-CLAIM_TYPES = {"problem", "pattern", "hypothesis", "landscape"}
-EXPLORE_TYPES = EVIDENCE_TYPES | CLAIM_TYPES
+# ----------------------------------------------------------------------------- record types
+
+STATUSES = ("Proposed", "Accepted", "Rejected", "Superseded")
 INACTIVE_STATUSES = {"rejected", "superseded", "declined", "retired"}
 COMPETITOR_CATEGORIES = ("direct", "adjacent", "workaround", "do-nothing")
 LANDSCAPE_QUOTAS = {"direct": 3, "adjacent": 2, "workaround": 1, "do-nothing": 1}
 PROBLEM_ELEMENTS = ("who", "pain", "cost", "why_now", "what_is_impossible")
+SCOPE_BLOAT_SHARE, SCOPE_BLOAT_MIN = 0.40, 5
+
+# Links through which a rule, feature, journey or metric rests on another record.
+SOURCE_LINKS = ("informed-by", "derived-from", "supported-by")
+# Links that say why a feature exists. A rule that `constrains` it limits it; that is no reason.
+REASON_LINKS = SOURCE_LINKS + ("designed-for", "implements", "enforces")
+NOT_A_SPEC = {"CFD", "LL", "EPIC", "TEST", "KPI", "PER"}
+
+
+class LinkRule(NamedTuple):
+    rule: str                       # the finding's name when the link is missing
+    predicates: Tuple[str, ...]     # any one of these satisfies it; () means any typed link
+    targets: Tuple[str, ...]        # prefixes that count; () means any, ("SPEC",) any spec
+    message: str
+
+
+class TypeSpec(NamedTuple):
+    name: str
+    kind: str                       # evidence | claim | intent | decision | delivery | lesson
+    verb: str
+    prefix: str
+    required: Tuple[str, ...]       # missing-field (error)
+    expected: Tuple[str, ...] = ()  # expected-field (warn); a field or a `### Section`
+    values: Dict[str, Tuple[str, ...]] = {}  # invalid-value (error)
+    links: Tuple[LinkRule, ...] = ()
+    next_target: bool = False       # expects a Next Target while confidence is below 5/5
+
+
+SOURCED = ("status", "confidence", "source")
+STATUS = {"status": STATUSES}
+RULE_KINDS = ("Product Type", "Target", "Avoid", "Wedge", "Focus", "Policy")
+DECISION_KINDS = ("Build", "Buy", "Integrate", "Reuse")
+REVERSIBILITY = ("Easy", "Costly", "One-way")
+
+
+def _basis(what: str) -> LinkRule:
+    return LinkRule("expected-link", SOURCE_LINKS, (), what)
+
+
+def _choice(name: str, prefix: str, kinds: Tuple[str, ...]) -> TypeSpec:
+    return TypeSpec(
+        name, "decision", "decide", prefix, SOURCED + ("kind",),
+        ("reversibility", "review_trigger", "options"),
+        dict(STATUS, kind=kinds, reversibility=REVERSIBILITY),
+        (_basis("no `informed-by →` link to the evidence it rests on"),))
+
+
+# One row per record type in graph-protocol.md, section 3. `check`, `orient --for`, `next-id`
+# and `delta` all read this table, so a new type is a new row.
+_ROWS = (
+    # Explore. Its other checks (interview-goal, problem-elements, ...) live in check_explore.
+    TypeSpec("Interview", "evidence", "explore", "CFD", SOURCED, next_target=True),
+    TypeSpec("Observation", "evidence", "explore", "CFD", SOURCED, next_target=True),
+    TypeSpec("Competitor", "evidence", "explore", "CFD", SOURCED, next_target=True),
+    TypeSpec("Problem", "claim", "explore", "CFD", SOURCED, next_target=True),
+    TypeSpec("Pattern", "claim", "explore", "CFD", SOURCED, next_target=True),
+    TypeSpec("Hypothesis", "claim", "explore", "CFD", SOURCED, next_target=True),
+    TypeSpec("Landscape", "claim", "explore", "CFD", SOURCED, next_target=True),
+    # Shape
+    TypeSpec("Value", "claim", "shape", "CFD", SOURCED,
+             ("framing", "value_unit", "desire_tier"),
+             dict(STATUS, framing=("Negative Removal", "Positive Gain", "Capability Unlock",
+                                   "Risk Reduction"),
+                  desire_tier=("1", "2", "3", "4", "5")),
+             (LinkRule("expected-link", ("derived-from",), (),
+                       "no `derived-from →` link to the pain record it answers"),),
+             next_target=True),
+    TypeSpec("Metric", "intent", "shape", "KPI", SOURCED,
+             ("baseline", "target", "window", "kill_threshold"), STATUS,
+             (_basis("no `informed-by →` link to the evidence behind its baseline"),)),
+    TypeSpec("Feature", "intent", "shape", "FEA", SOURCED + ("class", "priority"), (),
+             dict(STATUS, priority=("P0", "P1", "P2", "P3"),
+                  **{"class": ("Moat", "Outcome", "Parity", "Delta", "Tier", "Table Stakes")}),
+             (LinkRule("orphan-feature", REASON_LINKS, ("CFD", "BR", "KPI"),
+                       "no typed link to the CFD, BR or KPI record that is its reason to exist; "
+                       "add it or cut the feature"),
+              LinkRule("expected-link", ("designed-for",), ("KPI",),
+                       "no `designed-for → KPI` link; which metric should it move?")),
+             next_target=True),
+    TypeSpec("Journey", "intent", "shape", "UJ", SOURCED,
+             ("trigger", "value_moment", "steps"), STATUS,
+             (LinkRule("expected-link", ("designed-for",), ("PER",),
+                       "no `designed-for → PER` link; whose journey is it?"),
+              LinkRule("expected-link", ("requires",), ("FEA",),
+                       "no `requires → FEA` link; which features does it use?"))),
+    # Decide
+    _choice("Rule", "BR", RULE_KINDS),
+    _choice("Decision", "TECH", DECISION_KINDS),
+    # Build
+    TypeSpec("Epic", "delivery", "build", "EPIC", ("state",), ("goal", "session_state"),
+             {"state": ("Planned", "In Progress", "Testing", "Complete")},
+             (LinkRule("epic-without-specs", ("implements",), ("SPEC",),
+                       "no `implements →` link; name the specs in scope"),)),
+    TypeSpec("Test", "delivery", "build", "TEST", ("status", "kind"), ("result", "scenario"),
+             dict(STATUS, kind=("Unit", "Integration", "Contract", "Journey", "Manual")),
+             (LinkRule("test-verifies-nothing", ("verifies",), (),
+                       "no `verifies →` link; name the spec it checks"),)),
+    # Learn
+    TypeSpec("Feedback", "evidence", "learn", "CFD", SOURCED, ("channel", "disposition"), STATUS),
+    TypeSpec("Reading", "evidence", "learn", "CFD", SOURCED, ("value", "window"), STATUS,
+             (LinkRule("reading-without-metric", ("monitors",), ("KPI",),
+                       "no `monitors → KPI` link; which metric did you read?"),)),
+    TypeSpec("Opportunity", "claim", "learn", "CFD", SOURCED, (), STATUS,
+             (LinkRule("expected-link", ("designed-for",), ("KPI",),
+                       "no `designed-for → KPI` link; which metric would it move?"),),
+             next_target=True),
+    TypeSpec("Lesson", "lesson", "learn", "LL", ("status", "source", "rule", "why"),
+             ("how_to_apply", "verified"), STATUS,
+             (LinkRule("expected-link", (), (), "no typed link to what taught it"),)),
+)
+TYPES: Dict[str, TypeSpec] = {row.name.lower(): row for row in _ROWS}
+TYPE_ALIASES = {"business rule": "rule"}  # the V2 blueprint's name for a Rule
+SECTION_ALIASES = {"goal": ("objective",)}  # an Epic may carry its goal as `## Objective`
+EVIDENCE_TYPES = {k for k, t in TYPES.items() if t.kind == "evidence"}
+CLAIM_TYPES = {k for k, t in TYPES.items() if t.kind == "claim"}
+CHOICE_TYPES = {k for k, t in TYPES.items() if t.kind == "decision"}
+BORROWING_TYPES = CHOICE_TYPES | {k for k, t in TYPES.items() if t.kind == "intent"}
+EXPLORE_TYPES = {k for k, t in TYPES.items() if t.verb == "explore"}
+TYPED_PREFIXES = {t.prefix for t in TYPES.values()}
+VERBS = ("explore", "shape", "decide", "build", "learn", "check")
+
+RULES = {
+    "duplicate-id": "error", "not-found": "error", "unknown-predicate": "error",
+    "wrong-home": "error", "missing-field": "error", "invalid-value": "error",
+    "over-claimed": "error", "speculation": "error", "unsigned-acceptance": "error",
+    "orphan-feature": "error", "epic-without-specs": "error", "test-verifies-nothing": "error",
+    "reading-without-metric": "error",
+    "unresolved-link": "warn", "template-flag": "warn", "next-target": "warn",
+    "missing-tier": "warn", "orphan-evidence": "warn", "interview-goal": "warn",
+    "bad-data-inventory": "warn", "competitor-category": "warn", "problem-elements": "warn",
+    "landscape-quota": "warn", "unsupported-claim": "warn", "expected-field": "warn",
+    "expected-link": "warn", "table-stakes-p0": "warn", "scope-bloat": "warn",
+    "one-way-door": "warn", "conflict": "warn", "contested": "warn",
+    "awaiting-review": "info",
+}
+
+# Where each prefix lives when .claude/domain-profile.yaml is missing or does not say.
+HOMES = {
+    "BR": "SoT/SoT.BUSINESS_RULES.md",
+    "UJ": "SoT/SoT.USER_JOURNEYS.md", "PER": "SoT/SoT.USER_JOURNEYS.md",
+    "SCR": "SoT/SoT.USER_JOURNEYS.md",
+    "API": "SoT/SoT.API_CONTRACTS.md", "DBT": "SoT/SoT.DATA_MODEL.md",
+    "TEST": "SoT/SoT.TESTING.md",
+    "DEP": "SoT/SoT.DEPLOYMENT.md", "RUN": "SoT/SoT.DEPLOYMENT.md",
+    "MON": "SoT/SoT.DEPLOYMENT.md", "SEC": "SoT/SoT.DEPLOYMENT.md",
+    "CFD": "SoT/SoT.customer_feedback.md", "DES": "SoT/SoT.DESIGN_COMPONENTS.md",
+    "TECH": "SoT/SoT.TECHNICAL_DECISIONS.md", "ARC": "SoT/SoT.TECHNICAL_DECISIONS.md",
+    "ENV": "SoT/SoT.TECHNICAL_DECISIONS.md",
+    "INT": "SoT/SoT.INTEGRATIONS.md", "LL": "SoT/SoT.LESSONS_LEARNED.md",
+    "ADO": "SoT/SoT.ADOPTION.md",
+    "FEA": "PRD.md", "RISK": "PRD.md", "GTM": "PRD.md", "KPI": "README.md", "EPIC": "epics/",
+}
 
 STOPWORDS = {
     "the", "and", "for", "with", "that", "this", "from", "into", "they", "them", "their",
     "what", "when", "how", "why", "who", "are", "was", "were", "has", "have", "had", "not",
     "but", "you", "your", "our", "about", "than", "then", "its", "can", "per", "via",
 }
+
+
+def pick(raw: str, allowed: Iterable[str]) -> Optional[str]:
+    """The allowed value a field starts with ("P0 (must ship)" is P0), or None."""
+    norm = lambda v: re.sub(r"[\s_-]+", " ", v.replace("`", "").strip().lower())
+    text = norm(raw)
+    for value in sorted(allowed, key=len, reverse=True):
+        if re.match(re.escape(norm(value)) + r"(?![a-z0-9])", text):
+            return value
+    return None
+
 
 # ----------------------------------------------------------------------------- model
 
@@ -121,10 +330,30 @@ class Record:
 
     @property
     def type(self) -> str:
-        return self.fields.get("type", "").strip().split()[0].lower() if self.fields.get("type") else ""
+        """A registered type, or the first word of whatever v1 wrote there. A longer v1 name
+        that only starts like a new type ("Value Hypothesis") is kept whole, so it never matches."""
+        full = re.split(r"[(,;|]", self.fields.get("type", "").replace("`", ""))[0].strip().lower()
+        full = TYPE_ALIASES.get(full, full)
+        first = full.split()[0] if full else ""
+        return full if first in TYPES and first not in EXPLORE_TYPES else first
+
+    @property
+    def spec(self) -> Optional[TypeSpec]:
+        """The type this record is held to: its Type is registered and its prefix is that
+        type's home. (A v1 `MON-` record with `Type: Metric` is not a KPI Metric.)"""
+        found = TYPES.get(self.type)
+        return found if found and (found.prefix == self.prefix or found.verb == "explore") else None
+
+    def value(self, key: str) -> Optional[str]:
+        """A field's canonical value, when the type lists allowed values for it."""
+        allowed = self.spec.values.get(key) if self.spec else None
+        return pick(self.fields.get(key, ""), allowed) if allowed else None
 
     @property
     def status(self) -> str:
+        if self.prefix == "EPIC" and self.fields.get("state"):
+            return (pick(self.fields["state"], TYPES["epic"].values["state"])
+                    or self.fields["state"].strip()).lower()
         raw = self.fields.get("status", "").strip()
         return raw.split()[0].strip(".,;|").lower() if raw else ""
 
@@ -135,6 +364,8 @@ class Record:
     @property
     def confidence(self) -> Optional[int]:
         raw = self.fields.get("confidence")
+        if not raw and (self.prefix == "EPIC" or (self.spec and self.spec.verb != "explore")):
+            return None  # "4/5 tests pass" in the body is not a confidence
         m = CONFIDENCE_RE.search(raw) if raw else CONFIDENCE_RE.search(self.body)
         return int(m.group(1)) if m else None
 
@@ -144,9 +375,29 @@ class Record:
         m = TIER_RE.search(raw) if raw else None
         return int(m.group(1)) if m else None
 
+    def section(self, name: str) -> bool:
+        return any(re.sub(r"^\d+[.)]\s*", "", h.lower()).startswith(name.lower()) for h in self.sections)
+
     def has_section(self, name: str) -> bool:
-        name = name.lower()
-        return any(s.lower().startswith(name) for s in self.sections) or name.replace(" ", "_") in self.fields
+        return self.section(name) or name.lower().replace(" ", "_") in self.fields
+
+    def has(self, key: str) -> bool:
+        """A non-empty field, or a sub-section of that name."""
+        return any(self.fields.get(k) or self.section(k.replace("_", " "))
+                   for k in (key,) + SECTION_ALIASES.get(key, ()))
+
+    def dates(self, today: date) -> List[date]:
+        """Dates the record carries for itself, leaving out future ones."""
+        out = []
+        for key in ("date", "captured", "updated", "verified", "source", "decided_by"):
+            for raw in ISO_DATE_RE.findall(self.fields.get(key, "")):
+                try:
+                    found = date.fromisoformat(raw)
+                except ValueError:
+                    continue
+                if found <= today:
+                    out.append(found)
+        return out
 
     def card(self) -> dict:
         return {
@@ -166,6 +417,7 @@ class Graph:
     files: List[str] = field(default_factory=list)
     uninitialized_with_records: List[str] = field(default_factory=list)
     mentioned_ids: Set[str] = field(default_factory=set)
+    borrowed: Optional[Dict[str, Tuple[int, str]]] = None  # filled by borrowed_confidence
 
     def outbound(self, rid: str, typed_only: bool = False) -> List[Edge]:
         return [e for e in self.edges if e.source == rid and (e.typed or not typed_only)]
@@ -174,6 +426,29 @@ class Graph:
         out = [e for e in self.edges if e.target == rid and (e.typed or not typed_only)]
         out += [Edge(e.target, e.predicate, e.source, e.authored_in, e.authored_form, e.typed)
                 for e in self.edges if e.source == rid and e.predicate in SYMMETRIC]
+        return out
+
+    def of_type(self, *names: str) -> List[Record]:
+        """Active records held to one of these types, in ID order."""
+        return sorted((r for r in self.records.values()
+                       if r.active and r.spec and r.spec.name.lower() in names), key=lambda r: r.id)
+
+    def linked(self, rid: str, predicates: Tuple[str, ...] = (), prefixes: Tuple[str, ...] = ()) -> List[str]:
+        """IDs this record points at through one of these typed predicates. `supported-by` reads
+        the inbound `supports`. With no predicate, any typed link in either direction counts."""
+        out = []
+        for e in self.edges:
+            if not e.typed or rid not in (e.source, e.target):
+                continue
+            if e.source == rid:
+                hit, other = not predicates or e.predicate in predicates, e.target
+            else:
+                hit, other = not predicates or (e.predicate == "supports"
+                                                and "supported-by" in predicates), e.source
+            prefix = other.split("-")[0]
+            if hit and (not prefixes or prefix in prefixes
+                        or (prefixes == ("SPEC",) and prefix not in NOT_A_SPEC)):
+                out.append(other)
         return out
 
 
@@ -188,18 +463,29 @@ def find_root(start: Path) -> Path:
     return cur
 
 
-def graph_files(root: Path) -> List[Path]:
-    files: List[Path] = []
-    for sot in (root / "SoT", root / "product" / "SoT"):
-        if sot.is_dir():
-            files += [p for p in sorted(sot.glob("*.md"))
-                      if p.name not in {"SoT.README.md", "SoT.UNIQUE_ID_SYSTEM.md"}]
-    if (root / "PRD.md").is_file():
-        files.append(root / "PRD.md")
-    epics = root / "epics"
-    if epics.is_dir():
-        files += sorted(p for p in epics.glob("EPIC-*.md"))
-    return files
+def is_graph_path(rel: str) -> bool:
+    """The files that hold records, by path from the project root. Folders deeper down
+    (examples, templates, another project's SoT) are not part of this graph."""
+    parts = rel.split("/")
+    folder, name = "/".join(parts[:-1]), parts[-1]
+    if folder in ("SoT", "product/SoT"):
+        return name.endswith(".md") and name not in {"SoT.README.md", "SoT.UNIQUE_ID_SYSTEM.md"}
+    if folder == "epics":
+        return name.startswith("EPIC-") and name.endswith(".md")
+    return rel in ("PRD.md", "README.md")
+
+
+def reading_order(rel: str) -> Tuple[int, str]:
+    """SoT files, then PRD.md, epics and README.md: the first definition of an ID wins."""
+    first = rel.split("/")[0]
+    return ({"SoT": 0, "product": 1, "PRD.md": 2, "epics": 3}.get(first, 4), rel)
+
+
+def graph_files(root: Path) -> List[str]:
+    found = [p for pattern in ("SoT/*.md", "product/SoT/*.md", "epics/*.md", "*.md")
+             for p in root.glob(pattern) if p.is_file()]
+    rels = {p.relative_to(root).as_posix() for p in found}
+    return sorted(filter(is_graph_path, rels), key=reading_order)
 
 
 def visible_lines(text: str) -> Iterable[Tuple[int, str]]:
@@ -228,10 +514,56 @@ def normalize_key(raw: str) -> str:
     return {"tier": "evidence_tier", "whats_impossible": "what_is_impossible"}.get(key, key)
 
 
-def parse_text(graph: Graph, rel: str, text: str) -> None:
+def add_file(graph: Graph, rel: str, text: str) -> None:
+    """Parse one file into the graph. README.md is a front page, so only its KPI records count."""
+    if rel == "README.md":
+        before = len(graph.records)
+        parse_text(graph, rel, text, only="KPI")
+        if len(graph.records) > before:
+            graph.files.append(rel)
+        return
+    graph.files.append(rel)
+    if not (rel.startswith("epics/") and parse_epic(graph, rel, text)):
+        parse_text(graph, rel, text)
+
+
+def parse_epic(graph: Graph, rel: str, text: str) -> bool:
+    """Read an epic file as one record. False when no `# EPIC-NN` heading names it.
+
+    Fields come from `- **State:** x`, `**State**: x`, `> **State**: `x`` and `State: x`."""
+    rec: Optional[Record] = None
+    body: List[str] = []
+    for n, line in visible_lines(text):
+        head = HEADING_RE.match(line)
+        if rec is None:
+            m = EPIC_HEADING_RE.match(line)
+            if m:
+                rec = Record(id=m.group(1), title=m.group(2).strip(), file=rel, line=n, level=1)
+            else:
+                graph.mentioned_ids.update(ID_RE.findall(line))
+            continue
+        body.append(line)
+        if head:
+            rec.sections.append(head.group(2).strip())
+            continue
+        unquoted = re.sub(r"^\s*>\s?", "", line)
+        fm = FIELD_RE.match(unquoted) or EPIC_PLAIN_FIELD_RE.match(unquoted)
+        if fm:
+            rec.fields.setdefault(normalize_key(fm.group(1)), fm.group(2).strip("` "))
+    if rec is None:
+        return False
+    rec.body = "\n".join(body).strip()
+    if rec.id in graph.records:
+        graph.duplicates.append((rec.id, rel, rec.line))
+    else:
+        finalize(graph, rec)
+    return True
+
+
+def parse_text(graph: Graph, rel: str, text: str, only: Optional[str] = None) -> None:
+    """Read every `## ID | Title` record in a file, or just those with the prefix `only`."""
     current: Optional[Record] = None
     body: List[str] = []
-    in_relationships = False
     found_any = False
 
     def close() -> None:
@@ -246,11 +578,12 @@ def parse_text(graph: Graph, rel: str, text: str) -> None:
         head = HEADING_RE.match(line)
         if rec:
             close()
-            found_any = True
             rid = rec.group(2)
+            if only and rid.split("-")[0] != only:
+                continue
+            found_any = True
             title = rec.group(3).strip()
             current = Record(id=rid, title=title, file=rel, line=n, level=len(rec.group(1)))
-            in_relationships = False
             if rid in graph.records:
                 graph.duplicates.append((rid, rel, n))
                 current = None  # keep the first definition, report the duplicate
@@ -259,36 +592,39 @@ def parse_text(graph: Graph, rel: str, text: str) -> None:
             level = len(head.group(1))
             if level <= current.level:
                 close()
-                in_relationships = False
                 continue
-            name = head.group(2).strip()
-            current.sections.append(name)
-            in_relationships = name.lower().startswith(("relationships", "related ids", "links"))
+            current.sections.append(head.group(2).strip())
             body.append(line)
             continue
         if current is None:
             for m in ID_RE.finditer(line):
-                graph.mentioned_ids.add(m.group(1))
+                if not only or m.group(1).split("-")[0] == only:
+                    graph.mentioned_ids.add(m.group(1))
             continue
         body.append(line)
         fm = FIELD_RE.match(line)
         if fm:
             key = normalize_key(fm.group(1))
-            if key in ("relationships", "related_ids", "links"):
-                in_relationships = True
-            elif key not in current.fields:
-                current.fields[key] = fm.group(2)
+            if key not in ("relationships", "related_ids", "links"):
+                current.fields.setdefault(key, fm.group(2))
     close()
-    if found_any and re.search(r"(?m)^template_state:\s*[\"']?uninitialized", text):
+    if found_any and not only and re.search(r"(?m)^template_state:\s*[\"']?uninitialized", text):
         graph.uninitialized_with_records.append(rel)
 
 
 def finalize(graph: Graph, rec: Record) -> None:
     graph.records[rec.id] = rec
     typed_pairs: Set[Tuple[str, str]] = set()
+    is_epic, in_links = rec.level == 1, False
     for line in rec.body.splitlines():
+        if line.startswith("#"):
+            in_links = line.lstrip("# ").lower().startswith("relationships")
         for m in EDGE_RE.finditer(line):
             authored = m.group(1)
+            if is_epic:  # an epic is mostly prose, so "ready -> EPIC-02" is not a link there
+                known = authored in PREDICATES or authored in INVERSES or ":" in authored
+                if not (in_links or m.group(0).startswith("`")) or not (known or rec.spec):
+                    continue
             targets = ID_RE.findall(m.group(2))
             predicate, swap = authored, False
             if authored in INVERSES:
@@ -333,10 +669,8 @@ def dedupe_edges(graph: Graph) -> Graph:
 
 def load_graph(root: Path) -> Graph:
     graph = Graph(root=root)
-    for path in graph_files(root):
-        rel = str(path.relative_to(root))
-        graph.files.append(rel)
-        parse_text(graph, rel, path.read_text(encoding="utf-8", errors="replace"))
+    for rel in graph_files(root):
+        add_file(graph, rel, (root / rel).read_text(encoding="utf-8", errors="replace"))
     return dedupe_edges(graph)
 
 
@@ -344,22 +678,14 @@ def load_graph_at_ref(root: Path, ref: str) -> Graph:
     graph = Graph(root=root)
     try:
         listing = subprocess.run(
-            ["git", "-C", str(root), "ls-tree", "-r", "--name-only", ref, "--", "."],
-            check=True, capture_output=True, text=True).stdout.splitlines()
+            ["git", "-C", str(root), "ls-tree", "-r", "-z", "--name-only", ref, "--", "."],
+            check=True, capture_output=True).stdout.decode("utf-8", "replace").split("\0")
     except (subprocess.CalledProcessError, FileNotFoundError) as exc:
         raise SystemExit(f"error: cannot read git ref {ref!r} in {root}: {exc}")
-    wanted = []
-    for rel in listing:
-        p = Path(rel)
-        in_sot = len(p.parts) >= 2 and p.parts[-2] == "SoT" and p.suffix == ".md" and \
-            p.name not in {"SoT.README.md", "SoT.UNIQUE_ID_SYSTEM.md"}
-        if in_sot or rel == "PRD.md" or (p.parent.name == "epics" and p.name.startswith("EPIC-")):
-            wanted.append(rel)
-    for rel in sorted(wanted):
-        text = subprocess.run(["git", "-C", str(root), "show", f"{ref}:./{rel}"],
-                              capture_output=True, text=True).stdout
-        graph.files.append(rel)
-        parse_text(graph, rel, text)
+    for rel in sorted(filter(is_graph_path, listing), key=reading_order):
+        blob = subprocess.run(["git", "-C", str(root), "show", f"{ref}:./{rel}"],
+                              capture_output=True).stdout
+        add_file(graph, rel, blob.decode("utf-8", "replace"))
     return dedupe_edges(graph)
 
 
@@ -423,6 +749,48 @@ def earned_confidence(graph: Graph, rid: str) -> Tuple[int, str]:
     return 1, f"{len(supporting)} supporting record(s)"
 
 
+def borrowed_confidence(graph: Graph, rid: str) -> Tuple[int, str]:
+    """Ceiling a rule, decision, feature, journey or metric can state, and the record it leans on.
+
+    DRAFT rule for Matt to tune (graph-protocol.md, "Borrowed confidence"): the strongest active
+    record it is `informed-by`, `derived-from` or `supported-by`; 1/5 with none. A source lends no
+    more than it has itself earned or borrowed. Ceilings start at 1/5 and rise until they settle,
+    so two records that only cite each other stay at 1/5."""
+    if graph.borrowed is None:
+        borrowers = [r for r in graph.records.values() if r.spec and r.type in BORROWING_TYPES]
+        ceilings: Dict[str, Tuple[int, str]] = {r.id: (1, "") for r in borrowers}
+
+        def lends(src: Record) -> int:
+            worth = src.confidence or 0
+            if src.type in CLAIM_TYPES:
+                return min(worth, earned_confidence(graph, src.id)[0])
+            return min(worth, ceilings[src.id][0]) if src.id in ceilings else worth
+
+        sources = {r.id: [graph.records[i] for i in graph.linked(r.id, SOURCE_LINKS)
+                          if i in graph.records and graph.records[i].active] for r in borrowers}
+        settled = False
+        while not settled:
+            settled = True
+            for rec in borrowers:
+                for src in sources[rec.id]:
+                    if lends(src) > ceilings[rec.id][0] or not ceilings[rec.id][1] and lends(src):
+                        ceilings[rec.id] = (lends(src), src.id)
+                        settled = False
+        graph.borrowed = ceilings
+    return graph.borrowed.get(rid, (1, ""))
+
+
+def ceiling_of(graph: Graph, rec: Record) -> Optional[Tuple[int, str]]:
+    """The most a record may state and why, or None for types that state their own confidence."""
+    if rec.type in CLAIM_TYPES and rec.spec:
+        return earned_confidence(graph, rec.id)
+    if rec.type in BORROWING_TYPES and rec.spec:
+        most, source = borrowed_confidence(graph, rec.id)
+        return most, f"strongest record it rests on: {source}" if source else \
+            "it rests on no active record; link the evidence with `informed-by →`"
+    return None
+
+
 @dataclass
 class Finding:
     severity: str  # error | warn | info
@@ -435,107 +803,180 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
     out: List[Finding] = []
     in_scope = (lambda rid: True) if not scope else (lambda rid: rid in scope)
 
+    def add(rule: str, rid: str, message: str, severity: Optional[str] = None) -> None:
+        out.append(Finding(severity or RULES[rule], rule, rid, message))
+
+    for rid in sorted(scope or ()):
+        if rid not in graph.records:
+            add("not-found", rid, "no such record; check the ID, its heading and the file it is in")
     for rid, rel, line in graph.duplicates:
         if in_scope(rid):
-            out.append(Finding("error", "duplicate-id", rid,
-                               f"defined again at {rel}:{line} (first at "
-                               f"{graph.records[rid].file}:{graph.records[rid].line})"))
+            add("duplicate-id", rid, f"defined again at {rel}:{line} (first at "
+                f"{graph.records[rid].file}:{graph.records[rid].line})")
     for rid, pred, rel in graph.unknown_predicates:
         if in_scope(rid):
-            out.append(Finding("error", "unknown-predicate", rid,
-                               f"`{pred}` is not in the vocabulary; use a core predicate or "
-                               f"a namespaced one like `explore:{pred}`"))
+            add("unknown-predicate", rid, f"`{pred}` is not in the vocabulary; use a core predicate "
+                f"or a namespaced one like `explore:{pred}`")
     for e in graph.edges:
-        if e.typed and in_scope(e.authored_in) and e.target not in graph.records \
-                and e.source not in graph.records:
-            continue
         if e.typed and in_scope(e.authored_in):
-            missing = e.target if e.target not in graph.records else (
-                e.source if e.source not in graph.records else None)
-            if missing:
-                out.append(Finding("warn", "unresolved-link", e.authored_in,
-                                   f"`{e.authored_form} → {missing}` points at a record "
-                                   f"that does not exist"))
+            missing = [i for i in (e.target, e.source) if i not in graph.records]
+            if len(missing) == 1:
+                add("unresolved-link", e.authored_in, f"`{e.authored_form} → {missing[0]}` points at "
+                    "a record that does not exist")
     for rel in graph.uninitialized_with_records:
-        out.append(Finding("warn", "template-flag", rel,
-                           "file holds records but still says template_state: uninitialized, "
-                           "so the readiness scorer skips it; set it to active"))
+        add("template-flag", rel, "file holds records but still says template_state: uninitialized, "
+            "so the readiness scorer skips it; set it to active")
 
     for rid, rec in graph.records.items():
-        if not in_scope(rid) or rec.type not in EXPLORE_TYPES:
+        if not in_scope(rid):
             continue
-        for key in ("status", "confidence", "source"):
-            if not rec.fields.get(key):
-                out.append(Finding("error", "missing-field", rid, f"no **{key.title()}:** field"))
-        conf = rec.confidence
-        if conf is not None and conf < 5 and not rec.fields.get("next_target"):
-            out.append(Finding("warn", "next-target", rid,
-                               "confidence is below 5/5 but no **Next Target:** says what "
-                               "evidence would raise it"))
-        if rec.type in EVIDENCE_TYPES:
-            if rec.tier is None:
-                out.append(Finding("warn", "missing-tier", rid, "evidence record has no **Evidence Tier:**"))
-            elif rec.tier == 5 and rec.status == "accepted":
-                out.append(Finding("error", "speculation", rid,
-                                   "tier 5 is speculation; it cannot be accepted as evidence"))
-            touching = [e for e in graph.edges if e.typed and rid in (e.source, e.target)]
-            if not touching and rec.active:
-                out.append(Finding("warn", "orphan-evidence", rid,
-                                   "links to nothing; say which claim it supports or contradicts"))
-        if rec.type == "interview":
-            if not rec.fields.get("goal"):
-                out.append(Finding("warn", "interview-goal", rid,
-                                   "no **Goal:** (one opportunity or assumption per interview)"))
-            if not rec.has_section("bad data"):
-                out.append(Finding("warn", "bad-data-inventory", rid,
-                                   "no Bad Data section (compliments, fluff, ideas), even if empty"))
-        if rec.type == "competitor":
-            cat = rec.fields.get("category", "").strip().lower()
-            if not any(cat.startswith(c) for c in COMPETITOR_CATEGORIES):
-                out.append(Finding("warn", "competitor-category", rid,
-                                   "**Category:** should be Direct, Adjacent, Workaround or Do-nothing"))
-        if rec.type == "problem":
-            missing = [k for k in PROBLEM_ELEMENTS if not rec.fields.get(k)]
-            if missing:
-                out.append(Finding("warn", "problem-elements", rid,
-                                   "missing problem elements: " + ", ".join(missing)))
-        if rec.type == "landscape":
-            counts = {c: 0 for c in COMPETITOR_CATEGORIES}
-            for e in graph.inbound(rid, typed_only=True):
-                src = graph.records.get(e.source)
-                if e.predicate == "part-of" and src and src.type == "competitor" and src.active:
-                    cat = src.fields.get("category", "").strip().lower()
-                    for c in COMPETITOR_CATEGORIES:
-                        if cat.startswith(c):
-                            counts[c] += 1
-            short = [f"{c} {counts[c]}/{q}" for c, q in LANDSCAPE_QUOTAS.items() if counts[c] < q]
-            if short:
-                out.append(Finding("warn", "landscape-quota", rid,
-                                   "below the discovery minimum: " + ", ".join(short)
-                                   + " (or note why fewer exist)"))
-        if rec.type in CLAIM_TYPES and rec.active:
-            ceiling, why = earned_confidence(graph, rid)
-            supporting, contradicting = support_sets(graph, rid)
-            if not supporting:
-                out.append(Finding("warn", "unsupported-claim", rid,
-                                   "no evidence supports this claim yet"))
-            if conf is not None and conf > ceiling:
-                out.append(Finding("error", "over-claimed", rid,
-                                   f"states {conf}/5 but its linked evidence earns {ceiling}/5 ({why})"))
-            if contradicting:
-                strong = [r for r in supporting if (r.confidence or 0) >= 3]
-                sev = "warn" if len(contradicting) >= max(1, len(strong)) else "info"
-                out.append(Finding(sev, "contested", rid,
-                                   f"{len(contradicting)} record(s) contradict it "
-                                   f"({', '.join(r.id for r in contradicting)}) vs "
-                                   f"{len(supporting)} supporting"))
-        if rec.status == "proposed":
-            out.append(Finding("info", "awaiting-review", rid, "proposed; the person has not accepted it yet"))
+        listed = TYPES.get(rec.type)
+        if listed and rec.prefix != listed.prefix and rec.prefix in TYPED_PREFIXES:
+            add("wrong-home", rid, f"{listed.name} records use {listed.prefix} IDs and live in "
+                f"{HOMES[listed.prefix]}; this one is filed as {rec.prefix}")
+        if rec.spec:
+            check_type(graph, rec, add)
+            if rec.type in EXPLORE_TYPES:
+                check_explore(graph, rec, add)
+            check_confidence(graph, rec, add)
+            if rec.status == "proposed":
+                add("awaiting-review", rid, "proposed; the person has not accepted it yet")
+    check_scope(graph, in_scope, add)
+    for a, b in open_conflicts(graph):
+        if in_scope(a) or in_scope(b):
+            add("conflict", a, f"`conflicts-with → {b}` and both are active; ask the person which holds")
     order = {"error": 0, "warn": 1, "info": 2}
     return sorted(out, key=lambda f: (order[f.severity], f.id, f.rule))
 
 
+def label(key: str) -> str:
+    return key.replace("_", " ").title()
+
+
+def check_type(graph: Graph, rec: Record, add) -> None:
+    """What the registry row says: required and expected fields, allowed values, links."""
+    spec, rid = rec.spec, rec.id
+    for key in spec.required:
+        if not rec.fields.get(key):
+            add("missing-field", rid, f"no **{label(key)}:** field")
+    for key, allowed in spec.values.items():
+        if rec.fields.get(key) and rec.value(key) is None:
+            add("invalid-value", rid, f"**{label(key)}:** is `{rec.fields[key]}`; use one of "
+                + ", ".join(allowed))
+    if spec.verb != "explore" and "confidence" in spec.required and rec.fields.get("confidence") \
+            and rec.confidence is None:
+        add("invalid-value", rid, "**Confidence:** needs a score from 1/5 to 5/5, then its basis")
+    if spec.next_target and rec.confidence is not None and rec.confidence < 5 \
+            and not rec.fields.get("next_target"):
+        add("next-target", rid, "confidence is below 5/5 but no **Next Target:** says what "
+            "evidence would raise it")
+    missing = [label(k) for k in spec.expected if not rec.has(k)]
+    if missing:
+        add("expected-field", rid, f"{spec.name} records usually have: " + ", ".join(missing))
+    if rec.active:
+        for link in spec.links:
+            if not graph.linked(rid, link.predicates, link.targets):
+                add(link.rule, rid, link.message)
+    if spec.kind == "evidence":
+        if rec.tier is None:
+            add("missing-tier", rid, "evidence record has no **Evidence Tier:**")
+        elif rec.tier == 5 and rec.status == "accepted":
+            add("speculation", rid, "tier 5 is speculation; it cannot be accepted as evidence")
+        if rec.active and not graph.linked(rid):
+            add("orphan-evidence", rid, "links to nothing; say which claim it supports or contradicts")
+    if rec.type in CHOICE_TYPES and rec.status == "accepted" and not rec.fields.get("decided_by"):
+        add("unsigned-acceptance", rid, "accepted with no **Decided By:** (who, when, and their words)")
+
+
+def check_explore(graph: Graph, rec: Record, add) -> None:
+    rid = rec.id
+    if rec.type == "interview":
+        if not rec.fields.get("goal"):
+            add("interview-goal", rid, "no **Goal:** (one opportunity or assumption per interview)")
+        if not rec.has_section("bad data"):
+            add("bad-data-inventory", rid,
+                "no Bad Data section (compliments, fluff, ideas), even if empty")
+    if rec.type == "competitor":
+        cat = rec.fields.get("category", "").strip().lower()
+        if not any(cat.startswith(c) for c in COMPETITOR_CATEGORIES):
+            add("competitor-category", rid,
+                "**Category:** should be Direct, Adjacent, Workaround or Do-nothing")
+    if rec.type == "problem":
+        missing = [k for k in PROBLEM_ELEMENTS if not rec.fields.get(k)]
+        if missing:
+            add("problem-elements", rid, "missing problem elements: " + ", ".join(missing))
+    if rec.type == "landscape":
+        counts = {c: 0 for c in COMPETITOR_CATEGORIES}
+        for e in graph.inbound(rid, typed_only=True):
+            src = graph.records.get(e.source)
+            if e.predicate == "part-of" and src and src.type == "competitor" and src.active:
+                cat = src.fields.get("category", "").strip().lower()
+                for c in COMPETITOR_CATEGORIES:
+                    if cat.startswith(c):
+                        counts[c] += 1
+        short = [f"{c} {counts[c]}/{q}" for c, q in LANDSCAPE_QUOTAS.items() if counts[c] < q]
+        if short:
+            add("landscape-quota", rid, "below the discovery minimum: " + ", ".join(short)
+                + " (or note why fewer exist)")
+
+
+def check_confidence(graph: Graph, rec: Record, add) -> None:
+    """Earned confidence for claims, borrowed confidence for everything decided or designed."""
+    limit = ceiling_of(graph, rec) if rec.active else None
+    if limit is None:
+        return
+    (ceiling, why), conf, rid = limit, rec.confidence, rec.id
+    over = conf is not None and conf > ceiling
+    if rec.type in CLAIM_TYPES:
+        supporting, contradicting = support_sets(graph, rid)
+        if not supporting:
+            add("unsupported-claim", rid, "no evidence supports this claim yet")
+        if over:
+            add("over-claimed", rid,
+                f"states {conf}/5 but its linked evidence earns {ceiling}/5 ({why})")
+        if contradicting:
+            strong = [r for r in supporting if (r.confidence or 0) >= 3]
+            add("contested", rid, f"{len(contradicting)} record(s) contradict it "
+                f"({', '.join(r.id for r in contradicting)}) vs {len(supporting)} supporting",
+                "warn" if len(contradicting) >= max(1, len(strong)) else "info")
+        return
+    if over:
+        add("over-claimed", rid, f"states {conf}/5 but can borrow only {ceiling}/5 ({why})")
+    worth = min(conf or 1, ceiling)
+    if rec.value("reversibility") == "One-way" and worth <= 2:
+        add("one-way-door", rid, f"cannot be undone and rests on {worth}/5; get stronger evidence "
+            "or make it reversible first")
+
+
+def check_scope(graph: Graph, in_scope, add) -> None:
+    features = graph.of_type("feature")
+    for f in features:
+        if in_scope(f.id) and f.value("class") == "Table Stakes" and f.value("priority") == "P0":
+            points_at = graph.linked(f.id, SOURCE_LINKS + ("designed-for",), ("KPI", "BR"))
+            needed_by = [o for o in features if o.id != f.id and o.value("priority") == "P0"
+                         and o.value("class") != "Table Stakes" and f.id in graph.linked(o.id, ("requires",))]
+            if not points_at and not needed_by:
+                add("table-stakes-p0", f.id, "Table Stakes alone does not make a P0; link the metric, "
+                    "the rule or the P0 feature that needs it, or lower its priority")
+    late = [f.id for f in features if f.value("priority") in ("P2", "P3")]
+    if len(features) >= SCOPE_BLOAT_MIN and len(late) > SCOPE_BLOAT_SHARE * len(features) \
+            and any(in_scope(f.id) for f in features):
+        add("scope-bloat", "FEA", f"{len(late)} of {len(features)} active features are P2 or P3 "
+            f"({', '.join(late)}), above {SCOPE_BLOAT_SHARE:.0%}; cut some or say why they stay")
+
+
+def open_conflicts(graph: Graph) -> List[Tuple[str, str]]:
+    """Pairs linked `conflicts-with` where both records are still active, each pair once."""
+    pairs = {(min(e.source, e.target), max(e.source, e.target)) for e in graph.edges
+             if e.typed and e.predicate == "conflicts-with"}
+    return sorted(p for p in pairs if all(i in graph.records and graph.records[i].active for i in p))
+
+
 # ----------------------------------------------------------------------------- commands
+
+
+def ceiling_word(rec: Record) -> str:
+    return "earned" if rec.type in CLAIM_TYPES else "borrowed"
 
 
 def fmt_card(rec: Record, graph: Optional[Graph] = None) -> str:
@@ -546,12 +987,110 @@ def fmt_card(rec: Record, graph: Optional[Graph] = None) -> str:
         bits.append(rec.status)
     if rec.confidence is not None:
         c = f"{rec.confidence}/5"
-        if graph is not None and rec.type in CLAIM_TYPES:
-            c += f" (earned {earned_confidence(graph, rec.id)[0]})"
+        limit = ceiling_of(graph, rec) if graph is not None else None
+        if limit:
+            c += f" ({ceiling_word(rec)} {limit[0]})"
         bits.append(c)
     if rec.tier is not None:
         bits.append(f"tier {rec.tier}")
     return " · ".join(bits) + f" — {rec.title}"
+
+
+class Gap(NamedTuple):
+    gap: str                 # stable name for --json
+    label: str
+    ids: List[str]
+    notes: Dict[str, str]    # what to read next to an ID
+
+
+def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap]:
+    """Deterministic gaps the given verb usually works on. Like `check`, it looks only at
+    typed records; an untyped v1 epic still counts as holding the specs it mentions."""
+    gaps: List[Gap] = []
+
+    def gap(name: str, text: str, recs: Iterable, notes: Optional[Dict[str, str]] = None) -> None:
+        gaps.append(Gap(name, text, [r if isinstance(r, str) else r.id for r in recs], notes or {}))
+
+    def pointed_at(sources: Iterable[Record], predicates: Tuple[str, ...]) -> Set[str]:
+        return {i for r in sources for i in graph.linked(r.id, predicates)}
+
+    if verb == "explore":
+        claims = [r for r in graph.records.values() if r.spec and r.type in CLAIM_TYPES and r.active
+                  and r.fields.get("next_target") and (r.confidence or 0) < 5]
+        claims.sort(key=lambda r: (r.confidence or 0, r.id))
+        gap("claims-to-test", "Claims with a Next Target, weakest first", claims,
+            {r.id: f"{r.confidence or '?'}/5. {r.fields['next_target']}" for r in claims})
+    elif verb == "shape":
+        # A Value answers a pain it links to, and any claim that the evidence it links to supports.
+        answered = pointed_at(graph.of_type("value"), SOURCE_LINKS)
+        answered |= {e.target for e in graph.edges if e.predicate == "supports" and e.source in answered}
+        used = pointed_at(graph.of_type("journey"), ("requires",))
+        gap("pain-without-value", "Problems and patterns no Value answers",
+            [r for r in graph.of_type("problem", "pattern") if r.id not in answered])
+        gap("value-without-feature", "Values no Feature serves",
+            [r for r in graph.of_type("value")
+             if not any(i.startswith("FEA-") for i in graph.linked(r.id))])
+        gap("feature-without-journey", "Features no Journey uses",
+            [r for r in graph.of_type("feature") if r.id not in used])
+        gap("metric-without-kill-threshold", "Metrics with no Kill Threshold",
+            [r for r in graph.of_type("metric") if not r.fields.get("kill_threshold")])
+    elif verb == "decide":
+        rules = graph.of_type("rule", "decision")
+        kinds = {r.value("kind") for r in rules}
+        contested = {r.id: against for r in graph.records.values()
+                     if r.spec and r.type in CLAIM_TYPES and r.active
+                     for against in [support_sets(graph, r.id)[1]] if against}
+        due = {}
+        for r in rules:
+            for raw in sorted(ISO_DATE_RE.findall(r.fields.get("review_trigger", "")))[:1]:
+                if raw <= today.isoformat():
+                    due[r.id] = f"was due {raw}: {r.fields['review_trigger']}"
+        gap("open-choices", "Proposed rules and decisions waiting for the person",
+            [r for r in rules if r.status == "proposed"])
+        gap("review-due", "Review triggers that have passed", sorted(due), due)
+        gap("contested-claims", "Contested claims", sorted(contested),
+            {i: "contradicted by " + ", ".join(r.id for r in c) for i, c in contested.items()})
+        gap("conflicts", "Records that conflict", [f"{a} and {b}" for a, b in open_conflicts(graph)])
+        gap("no-product-type", "No Product Type rule yet, though these are written",
+            graph.of_type("problem", "landscape") if "Product Type" not in kinds else [])
+        gap("no-target", "A Landscape but no Target rule",
+            graph.of_type("landscape") if "Target" not in kinds else [])
+    elif verb == "build":
+        epics = [r for r in graph.records.values() if r.prefix == "EPIC"]
+        scoped = pointed_at((e for e in epics if e.spec), ("implements",))
+        mentioned = {e.target for e in graph.edges for o in [graph.records.get(e.source)]
+                     if o and o.prefix == "EPIC" and not o.spec}
+        tested = pointed_at(graph.of_type("test"), ("verifies",))
+        gap("feature-without-epic", "Accepted or P0 features in no epic",
+            [r for r in graph.of_type("feature") if r.id not in scoped | mentioned
+             and (r.status == "accepted" or r.value("priority") == "P0")])
+        gap("spec-without-test", "Specs in an epic that no Test verifies", sorted(scoped - tested))
+    elif verb == "learn":
+        read = pointed_at(graph.of_type("reading"), ("monitors",))
+        taught = {i for r in graph.records.values() if r.prefix == "LL" and r.active
+                  for i in graph.linked(r.id)}
+        gap("metric-without-reading", "Metrics with no Reading",
+            [r for r in graph.of_type("metric") if r.id not in read])
+        gap("feedback-without-disposition", "Feedback with no Disposition",
+            [r for r in graph.of_type("feedback") if not r.fields.get("disposition")])
+        gap("epic-without-lesson", "Complete epics with no Lesson",
+            [r for r in graph.of_type("epic") if r.status == "complete" and r.id not in taught])
+    elif verb == "check":
+        # A Next Target has not moved when nothing linked to the claim is dated since.
+        stale, undated = {}, []
+        for r in graph.of_type(*CLAIM_TYPES):
+            if not r.fields.get("next_target") or (r.confidence or 0) >= 5:
+                continue
+            supporting, contradicting = support_sets(graph, r.id)
+            dates = [d for x in [r] + supporting + contradicting for d in x.dates(today)]
+            if not dates:
+                undated.append(r)
+            elif (today - max(dates)).days > stale_days:
+                stale[r.id] = (f"nothing new for {(today - max(dates)).days} days (since {max(dates)}). "
+                               f"{r.fields['next_target']}")
+        gap("stale-claims", f"Claims whose Next Target has not moved in {stale_days} days", sorted(stale), stale)
+        gap("undated-claims", "Claims with no date, so their age is unknown", undated)
+    return gaps
 
 
 def cmd_orient(graph: Graph, args) -> int:
@@ -565,7 +1104,9 @@ def cmd_orient(graph: Graph, args) -> int:
     findings = check_graph(graph)
     threads = [f for f in findings if f.rule in (
         "over-claimed", "contested", "orphan-evidence", "unsupported-claim", "landscape-quota",
-        "unresolved-link", "template-flag")]
+        "unresolved-link", "template-flag", "conflict", "orphan-feature", "unsigned-acceptance",
+        "one-way-door", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
+        "reading-without-metric")]
     proposed = [r.id for r in graph.records.values() if r.status == "proposed"]
     data = {
         "root": str(graph.root), "files": len(graph.files), "records": len(graph.records),
@@ -576,6 +1117,13 @@ def cmd_orient(graph: Graph, args) -> int:
                         contradicts=len(support_sets(graph, r.id)[1])) for r in claims],
         "open_threads": [f.__dict__ for f in threads], "awaiting_review": proposed,
     }
+    gaps = find_gaps(graph, args.verb, args.today, args.stale_days) if args.verb else []
+    counts = {s: sum(1 for f in findings if f.severity == s) for s in ("error", "warn", "info")}
+    if args.verb:
+        data["for"] = {"verb": args.verb, "today": args.today.isoformat(),
+                       "gaps": [g._asdict() for g in gaps]}
+        if args.verb == "check":
+            data["for"]["counts"] = counts
     if args.json:
         print(json.dumps(data, indent=2))
         return 0
@@ -599,6 +1147,18 @@ def cmd_orient(graph: Graph, args) -> int:
             print(f"  [{f.severity}] {f.id}: {f.message}")
     if proposed:
         print(f"\nAwaiting the person's review: {', '.join(sorted(proposed))}")
+    if args.verb:
+        print(f"\nFor {args.verb}:")
+        if args.verb == "check":
+            print(f"  Findings: {counts['error']} error(s), {counts['warn']} warning(s), {counts['info']} info")
+        for gap in gaps:
+            if not gap.ids:
+                continue
+            print(f"  {gap.label}: " + ", ".join(gap.ids))
+            for rid in [i for i in gap.ids if i in gap.notes][: args.limit]:
+                print(f"      {rid}: {gap.notes[rid]}")
+        if not any(g.ids for g in gaps):
+            print("  No gaps this script can see.")
     return 0
 
 
@@ -660,17 +1220,18 @@ def print_neighborhood(graph: Graph, rec: Record, args) -> int:
                     inbound=[dict(predicate=e.predicate, source=e.source,
                                   source_card=graph.records[e.source].card() if e.source in graph.records else None)
                              for e in in_edges])
-        if rec.type in CLAIM_TYPES:
-            data["earned_confidence"] = earned_confidence(graph, rec.id)[0]
+        limit = ceiling_of(graph, rec)
+        if limit:
+            data[f"{ceiling_word(rec)}_confidence"] = limit[0]
         print(json.dumps(data, indent=2))
         return 0
     print(fmt_card(rec, graph))
     print(f"  at {rec.file}:{rec.line}")
     if rec.fields.get("next_target"):
         print(f"  next: {rec.fields['next_target']}")
-    if rec.type in CLAIM_TYPES:
-        ceiling, why = earned_confidence(graph, rec.id)
-        print(f"  earned confidence: {ceiling}/5 ({why})")
+    limit = ceiling_of(graph, rec)
+    if limit:
+        print(f"  {ceiling_word(rec)} confidence: {limit[0]}/5 ({limit[1]})")
 
     def show(label: str, edges: List[Edge], other: str) -> None:
         if not edges:
@@ -692,21 +1253,48 @@ def print_neighborhood(graph: Graph, rec: Record, args) -> int:
     return 0
 
 
+def id_home(graph: Graph, prefix: str) -> Optional[str]:
+    """The file that owns a prefix: the domain profile, else where its records already are,
+    else the PRD-CE default."""
+    base = prefix.split("-")[0]
+    owners = prefix_owners(graph.root)
+    if prefix in owners or base in owners:
+        return owners.get(prefix, owners.get(base))
+    existing = sorted({r.file for r in graph.records.values() if r.prefix == base})
+    if existing and base != "EPIC":
+        return existing[0]
+    home = HOMES.get(base)
+    if home and home.startswith("SoT/") and (graph.root / "product" / "SoT").is_dir() \
+            and not (graph.root / "SoT").is_dir():
+        return "product/" + home
+    return home
+
+
 def cmd_next_id(graph: Graph, args) -> int:
     prefix = args.prefix.upper().rstrip("-")
     pat = re.compile(r"^" + re.escape(prefix) + r"-(\d{2,4})$")
-    nums = [int(m.group(1)) for i in graph.mentioned_ids | set(graph.records) for m in [pat.match(i)] if m]
-    width = 3
-    start = (max(nums) if nums else 0) + 1
+    found = [m.group(1) for ids in (graph.records, graph.mentioned_ids)
+             for m in map(pat.match, sorted(ids)) if m]
+    # Match the width in use (EPIC-01, TEST-001); records are listed first, so they win a tie.
+    widths = [len(digits) for digits in found]
+    width = max(widths, key=widths.count) if widths else 2 if prefix == "EPIC" else 3
+    start = max(map(int, found), default=0) + 1
     ids = [f"{prefix}-{n:0{width}d}" for n in range(start, start + args.count)]
-    owner = prefix_owners(graph.root).get(prefix)
-    if owner is None:
-        existing = sorted({r.file for r in graph.records.values() if r.prefix == prefix})
-        owner = existing[0] if existing else None
+    owner = id_home(graph, prefix)
+    exists = bool(owner) and (graph.root / owner).exists()
     if args.json:
-        print(json.dumps({"ids": ids, "file": owner}, indent=2))
+        data = {"ids": ids, "file": owner}
+        if owner and not exists:
+            data["file_missing"] = True
+        print(json.dumps(data, indent=2))
+        return 0
+    if owner is None:
+        where = "no owning file found"
+    elif owner.endswith("/"):
+        where = f"one new file per ID, such as {owner}{ids[0]}-<slug>.md"
     else:
-        print(" ".join(ids) + (f"  (write to {owner})" if owner else "  (no owning file found)"))
+        where = f"write to {owner}" + ("" if exists else ", which does not exist yet: create it")
+    print(" ".join(ids) + f"  ({where})")
     return 0
 
 
@@ -716,9 +1304,13 @@ def cmd_check(graph: Graph, args) -> int:
     errors = sum(1 for f in findings if f.severity == "error")
     warns = sum(1 for f in findings if f.severity == "warn")
     shown = [f for f in findings if args.verbose or f.severity != "info"]
+    # A named record with no registered Type passes most rules by default; say so.
+    untyped = sorted(i for i in scope or () if i in graph.records and not graph.records[i].spec)
     if args.json:
-        print(json.dumps({"errors": errors, "warnings": warns,
-                          "findings": [f.__dict__ for f in findings]}, indent=2))
+        data = {"errors": errors, "warnings": warns, "findings": [f.__dict__ for f in findings]}
+        if untyped:
+            data["not_type_checked"] = untyped
+        print(json.dumps(data, indent=2))
     else:
         label = f"{len(scope)} record(s)" if scope else f"{len(graph.records)} records"
         print(f"Check: {label} · {errors} error(s) · {warns} warning(s)")
@@ -727,9 +1319,20 @@ def cmd_check(graph: Graph, args) -> int:
         hidden = len(findings) - len(shown)
         if hidden:
             print(f"  ({hidden} info finding(s) hidden; add --verbose)")
+        if untyped:
+            print(f"  (no Type from the protocol, so type checks did not run: {', '.join(untyped)})")
     if errors or (args.strict and warns):
         return 1
     return 0
+
+
+def tracked_fields(rec: Record) -> Tuple[str, ...]:
+    """Fields worth reporting when they change, such as a priority, a target or a kill threshold.
+    Explore's records keep the four attributes `delta` has always compared."""
+    if not rec.spec or rec.spec.verb == "explore":
+        return ()
+    seen = {"status", "confidence", "source", "state"}
+    return tuple(k for k in rec.spec.required + rec.spec.expected if k not in seen)
 
 
 def cmd_delta(graph: Graph, args) -> int:
@@ -751,17 +1354,26 @@ def cmd_delta(graph: Graph, args) -> int:
             a, b = getattr(old, attr), getattr(rec, attr)
             if a != b:
                 diffs.append((attr, a, b))
+        for key in tracked_fields(rec):
+            a, b = old.fields.get(key), rec.fields.get(key)
+            if a != b:
+                diffs.append((key, a, b))
         if diffs:
             changed.append((rec, diffs))
     keyset = lambda g: {e.key() for e in g.edges if e.typed or args.all_edges}
     new_edges = sorted(keyset(graph) - keyset(before))
     gone_edges = sorted(keyset(before) - keyset(graph))
-    ceilings = []
+    ceilings, lent = [], []
     for rid, rec in graph.records.items():
-        if rec.type in CLAIM_TYPES and rid in before.records:
-            a, b = earned_confidence(before, rid)[0], earned_confidence(graph, rid)[0]
-            if a != b:
-                ceilings.append((rid, a, b))
+        if rid in before.records:
+            if rec.type in CLAIM_TYPES:
+                a, b = earned_confidence(before, rid)[0], earned_confidence(graph, rid)[0]
+                if a != b:
+                    ceilings.append((rid, a, b))
+            elif rec.type in BORROWING_TYPES and rec.spec:
+                a, b = borrowed_confidence(before, rid)[0], borrowed_confidence(graph, rid)[0]
+                if a != b:
+                    lent.append((rid, a, b))
     if args.json:
         print(json.dumps({
             "against": label,
@@ -771,6 +1383,7 @@ def cmd_delta(graph: Graph, args) -> int:
             "edges_added": [dict(source=s, predicate=p, target=t) for s, p, t in new_edges],
             "edges_removed": [dict(source=s, predicate=p, target=t) for s, p, t in gone_edges],
             "earned_confidence_changes": [dict(id=i, before=a, after=b) for i, a, b in ceilings],
+            "borrowed_confidence_changes": [dict(id=i, before=a, after=b) for i, a, b in lent],
         }, indent=2))
         return 0
     print(f"Graph delta against {label}: +{len(added)} records, -{len(removed)}, "
@@ -781,9 +1394,9 @@ def cmd_delta(graph: Graph, args) -> int:
         print(f"  - {r.id} — {r.title}")
     for r, diffs in changed:
         print(f"  ~ {r.id}: " + "; ".join(f"{a} {x} → {y}" for a, x, y in diffs))
-    for rid, a, b in ceilings:
-        print(f"  ↑ {rid}: earned confidence {a}/5 → {b}/5" if b > a else
-              f"  ↓ {rid}: earned confidence {a}/5 → {b}/5")
+    for word, moved in (("earned", ceilings), ("borrowed", lent)):
+        for rid, a, b in moved:
+            print(f"  {'↑' if b > a else '↓'} {rid}: {word} confidence {a}/5 → {b}/5")
     if new_edges:
         print("  Links added:")
         for s, p, t in new_edges:
@@ -795,6 +1408,13 @@ def cmd_delta(graph: Graph, args) -> int:
     return 0
 
 
+def iso_date(raw: str) -> date:
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{raw!r} is not a date like 2026-12-31")
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="sot_graph.py", description=__doc__.split("\n\n")[0])
     parser.add_argument("--repo", help="project root (default: nearest folder with SoT/ or PRD.md)")
@@ -803,6 +1423,11 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     p = sub.add_parser("orient", help="what the graph already knows")
     p.add_argument("--limit", type=int, default=8)
+    p.add_argument("--for", dest="verb", choices=VERBS, help="add the gaps this verb usually works on")
+    p.add_argument("--stale-days", type=int, default=90,
+                   help="with --for check: how long a claim may go without news (default 90)")
+    p.add_argument("--today", type=iso_date, default=date.today(),
+                   help="with --for check or decide: the date to count from, for repeatable runs")
     p = sub.add_parser("related", help="records about an ID or a term, with links")
     p.add_argument("query", nargs="+")
     p.add_argument("--limit", type=int, default=8)

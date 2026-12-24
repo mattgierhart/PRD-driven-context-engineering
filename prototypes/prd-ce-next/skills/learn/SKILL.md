@@ -68,8 +68,8 @@ Next: <one concrete action, with a date>
 Hand-offs: <what Explore should find out, Shape change, Decide settle, Build fix>
 ```
 
-Leave out lines that do not apply, but never the first. It opens with harm to a person, then a kill
-threshold that was hit. Drafts to send go below. If records await review, end with the app's choice
+Leave out empty lines, never the first. It opens with harm to a person, then a kill threshold that was
+hit. Put a harm warning next; other drafts go below. If records await review, end with the app's choice
 prompt (protocol section 8); any yes counts. If they cannot answer now, leave the question in the report.
 
 ## Ground rules

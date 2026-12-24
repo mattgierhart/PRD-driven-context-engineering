@@ -1149,7 +1149,8 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
         gone = [i for i in rec.rests_on if i in records and not records[i].active] if in_force else []
         if gone and any(map(in_scope, [rid] + gone)):
             add("rests-on-retired", rid, f"rests on {', '.join(retired_name(graph, i, rec) for i in gone)}; "
-                "reread it against what replaced the old record, change what no longer holds, then link the new one")
+                "reread it against what replaced the old record, change what no longer holds, then link the new one; "
+                "if nothing replaced it, take the link out and rescore it")
     for rel in graph.uninitialized_with_records:
         if file_in_scope(rel):
             add("template-flag", rel, "file holds records but still says template_state: uninitialized, "

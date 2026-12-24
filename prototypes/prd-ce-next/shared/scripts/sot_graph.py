@@ -1457,7 +1457,7 @@ def check_delivery(graph: Graph, in_scope, add) -> None:
     for test in tests:
         if in_scope(test.id) and test.value("result") in ("Passing", "Failing") \
                 and not ISO_DATE_RE.search(test.fields["result"]):
-            add("undated-result", test.id, "its **Result:** has no date; add the day it was run")
+            add("undated-result", test.id, "its **Result:** has no date like 2027-01-19; add the day it was run")
         if test.value("result") != "Failing":
             continue
         specs = set(graph.linked(test.id, ("verifies",)))

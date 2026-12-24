@@ -76,7 +76,7 @@ Bring the gaps as one list, options to tap, your pick first. Each holds up only 
 | Weak | Better |
 |------|--------|
 | "The system is working. User does something. It works correctly" | "She has 3 reports and creates one. She now has 4, with the new one at the top" |
-| "An error is shown" | "At the limit of 5 reports she tries a sixth. The screen says "Upgrade to create more reports", the Create button is off, and an Upgrade button shows" |
+| "An error is shown" | "At the limit of 5 reports she tries a sixth. The screen says "Upgrade to create more reports", the Create button is off, and she still has 5" |
 | "bcrypt.hash called with 12 rounds" | "The stored password is not the one she typed" |
 
 Test behavior, not implementation.
@@ -160,7 +160,7 @@ the epic, and TEST-002 checks the line Shape added:
 
 - **Given:** Six paired screens at two cafés, all showing the old price
 - **When:** She changes the price once on her phone and publishes
-- **Then:** All six screens show the new price in under 5 minutes, and the publish log holds the start and
+- **Then:** Her phone shows the new price live on all six screens in under 5 minutes, and the publish log holds the start and
   the time the last screen changed
 
 ### Relationships

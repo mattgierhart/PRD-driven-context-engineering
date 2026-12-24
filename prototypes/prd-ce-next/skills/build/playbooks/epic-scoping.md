@@ -130,7 +130,7 @@ epic puts it in a user's hands.
 ## 8. Worked example
 
 Fictional, on `examples/signage/after`, with the features and journeys Shape added. After EPIC-01 a real owner
-can use it. EPIC-02 waits for a number, not for time. Test planning put in every TEST ID, before the start.
+can use it. EPIC-02 waits for a number, not for time. Test planning put in the TEST IDs; rows and commands not shown.
 
 ```markdown
 ---
@@ -190,11 +190,11 @@ readiness_inputs:
 
 - **Type:** Epic
 - **Goal:** Every screen changes to the lunch menu at the time she set, and nobody touches one.
-- **Why Now:** Not yet. KPI-001's first reading decides between this and fixing the publish step
+- **Why Now:** Not yet. KPI-001's final reading decides between this and fixing the publish step
 
 ## Session State
 
-- **Next Steps:** When KPI-001 has a reading, show it to the founder and ask whether to start
+- **Next Steps:** After KPI-001's final reading, show it to the founder and ask whether to start
 
 ## Slices
 

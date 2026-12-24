@@ -2,7 +2,8 @@
 
 For each `skills/*/playbooks/*.md` (and the protocol itself), the records in fenced ```markdown
 blocks are written into a copy of examples/signage/after, in the file that owns their prefix. A
-record with an ID that is already there replaces it. Any error on an added record fails the test.
+record with an ID that is already there replaces it. An ID that only another verb's playbook writes
+gets an empty stand-in, which lends no confidence. Any error on an added record fails the test.
 
 @verifies P6-015 (prototype: worked examples obey the protocol they teach)
 """
@@ -67,7 +68,16 @@ def add_record(project: Path, rid: str, text: str) -> None:
     path.write_text("\n".join(rest).rstrip() + "\n\n" + "\n\n".join(kept) + "\n", encoding="utf-8")
 
 
+def add_stand_ins(project: Path, ids: List[str]) -> None:
+    graph = sg.load_graph(project)
+    for rid in sorted({i for e in graph.edges if e.typed and e.authored_in in ids
+                       for i in (e.source, e.target)} - set(graph.records)):
+        add_record(project, rid, f"{'#' if rid.startswith('EPIC-') else '##'} {rid} | Stand-in\n\n"
+                                 "- **Evidence Tier:** 5")
+
+
 def problems(project: Path, ids: List[str]) -> List[str]:
+    add_stand_ins(project, ids)
     graph = sg.load_graph(project)
     out = [f"{f.id} {f.rule}: {f.message}" for f in sg.check_graph(graph, set(ids)) if f.severity == "error"]
     # Without a registered Type the checks above do not run, so an example must have one.
@@ -128,6 +138,13 @@ def test_the_harness_reads_every_home_and_catches_errors(tmp_path):
     assert len(over) == 1 and over[0].startswith("BR-001 over-claimed")
     typo = example_problems(GOOD.replace("** Metric", "** Metrik"), tmp_path / "typo")
     assert typo == ["KPI-001: `Type` is not one the protocol lists for KPI"]
+
+
+def test_a_stand_in_satisfies_a_link_but_lends_nothing(tmp_path):
+    reading = GOOD.replace("`informed-by → CFD-004`", "`informed-by → CFD-901, CFD-902`")
+    assert example_problems(reading, tmp_path / "honest") == []
+    over = example_problems(reading.replace("1/5 (one", "2/5 (one"), tmp_path / "over")
+    assert len(over) == 1 and "not counted: CFD-901, CFD-902" in over[0]
 
 
 def test_the_harness_replaces_a_record_and_judges_every_version(tmp_path):

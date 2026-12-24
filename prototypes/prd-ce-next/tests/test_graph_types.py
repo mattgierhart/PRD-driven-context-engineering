@@ -7,11 +7,10 @@ from __future__ import annotations
 import json
 import re
 import shutil
-import subprocess
 
 import pytest
 
-from graph_helpers import AFTER, HEALTHY, PLUGIN, bend, check, run, sg, write_graph
+from graph_helpers import AFTER, HEALTHY, PLUGIN, bend, check, git, run, sg, write_graph
 
 TODAY = "2027-04-01"
 
@@ -302,6 +301,25 @@ def test_the_protocol_lists_every_type_field_and_value():
                 assert re.search(rf"`{sg.label(key)}`: {', '.join(values)}\.", protocol), (t.name, key)
 
 
+def test_the_protocol_names_a_lending_link_for_every_type_that_borrows():
+    """A Journey written from its row could once never state more than 1/5."""
+    protocol = (PLUGIN / "shared" / "graph-protocol.md").read_text(encoding="utf-8")
+    for t in sg.TYPES.values():
+        if t.kind in sg.BORROWS:
+            links = re.search(rf"^\| `{t.name}` \({t.prefix}\).*\|([^|]*)\|$", protocol, re.M).group(1)
+            assert "same as Rule" in links or any(f"`{p} →" in links for p in sg.SOURCE_LINKS), t.name
+
+
+def test_the_protocols_epic_keeps_what_the_readiness_scorer_reads(tmp_path):
+    protocol = (PLUGIN / "shared" / "graph-protocol.md").read_text(encoding="utf-8")
+    epic = next(f for f in re.findall(r"```markdown\n(.*?)```", protocol, re.S) if "# EPIC-01" in f)
+    assert epic.startswith("---\nreadiness_inputs:\n") and "depends_on_epics: []" in epic
+    assert "> **State**: Planned" in epic and "## Context & IDs" in epic
+    root = write_graph(tmp_path, HEALTHY)
+    (root / "epics" / "EPIC-01-slug.md").write_text(epic, encoding="utf-8")
+    assert [f for f in check(root, "EPIC-01") if f.severity != "info"] == []
+
+
 def test_docstring_lists_every_rule_with_its_severity():
     listed = dict(reversed(m) for m in re.findall(r"^  (error|warn|info)\s+([a-z0-9-]+) ", sg.__doc__, re.M))
     assert listed == sg.RULES
@@ -362,10 +380,11 @@ def test_typed_epic_fields_come_from_every_v1_form(tmp_path):
         (tmp_path / "epics" / f"EPIC-0{n}-x.md").write_text(
             f"# EPIC-0{n} | X\n\n{line}\n\n- **Type:** Epic\n\n## Objective & Scope\n\nx\n\n## Session State\n\n"
             "prose says next -> TEST-003\n\n## Context & IDs\n\n- `implements → FEA-001`\n", encoding="utf-8")
+    (tmp_path / "PRD.md").write_text("## FEA-001: Older feature\n", encoding="utf-8")
     graph = sg.load_graph(tmp_path)
-    assert {r.status for r in graph.records.values()} == {"testing"}
+    assert {r.status for r in graph.records.values() if r.prefix == "EPIC"} == {"testing"}
     assert ("EPIC-01", "implements", "FEA-001") in [e.key() for e in graph.edges]
-    assert {f.rule for f in sg.check_graph(graph)} == {"unresolved-link"}
+    assert sg.check_graph(graph) == []
 
 
 def test_readme_gives_only_metrics(tmp_path):
@@ -527,8 +546,7 @@ def test_delta_since_reads_the_same_files_as_the_working_tree(tmp_path):
         pytest.skip("git not installed")
     root = write_graph(tmp_path, HEALTHY)
     write_graph(root / "examples" / "other", HEALTHY)  # a nested project is not this graph
-    git = ["git", "-C", str(root), "-c", "user.email=t@example.com", "-c", "user.name=t"]
     for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "before"]):
-        subprocess.run(git + args, check=True)
+        git(root, *args)
     data = json.loads(run("--repo", str(root), "--json", "delta", "--since", "HEAD").stdout)
     assert not any(data[k] for k in ("added", "removed", "changed", "edges_added", "edges_removed"))

@@ -15,13 +15,14 @@ Commands
 Every command takes --repo PATH (default: nearest folder above the current one that has
 SoT/ or PRD.md) and --json for machine-readable output, before or after the command's name.
 
-What it reads: SoT/*.md (or product/SoT/*.md), PRD.md, epics/EPIC-*.md (one record per file,
-from its `# EPIC-NN` heading), and from README.md only the KPI records.
+What it reads: SoT/*.md (or product/SoT/*.md), PRD.md, every file the domain profile names,
+epics/EPIC-*.md (one record per file, from its `# EPIC-NN` heading), and from README.md only the
+KPI records. A record's prefix must be in HOMES or in the domain profile.
 
 Record format: see ../graph-protocol.md. The parser also reads PRD-CE v1 records
 (`**Field**: value` lines and bare ID mentions), treating untyped mentions as `references`.
-Type checks apply only to a record whose **Type:** is in TYPES and whose ID has that type's
-prefix. A v1 record or v1 epic without such a Type is read for its links and never held to them.
+Type checks apply only to a record with a `- **Type:** X` line where X is in TYPES and the ID has
+that type's prefix. Any other record is read for its links and never held to them.
 
 Rules `check` applies (names and severities are stable; RULES below is the same list)
   error  duplicate-id           the ID is defined twice
@@ -29,15 +30,19 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   error  unknown-predicate      a link uses a predicate outside the vocabulary
   error  wrong-home             the Type belongs to another prefix (a Feature filed as CFD)
   error  missing-field          a required field is missing or empty
-  error  invalid-value          a field holds a value outside its allowed list
+  error  invalid-value          a field holds a value outside its allowed list, or no 1/5 to 5/5 score
   error  over-claimed           confidence above what the record's evidence earns or lends
   error  speculation            tier 5 evidence marked Accepted
   error  builder-assumes        a Value at Desire Tier 5 (the builder assumes it) is Accepted
   error  unsigned-acceptance    an accepted Rule or Decision has no Decided By
-  error  orphan-feature         a Feature links to no CFD, BR or KPI record as its reason to exist
+  error  orphan-feature         a Feature links to no active CFD, BR or KPI record as its reason
   error  epic-without-specs     an Epic implements nothing
   error  test-verifies-nothing  a Test has no `verifies` link
   error  reading-without-metric a Reading has no `monitors` link to a KPI
+  warn   unreadable-heading     a heading names an ID but is not written as a record
+  warn   unclosed-block         a code fence, comment or template section hides the rest of a file
+  warn   unknown-type           the Type is not in the protocol, so no type check ran
+  warn   unread-link            an ID under Relationships is not in a typed link
   warn   unresolved-link        a typed link points at a record that does not exist
   warn   template-flag          a file with records still says template_state: uninitialized
   warn   next-target            confidence below 5/5 and no Next Target
@@ -58,10 +63,12 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   mega-journey           a journey has 15 or more numbered steps
   warn   one-way-door           a One-way rule or decision rests on 2/5 or less
   warn   conflict               two active records are linked `conflicts-with`
+  warn   still-active           an accepted record supersedes this one, but it is still active
   warn   contested              records contradict a claim (info while support outweighs them)
   info   awaiting-review        the record is Proposed
 
-Exit codes: 0 ok (warnings allowed), 1 errors found (or warnings with --strict), 2 bad usage.
+Exit codes: 0 ok (warnings allowed), 1 errors found (or warnings with --strict), 2 bad usage: a
+wrong folder or git ref, or nothing there to read. With --json, a failure is {"error": "..."}.
 
 @implements P2-004 (prototype: query and trace over Markdown SoT without a generated index)
 @implements P6-004 (prototype: output-contract checks for Explore records)
@@ -82,24 +89,36 @@ from typing import Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
 
 # ----------------------------------------------------------------------------- vocabulary
 
-ID_PATTERN = r"[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)?-\d{2,4}"
+ID_PATTERN = r"[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)?-\d{2,5}"
 ID_RE = re.compile(r"(?<![A-Za-z0-9-])(" + ID_PATTERN + r")(?![A-Za-z0-9-])")
-HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+HEADING_RE = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)\s*$")
 RECORD_HEADING_RE = re.compile(
-    r"^(#{2,3})\s+(" + ID_PATTERN + r")(?![A-Za-z0-9-])\s*(?:[|:—–-]\s*)?(.*?)\s*$"
+    r"^ {0,3}(#{2,3})\s+(" + ID_PATTERN + r")(?![A-Za-z0-9-])\s*([|:—–-]?)\s*(.*?)\s*$"
 )
+# What follows the first ID when a heading names several ("FEA-001 to FEA-005: scope").
+MORE_IDS_RE = re.compile(r"(?:(?:to|and|through|or|&|,|/)\s*)?" + ID_PATTERN + r"(?![A-Za-z0-9-])")
+# A heading that opens with something like an ID: `**CFD-002**`, `[CFD-002]`, `cfd-2`.
+ODD_ID_RE = re.compile(r"[\W_]*([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z][A-Za-z0-9]*)?)[-‐-―](\d+)(?!\w)\s*([|:]?)")
 # An EPIC file is one record: its H1 names it and the body runs to the end of the file.
-EPIC_HEADING_RE = re.compile(r"^#\s+(EPIC-\d{2,4})(?![A-Za-z0-9-])\s*(?:[|:—–-]\s*)?(.*?)\s*$")
-EPIC_PLAIN_FIELD_RE = re.compile(r"^(State|Goal):\s*(.*?)\s*$")
+EPIC_HEADING_RE = re.compile(r"^ {0,3}#\s+(EPIC-\d{2,5})(?![A-Za-z0-9-])\s*(?:[|:—–-]\s*)?(.*?)\s*$")
 FIELD_RE = re.compile(r"^\s*(?:[-*]\s+)?\*\*([^*\n]+?)(?::\*\*|\*\*\s*:)\s*(.*?)\s*$")
+EPIC_PLAIN_FIELD_RE = re.compile(r"^(State|Goal):\s*(.*?)\s*$")
+PLAIN_CONFIDENCE_RE = re.compile(r"^\s*(?:[-*]\s+)?(Confidence):\s*(.*?)\s*$")
+# The form this protocol writes. v1 wrote `**Type**: X` or `**Type:** X` without the bullet.
+TYPE_LINE_RE = re.compile(r"^\s*[-*]\s+\*\*Type:\*\*", re.I)
+# `predicate → ID, ID`. Common arrows, Markdown links and `and` between IDs are read too.
+LINKED_ID = r"[*`\[\s]*" + ID_PATTERN + r"(?![A-Za-z0-9-])[`\]]*(?:\([^)\s]*\))?`?"
 EDGE_RE = re.compile(
-    r"`?\s*([a-z][a-z0-9]*(?:[:-][a-z0-9]+)*)\s*(?:→|->)\s*((?:" + ID_PATTERN
-    + r")(?:\s*,\s*" + ID_PATTERN + r")*)\s*`?"
+    r"(?<![\w:-])([A-Za-z][A-Za-z0-9]*(?:[:-][A-Za-z0-9]+)*)\s*(?:→|⇒|⟶|➜|[-=]{1,2}>)"
+    r"(" + LINKED_ID + r"(?:\s*(?:[,;&]|\band\b)(?:\s*and\b)?" + LINKED_ID + r")*)"
 )
-CONFIDENCE_RE = re.compile(r"([1-5])\s*/\s*5")
-TIER_RE = re.compile(r"([1-5])")
+WRAPPED_LIST_RE = re.compile(r"([,;&]|\band)[ \t]*\n[ \t]*(?=[`\[]*" + ID_PATTERN + ")")
+CONFIDENCE_RE = re.compile(r"(?<![\d./])([1-5])\s*/\s*5(?!\d|[./]\d)")
+TIER_RE = re.compile(r"\W*(?:tier\s*)?([1-5])(?![\d/]|\.\d)", re.I)
 NUMBERED_RE = re.compile(r"^\s*\d+[.)]\s")
 ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)")
+FRONTMATTER_RE = re.compile(r"---[ \t]*\n(?!\s|##|---).*?\n---[ \t]*(?:\n|\Z)", re.S)
+FENCE_RE = re.compile(r"^\s*(`{3,}(?=[^`]*$)|~{3,})")
 TEMPLATE_OPEN = "<!-- SECTION: template-structure -->"
 TEMPLATE_CLOSE = "<!-- /SECTION: template-structure -->"
 
@@ -207,8 +226,8 @@ _ROWS = (
              dict(STATUS, priority=("P0", "P1", "P2", "P3"),
                   **{"class": ("Moat", "Outcome", "Parity", "Delta", "Tier", "Table Stakes")}),
              (LinkRule("orphan-feature", REASON_LINKS, ("CFD", "BR", "KPI"),
-                       "no typed link to the CFD, BR or KPI record that is its reason to exist; "
-                       "add it or cut the feature"),
+                       "no `derived-from →` or `informed-by →` link to the CFD, BR or KPI record that is "
+                       "its reason to exist; add it or cut the feature"),
               LinkRule("expected-link", ("designed-for",), ("KPI",),
                        "no `designed-for → KPI` link; which metric should it move?")),
              next_target=True),
@@ -251,10 +270,8 @@ _ROWS = (
 TYPES: Dict[str, TypeSpec] = {row.name.lower(): row for row in _ROWS}
 TYPE_ALIASES = {"business rule": "rule"}  # the V2 blueprint's name for a Rule
 SECTION_ALIASES = {"goal": ("objective",)}  # an Epic may carry its goal as `## Objective`
-EVIDENCE_TYPES = {k for k, t in TYPES.items() if t.kind == "evidence"}
 CLAIM_TYPES = {k for k, t in TYPES.items() if t.kind == "claim"}
-CHOICE_TYPES = {k for k, t in TYPES.items() if t.kind == "decision"}
-BORROWING_TYPES = CHOICE_TYPES | {k for k, t in TYPES.items() if t.kind == "intent"}
+BORROWS = ("intent", "decision")  # the kinds that borrow their confidence; claims earn it
 EXPLORE_TYPES = {k for k, t in TYPES.items() if t.verb == "explore"}
 TYPED_PREFIXES = {t.prefix for t in TYPES.values()}
 VERBS = ("explore", "shape", "decide", "build", "learn", "check")
@@ -266,15 +283,24 @@ RULES = {
     "unsigned-acceptance": "error",
     "orphan-feature": "error", "epic-without-specs": "error", "test-verifies-nothing": "error",
     "reading-without-metric": "error",
-    "unresolved-link": "warn", "template-flag": "warn", "next-target": "warn",
+    "unreadable-heading": "warn", "unclosed-block": "warn", "unknown-type": "warn",
+    "unread-link": "warn", "unresolved-link": "warn", "template-flag": "warn", "next-target": "warn",
     "missing-tier": "warn", "orphan-evidence": "warn", "interview-goal": "warn",
     "bad-data-inventory": "warn", "competitor-category": "warn", "problem-elements": "warn",
     "landscape-quota": "warn", "unsupported-claim": "warn", "expected-field": "warn",
     "expected-link": "warn", "table-stakes-p0": "warn", "scope-bloat": "warn",
     "feature-coverage": "warn", "core-journey-kpi": "warn", "mega-journey": "warn",
-    "one-way-door": "warn", "conflict": "warn", "contested": "warn",
+    "one-way-door": "warn", "conflict": "warn", "still-active": "warn", "contested": "warn",
     "awaiting-review": "info",
 }
+
+# What `orient` shows about the health of the graph; the rest waits for `check`.
+OPEN_THREADS = (
+    "over-claimed", "contested", "orphan-evidence", "unsupported-claim", "landscape-quota",
+    "unresolved-link", "template-flag", "conflict", "orphan-feature", "unsigned-acceptance",
+    "builder-assumes", "one-way-door", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
+    "reading-without-metric", "unreadable-heading", "unclosed-block", "unknown-type", "unread-link",
+    "still-active")
 
 # Where each prefix lives when .claude/domain-profile.yaml is missing or does not say.
 HOMES = {
@@ -301,13 +327,16 @@ STOPWORDS = {
 
 
 def pick(raw: str, allowed: Iterable[str]) -> Optional[str]:
-    """The allowed value a field starts with ("P0 (must ship)" is P0), or None."""
-    norm = lambda v: re.sub(r"[\s_-]+", " ", v.replace("`", "").strip().lower())
+    """The allowed value a field starts with ("P0 (must ship)" or "`P0`" is P0), or None."""
+    norm = lambda v: re.sub(r"[\s_-]+", " ", re.sub(r"[`*]", "", v).strip().lower())
     text = norm(raw)
     for value in sorted(allowed, key=len, reverse=True):
         if re.match(re.escape(norm(value)) + r"(?![a-z0-9])", text):
             return value
     return None
+
+
+LINK_KEYS = ("relationships", "related_ids", "links")  # fields that hold links, not a value
 
 
 def heading_is(heading: str, name: str) -> bool:
@@ -341,6 +370,8 @@ class Record:
     body: str = ""
     fields: Dict[str, str] = field(default_factory=dict)
     sections: List[str] = field(default_factory=list)
+    new_form: bool = False  # its Type is written `- **Type:** X`
+    prose: List[str] = field(default_factory=list)  # the body without its links, for `delta`
 
     @property
     def prefix(self) -> str:
@@ -350,17 +381,29 @@ class Record:
     def type(self) -> str:
         """A registered type, or the first word of whatever v1 wrote there. A longer v1 name
         that only starts like a new type ("Value Hypothesis") is kept whole, so it never matches."""
-        full = re.split(r"[(,;|]", self.fields.get("type", "").replace("`", ""))[0].strip().lower()
+        raw = re.sub(r"[`*]", "", self.fields.get("type", ""))
+        full = re.split(r"[(,;|:./–—]|\s-\s", raw)[0].strip().lower()
         full = TYPE_ALIASES.get(full, full)
         first = full.split()[0] if full else ""
         return full if first in TYPES and first not in EXPLORE_TYPES else first
 
     @property
     def spec(self) -> Optional[TypeSpec]:
-        """The type this record is held to: its Type is registered and its prefix is that
-        type's home. (A v1 `MON-` record with `Type: Metric` is not a KPI Metric.)"""
-        found = TYPES.get(self.type)
-        return found if found and (found.prefix == self.prefix or found.verb == "explore") else None
+        """The type this record is held to: written in this protocol's form, registered, and under
+        its own prefix. (A v1 rule with `**Type**: Business Rule` is not a Rule.)"""
+        found = TYPES.get(self.type) if self.new_form else None
+        return found if found and found.prefix == self.prefix else None
+
+    @property
+    def kind(self) -> str:
+        return self.spec.kind if self.spec else ""
+
+    @property
+    def is_evidence(self) -> bool:
+        """Whether it can hold a claim up: an evidence record, or an older CFD record that does not
+        say it is anything else. Tier 5 is speculation and never counts."""
+        named = TYPES.get(self.type)
+        return self.prefix == "CFD" and self.tier != 5 and (not named or named.kind == "evidence")
 
     def value(self, key: str) -> Optional[str]:
         """A field's canonical value, when the type lists allowed values for it."""
@@ -373,7 +416,8 @@ class Record:
             return (pick(self.fields["state"], TYPES["epic"].values["state"])
                     or self.fields["state"].strip()).lower()
         raw = self.fields.get("status", "").strip()
-        return raw.split()[0].strip(".,;|").lower() if raw else ""
+        known = pick(raw, set(STATUSES) | INACTIVE_STATUSES)
+        return (known or (raw.split() or [""])[0].strip("`*.,;:|")).lower()
 
     @property
     def active(self) -> bool:
@@ -381,16 +425,12 @@ class Record:
 
     @property
     def confidence(self) -> Optional[int]:
-        raw = self.fields.get("confidence")
-        if not raw and (self.prefix == "EPIC" or (self.spec and self.spec.verb != "explore")):
-            return None  # "4/5 tests pass" in the body is not a confidence
-        m = CONFIDENCE_RE.search(raw) if raw else CONFIDENCE_RE.search(self.body)
+        m = CONFIDENCE_RE.search(self.fields.get("confidence", ""))
         return int(m.group(1)) if m else None
 
     @property
     def tier(self) -> Optional[int]:
-        raw = self.fields.get("evidence_tier") or self.fields.get("tier")
-        m = TIER_RE.search(raw) if raw else None
+        m = TIER_RE.match(self.fields.get("evidence_tier", ""))
         return int(m.group(1)) if m else None
 
     def section(self, name: str) -> bool:
@@ -436,25 +476,51 @@ class Record:
         }
 
 
+class Limit(NamedTuple):
+    """The most a claim, choice or design may state (see confidence_limits)."""
+    most: int
+    why: str
+    counted: List[Tuple[Record, int]]  # the support that counts, and the confidence each brings
+    ignored: List[str]                 # linked as support, but it does not count
+
+
 @dataclass
 class Graph:
     root: Path
+    owners: Dict[str, str] = field(default_factory=dict)  # prefix -> file, from the domain profile
     records: Dict[str, Record] = field(default_factory=dict)
     duplicates: List[Tuple[str, str, int]] = field(default_factory=list)
     edges: List[Edge] = field(default_factory=list)
-    unknown_predicates: List[Tuple[str, str, str]] = field(default_factory=list)
+    unknown_predicates: List[Tuple[str, str]] = field(default_factory=list)  # (ID, predicate)
+    unread_links: List[Tuple[str, str]] = field(default_factory=list)        # (ID, the IDs left out)
+    odd_headings: List[Tuple[str, str]] = field(default_factory=list)        # (ID it seems to name, file:line)
+    unclosed: List[Tuple[str, int, str]] = field(default_factory=list)       # (file, line, what)
     files: List[str] = field(default_factory=list)
     uninitialized_with_records: List[str] = field(default_factory=list)
     mentioned_ids: Set[str] = field(default_factory=set)
-    borrowed: Optional[Dict[str, Tuple[int, str]]] = None  # filled by borrowed_confidence
+    limits: Optional[Dict[str, Limit]] = None               # filled by confidence_limits
+    touching: Optional[Dict[str, List[Edge]]] = None        # edges by record, filled by edges_of
+
+    @property
+    def prefixes(self) -> Set[str]:
+        return set(HOMES) | set(self.owners)
+
+    def edges_of(self, rid: str) -> List[Edge]:
+        if self.touching is None:
+            self.touching = {}
+            for e in self.edges:
+                for end in {e.source, e.target}:
+                    self.touching.setdefault(end, []).append(e)
+        return self.touching.get(rid, [])
 
     def outbound(self, rid: str, typed_only: bool = False) -> List[Edge]:
-        return [e for e in self.edges if e.source == rid and (e.typed or not typed_only)]
+        return [e for e in self.edges_of(rid) if e.source == rid and (e.typed or not typed_only)]
 
     def inbound(self, rid: str, typed_only: bool = False) -> List[Edge]:
-        out = [e for e in self.edges if e.target == rid and (e.typed or not typed_only)]
+        edges = self.edges_of(rid)
+        out = [e for e in edges if e.target == rid and (e.typed or not typed_only)]
         out += [Edge(e.target, e.predicate, e.source, e.authored_in, e.authored_form, e.typed)
-                for e in self.edges if e.source == rid and e.predicate in SYMMETRIC]
+                for e in edges if e.source == rid and e.predicate in SYMMETRIC]
         return out
 
     def of_type(self, *names: str) -> List[Record]:
@@ -462,23 +528,26 @@ class Graph:
         return sorted((r for r in self.records.values()
                        if r.active and r.spec and r.spec.name.lower() in names), key=lambda r: r.id)
 
-    def linked(self, rid: str, predicates: Tuple[str, ...] = (), prefixes: Tuple[str, ...] = ()) -> List[str]:
-        """IDs this record points at through one of these typed predicates. `supported-by` reads
-        the inbound `supports`. With no predicate, any typed link in either direction counts."""
-        out = []
-        for e in self.edges:
-            if not e.typed or rid not in (e.source, e.target):
+    def linked(self, rid: str, predicates: Tuple[str, ...] = (), prefixes: Tuple[str, ...] = (),
+               active: bool = False) -> List[str]:
+        """IDs this record points at through one of these typed predicates, each once.
+        `supported-by` reads the inbound `supports`. With no predicate, any typed link in either
+        direction counts. `active` leaves out records that are missing or no longer in force."""
+        out: Dict[str, None] = {}
+        for e in self.edges_of(rid):
+            if not e.typed or e.source == e.target:
                 continue
             if e.source == rid:
                 hit, other = not predicates or e.predicate in predicates, e.target
             else:
                 hit, other = not predicates or (e.predicate == "supports"
                                                 and "supported-by" in predicates), e.source
+            if not hit or (active and not (other in self.records and self.records[other].active)):
+                continue
             prefix = other.split("-")[0]
-            if hit and (not prefixes or prefix in prefixes
-                        or (prefixes == ("SPEC",) and prefix not in NOT_A_SPEC)):
-                out.append(other)
-        return out
+            if not prefixes or prefix in prefixes or (prefixes == ("SPEC",) and prefix not in NOT_A_SPEC):
+                out[other] = None
+        return list(out)
 
 
 # ----------------------------------------------------------------------------- parsing
@@ -492,55 +561,140 @@ def find_root(start: Path) -> Path:
     return cur
 
 
-def is_graph_path(rel: str) -> bool:
+def profile_text(root: Path) -> str:
+    path = root / ".claude" / "domain-profile.yaml"
+    return path.read_text(encoding="utf-8-sig", errors="replace") if path.is_file() else ""
+
+
+def prefix_owners(root: Path) -> Dict[str, str]:
+    """Which file owns each prefix, from `id_prefixes:` in the domain profile. Reads the inline
+    form (`CFD: { file: "SoT/x.md" }`) and the indented one, quoted or not, without PyYAML."""
+    owners: Dict[str, str] = {}
+    prefix, inside = "", False
+    for line in profile_text(root).splitlines():
+        if re.match(r"[^\s#]", line):
+            inside = line.startswith("id_prefixes:")
+        entry = re.match(r"\s+[\"']?([A-Z][A-Z0-9]*)[\"']?\s*:(.*)$", line)
+        if entry:
+            prefix, line = entry.group(1), entry.group(2)
+        if inside and prefix:
+            for key, value in re.findall(r"([\w-]+)[\"']?\s*:\s*(\"[^\"]*\"|'[^']*'|[^,}#]+)", line):
+                if key == "file" and value.strip("\"' "):
+                    owners[prefix] = re.sub(r"^\./", "", value.strip("\"' "))
+    return owners
+
+
+def epic_folders(owners: Dict[str, str]) -> Set[str]:
+    return {folder + tail for folder in ("epics", owners.get("EPIC", "epics").rstrip("/"))
+            for tail in ("", "/archive")}
+
+
+def is_graph_path(rel: str, owners: Dict[str, str]) -> bool:
     """The files that hold records, by path from the project root. Folders deeper down
     (examples, templates, another project's SoT) are not part of this graph."""
-    parts = rel.split("/")
-    folder, name = "/".join(parts[:-1]), parts[-1]
-    if folder in ("SoT", "product/SoT"):
-        return name.endswith(".md") and name not in {"SoT.README.md", "SoT.UNIQUE_ID_SYSTEM.md"}
-    if folder == "epics":
-        return name.startswith("EPIC-") and name.endswith(".md")
-    return rel in ("PRD.md", "README.md")
+    folder, _, name = rel.rpartition("/")
+    if not name.endswith(".md") or name in {"SoT.README.md", "SoT.UNIQUE_ID_SYSTEM.md"}:
+        return False
+    if folder in epic_folders(owners):
+        return name.startswith("EPIC-")
+    return folder in ("SoT", "product/SoT") or rel in ("PRD.md", "README.md") or rel in owners.values()
 
 
-def reading_order(rel: str) -> Tuple[int, str]:
-    """SoT files, then PRD.md, epics and README.md: the first definition of an ID wins."""
-    first = rel.split("/")[0]
-    return ({"SoT": 0, "product": 1, "PRD.md": 2, "epics": 3}.get(first, 4), rel)
+def reading_order(rel: str, owners: Dict[str, str]) -> Tuple[int, str]:
+    """The first definition of an ID wins, so epic files come before the PRD that lists them."""
+    folder = rel.rpartition("/")[0]
+    if folder in epic_folders(owners):
+        return 0, rel
+    return {"SoT": 1, "product/SoT": 2}.get(folder, 4 if rel == "README.md" else 3), rel
 
 
-def graph_files(root: Path) -> List[str]:
-    found = [p for pattern in ("SoT/*.md", "product/SoT/*.md", "epics/*.md", "*.md")
-             for p in root.glob(pattern) if p.is_file()]
-    rels = {p.relative_to(root).as_posix() for p in found}
-    return sorted(filter(is_graph_path, rels), key=reading_order)
+def graph_files(root: Path, owners: Dict[str, str]) -> List[str]:
+    inside = {rel for rel in owners.values() if not Path(rel).is_absolute() and ".." not in Path(rel).parts}
+    folders = {"", "SoT", "product/SoT"} | {f for f in epic_folders(owners) if ".." not in f and f[:1] != "/"}
+    rels = {p.relative_to(root).as_posix() for folder in folders for p in (root / folder).glob("*.md")}
+    return sorted((r for r in rels | inside if is_graph_path(r, owners) and (root / r).is_file()),
+                  key=lambda r: reading_order(r, owners))
 
 
-def visible_lines(text: str) -> Iterable[Tuple[int, str]]:
-    """Yield (line number, line) outside template sections and fenced code blocks."""
-    in_template = False
-    in_fence = False
-    for n, line in enumerate(text.splitlines(), start=1):
+def readable_lines(graph: Graph, rel: str, text: str, only: Optional[str] = None) -> List[Tuple[int, str]]:
+    """The lines of a file that can hold records, with their numbers. Template sections and fenced
+    code count for nothing; frontmatter and HTML comments only count as mentions of an ID.
+    A fence closes, as in Markdown, on the same character at least as many times."""
+    out: List[Tuple[int, str]] = []
+    lines = text.splitlines()
+    front = FRONTMATTER_RE.match(text)
+    front_ends = front.group(0).rstrip("\n").count("\n") + 1 if front else 0
+    fence, hidden_by, since = "", "", 0  # hidden_by: the template section or comment being skipped
+    for n, line in enumerate(lines, start=1):
         stripped = line.strip()
-        if stripped.startswith(TEMPLATE_OPEN):
-            in_template = True
-            continue
-        if stripped.startswith(TEMPLATE_CLOSE):
-            in_template = False
-            continue
-        if stripped.startswith("```") or stripped.startswith("~~~"):
-            in_fence = not in_fence
-            continue
-        if in_template or in_fence:
-            continue
-        yield n, line
+        opener = FENCE_RE.match(line)
+        if n <= front_ends:
+            mention(graph, line, only)
+        elif fence:
+            if len(stripped) >= len(fence) and not stripped.strip(fence[0]):
+                fence = ""
+        elif opener and hidden_by != "comment":
+            fence, since = opener.group(1), since if hidden_by else n
+        elif stripped.startswith(TEMPLATE_OPEN):
+            hidden_by, since = "template section", n
+        elif hidden_by == "template section" or stripped.startswith(TEMPLATE_CLOSE):
+            if stripped.startswith(TEMPLATE_CLOSE):
+                hidden_by = ""
+        elif hidden_by == "comment" or stripped.startswith("<!--"):
+            hidden_by, since = "" if "-->" in line else "comment", since if hidden_by else n
+            mention(graph, line, only)
+        else:
+            out.append((n, line))
+    if (fence or hidden_by) and (not only or f"{only}-" in "\n".join(lines[since:])):
+        graph.unclosed.append((rel, since, "code fence" if fence else hidden_by))
+        mention(graph, "\n".join(lines[since:]), only)  # so `next-id` does not hand them out again
+    return out
+
+
+def mention(graph: Graph, text: str, only: Optional[str] = None) -> None:
+    graph.mentioned_ids.update(i for i in ID_RE.findall(text) if not only or i.split("-")[0] == only)
 
 
 def normalize_key(raw: str) -> str:
     key = raw.strip().lower().replace("'", "").replace("’", "")
     key = re.sub(r"[^a-z0-9]+", "_", key).strip("_")
     return {"tier": "evidence_tier", "whats_impossible": "what_is_impossible"}.get(key, key)
+
+
+def read_field(rec: Record, line: str, plain: "re.Pattern[str]") -> None:
+    """Keep the first value of each field. `plain` is the unbolded form this record may use."""
+    m = FIELD_RE.match(line) or plain.match(line)
+    key = normalize_key(m.group(1)) if m else ""
+    if key and key not in rec.fields and key not in LINK_KEYS:
+        rec.fields[key] = m.group(2).strip("` ") if rec.level == 1 else m.group(2)
+        rec.new_form = rec.new_form or bool(TYPE_LINE_RE.match(line))
+
+
+def record_heading(line: str, known: Set[str], inside: Optional[Record]) -> Optional[Tuple[int, str, str]]:
+    """(level, ID, title) when a heading defines a record: a known prefix and one ID. Inside a `##`
+    record, a `###` heading needs a separator, so "### CFD-004 said" stays a sub-heading."""
+    m = RECORD_HEADING_RE.match(line)
+    if not m or m.group(2).split("-")[0] not in known:
+        return None
+    level, rid, sep, title = len(m.group(1)), m.group(2), m.group(3), m.group(4)
+    if (sep not in ("|", ":") and MORE_IDS_RE.match(title)) or (inside and level > inside.level and not sep):
+        return None
+    return level, rid, title
+
+
+def note_odd_heading(graph: Graph, rel: str, n: int, text: str, known: Set[str]) -> None:
+    """Remember a heading that seems to name a record but was not read as one. `check` reports it
+    unless that ID is a record elsewhere. An unknown prefix counts only as `ABC-001:` or `ABC-001 |`,
+    so "ISO-8601 dates" and "Q3-2026: goals" stay plain headings, as does "Test-1 results"."""
+    m = ODD_ID_RE.match(text)
+    if not m:
+        return
+    prefix, digits, separator = m.groups()
+    if (prefix.isupper() or separator) and (prefix.upper().split("-")[0] in known
+                                            or (separator and digits.startswith("0"))):
+        rid = f"{prefix.upper()}-{digits}"
+        graph.odd_headings.append((rid, f"{rel}:{n}"))
+        graph.mentioned_ids.add(rid)
 
 
 def add_file(graph: Graph, rel: str, text: str) -> None:
@@ -552,36 +706,33 @@ def add_file(graph: Graph, rel: str, text: str) -> None:
             graph.files.append(rel)
         return
     graph.files.append(rel)
-    if not (rel.startswith("epics/") and parse_epic(graph, rel, text)):
+    folder, _, name = rel.rpartition("/")
+    if folder not in epic_folders(graph.owners):
         parse_text(graph, rel, text)
+    elif not parse_epic(graph, rel, text):
+        parse_text(graph, rel, text)
+        note_odd_heading(graph, rel, 1, "-".join(name.split("-")[:2]).replace(".md", ""), {"EPIC"})
 
 
 def parse_epic(graph: Graph, rel: str, text: str) -> bool:
     """Read an epic file as one record. False when no `# EPIC-NN` heading names it.
 
     Fields come from `- **State:** x`, `**State**: x`, `> **State**: `x`` and `State: x`."""
-    rec: Optional[Record] = None
-    body: List[str] = []
-    for n, line in visible_lines(text):
-        head = HEADING_RE.match(line)
-        if rec is None:
-            m = EPIC_HEADING_RE.match(line)
-            if m:
-                rec = Record(id=m.group(1), title=m.group(2).strip(), file=rel, line=n, level=1)
-            else:
-                graph.mentioned_ids.update(ID_RE.findall(line))
-            continue
-        body.append(line)
-        if head:
-            rec.sections.append(head.group(2).strip())
-            continue
-        unquoted = re.sub(r"^\s*>\s?", "", line)
-        fm = FIELD_RE.match(unquoted) or EPIC_PLAIN_FIELD_RE.match(unquoted)
-        if fm:
-            rec.fields.setdefault(normalize_key(fm.group(1)), fm.group(2).strip("` "))
-    if rec is None:
+    lines = readable_lines(graph, rel, text)
+    start = next((i for i, (_, line) in enumerate(lines) if EPIC_HEADING_RE.match(line)), None)
+    if start is None:
+        graph.unclosed = [u for u in graph.unclosed if u[0] != rel]  # parse_text reads it again
         return False
-    rec.body = "\n".join(body).strip()
+    m = EPIC_HEADING_RE.match(lines[start][1])
+    rec = Record(id=m.group(1), title=m.group(2).strip(), file=rel, line=lines[start][0], level=1)
+    mention(graph, "\n".join(line for _, line in lines[:start]))
+    for _, line in lines[start + 1:]:
+        head = HEADING_RE.match(line)
+        if head:
+            rec.sections.append(head.group(2))
+        else:
+            read_field(rec, re.sub(r"^\s*>\s?", "", line), EPIC_PLAIN_FIELD_RE)
+    rec.body = "\n".join(line for _, line in lines[start + 1:]).strip()
     if rec.id in graph.records:
         graph.duplicates.append((rec.id, rel, rec.line))
     else:
@@ -591,6 +742,7 @@ def parse_epic(graph: Graph, rel: str, text: str) -> bool:
 
 def parse_text(graph: Graph, rel: str, text: str, only: Optional[str] = None) -> None:
     """Read every `## ID | Title` record in a file, or just those with the prefix `only`."""
+    known = {only} if only else graph.prefixes
     current: Optional[Record] = None
     body: List[str] = []
     found_any = False
@@ -602,73 +754,77 @@ def parse_text(graph: Graph, rel: str, text: str, only: Optional[str] = None) ->
             finalize(graph, current)
         current, body = None, []
 
-    for n, line in visible_lines(text):
-        rec = RECORD_HEADING_RE.match(line)
+    for n, line in readable_lines(graph, rel, text, only):
         head = HEADING_RE.match(line)
+        rec = record_heading(line, known, current) if head else None
+        if head and not rec and (not only or only in line):
+            note_odd_heading(graph, rel, n, head.group(2), known)
+        if rec and graph.records.get(rec[1]) and graph.records[rec[1]].level == 1:
+            rec = None  # the epic's own file is the record; a heading elsewhere mentions it
+            close()
         if rec:
             close()
-            rid = rec.group(2)
-            if only and rid.split("-")[0] != only:
-                continue
             found_any = True
-            title = rec.group(3).strip()
-            current = Record(id=rid, title=title, file=rel, line=n, level=len(rec.group(1)))
-            if rid in graph.records:
+            level, rid, title = rec
+            if rid in graph.records:  # keep the first definition, report the duplicate
                 graph.duplicates.append((rid, rel, n))
-                current = None  # keep the first definition, report the duplicate
+            else:
+                current = Record(id=rid, title=title, file=rel, line=n, level=level)
             continue
-        if head and current is not None:
-            level = len(head.group(1))
-            if level <= current.level:
-                close()
-                continue
-            current.sections.append(head.group(2).strip())
-            body.append(line)
-            continue
+        if head and current is not None and len(head.group(1)) <= current.level:
+            close()
         if current is None:
-            for m in ID_RE.finditer(line):
-                if not only or m.group(1).split("-")[0] == only:
-                    graph.mentioned_ids.add(m.group(1))
+            mention(graph, line, only)
             continue
         body.append(line)
-        fm = FIELD_RE.match(line)
-        if fm:
-            key = normalize_key(fm.group(1))
-            if key not in ("relationships", "related_ids", "links"):
-                current.fields.setdefault(key, fm.group(2))
+        if head:
+            current.sections.append(head.group(2))
+        else:
+            read_field(current, line, PLAIN_CONFIDENCE_RE)
     close()
     if found_any and not only and re.search(r"(?m)^template_state:\s*[\"']?uninitialized", text):
         graph.uninitialized_with_records.append(rel)
 
 
 def finalize(graph: Graph, rec: Record) -> None:
+    """Store a record and read its links. A typed link is written in backticks, under Relationships,
+    or as a bullet that opens with a known predicate. An arrow anywhere else is prose."""
     graph.records[rec.id] = rec
-    typed_pairs: Set[Tuple[str, str]] = set()
-    is_epic, in_links = rec.level == 1, False
-    for line in rec.body.splitlines():
-        if line.startswith("#"):
-            in_links = line.lstrip("# ").lower().startswith("relationships")
+    linked: Set[str] = {rec.id}
+    in_links = False
+    for line in WRAPPED_LIST_RE.sub(r"\1 ", rec.body).splitlines():
+        head, named = HEADING_RE.match(line), FIELD_RE.match(line)
+        if head:
+            in_links = heading_is(head.group(2), "relationships")
+        links_here = in_links or bool(named and normalize_key(named.group(1)) in LINK_KEYS)
+        on_line: Set[str] = set()
         for m in EDGE_RE.finditer(line):
-            authored = m.group(1)
-            if is_epic:  # an epic is mostly prose, so "ready -> EPIC-02" is not a link there
-                known = authored in PREDICATES or authored in INVERSES or ":" in authored
-                if not (in_links or m.group(0).startswith("`")) or not (known or rec.spec):
-                    continue
-            targets = ID_RE.findall(m.group(2))
-            predicate, swap = authored, False
-            if authored in INVERSES:
-                predicate, swap = INVERSES[authored], True
-            elif authored not in PREDICATES and ":" not in authored:
-                graph.unknown_predicates.append((rec.id, authored, rec.file))
-            for target in targets:
-                src, tgt = (target, rec.id) if swap else (rec.id, target)
+            authored, before = m.group(1).lower(), line[:m.start()]
+            known = authored in PREDICATES or authored in INVERSES or ":" in authored
+            quoted, opens = before.count("`") % 2 == 1, not before.strip(" \t-*")
+            spans = quoted and before.rstrip().endswith("`")  # it opens a code span
+            if not (links_here or spans or (known and (quoted or opens))):
+                continue
+            if not known:
+                if not (rec.spec or (in_links and spans)):
+                    continue  # an older record; its own notation is not a mistake
+                graph.unknown_predicates.append((rec.id, authored))
+            predicate = INVERSES.get(authored, authored)
+            for target in dict.fromkeys(ID_RE.findall(m.group(2))):
+                src, tgt = (target, rec.id) if authored in INVERSES else (rec.id, target)
                 graph.edges.append(Edge(src, predicate, tgt, rec.id, authored, True))
-                typed_pairs.add((rec.id, target))
-    for m in ID_RE.finditer(rec.body):
-        target = m.group(1)
+                on_line.add(target)
+        if in_links and rec.spec and not head:
+            left_out = [i for i in dict.fromkeys(ID_RE.findall(line))
+                        if i not in on_line and i != rec.id and i.split("-")[0] in graph.prefixes]
+            if left_out:
+                graph.unread_links.append((rec.id, ", ".join(left_out)))
+        if not on_line and not (head and in_links):
+            rec.prose.append(line)
+        linked |= on_line
+    for target in dict.fromkeys(ID_RE.findall(rec.body)):
         graph.mentioned_ids.add(target)
-        if target != rec.id and (rec.id, target) not in typed_pairs:
-            typed_pairs.add((rec.id, target))
+        if target not in linked:
             graph.edges.append(Edge(rec.id, "references", target, rec.id, "references", False))
     graph.mentioned_ids.add(rec.id)
 
@@ -697,70 +853,43 @@ def dedupe_edges(graph: Graph) -> Graph:
 
 
 def load_graph(root: Path) -> Graph:
-    graph = Graph(root=root)
-    for rel in graph_files(root):
-        add_file(graph, rel, (root / rel).read_text(encoding="utf-8", errors="replace"))
+    graph = Graph(root=root, owners=prefix_owners(root))
+    for rel in graph_files(root, graph.owners):
+        add_file(graph, rel, (root / rel).read_text(encoding="utf-8-sig", errors="replace"))
     return dedupe_edges(graph)
+
+
+class BadUsage(Exception):
+    """The command cannot give an answer: exit code 2."""
+
+
+def git(root: Path, *args: str) -> str:
+    """Read from the local repository only: never fetch what a partial clone left out."""
+    try:
+        out = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
+                             env=dict(os.environ, GIT_NO_LAZY_FETCH="1"))
+    except FileNotFoundError:
+        raise BadUsage("git is not installed; compare with a folder instead (--against)")
+    if out.returncode:
+        why = out.stderr.decode("utf-8", "replace").strip()
+        raise BadUsage(f"cannot read {args[-1]!r} from git in {root}: {why}")
+    return out.stdout.decode("utf-8-sig", "replace").replace("\r\n", "\n")
 
 
 def load_graph_at_ref(root: Path, ref: str) -> Graph:
-    graph = Graph(root=root)
-    try:
-        listing = subprocess.run(
-            ["git", "-C", str(root), "ls-tree", "-r", "-z", "--name-only", ref, "--", "."],
-            check=True, capture_output=True).stdout.decode("utf-8", "replace").split("\0")
-    except (subprocess.CalledProcessError, FileNotFoundError) as exc:
-        raise SystemExit(f"error: cannot read git ref {ref!r} in {root}: {exc}")
-    for rel in sorted(filter(is_graph_path, listing), key=reading_order):
-        blob = subprocess.run(["git", "-C", str(root), "show", f"{ref}:./{rel}"],
-                              capture_output=True).stdout
-        add_file(graph, rel, blob.decode("utf-8", "replace"))
+    graph = Graph(root=root, owners=prefix_owners(root))
+    listing = git(root, "ls-tree", "-r", "-z", "--name-only", "--", ref).split("\0")
+    for rel in sorted((r for r in listing if is_graph_path(r, graph.owners)),
+                      key=lambda r: reading_order(r, graph.owners)):
+        add_file(graph, rel, git(root, "show", f"{ref}:./{rel}"))
     return dedupe_edges(graph)
-
-
-def prefix_owners(root: Path) -> Dict[str, str]:
-    """Read `PREFIX: { file: "..." }` lines from .claude/domain-profile.yaml without PyYAML."""
-    owners: Dict[str, str] = {}
-    profile = root / ".claude" / "domain-profile.yaml"
-    if profile.is_file():
-        for line in profile.read_text(encoding="utf-8", errors="replace").splitlines():
-            m = re.match(r"^\s+([A-Z][A-Z0-9]*):\s*\{[^}]*file:\s*\"([^\"]+)\"", line)
-            if m:
-                owners[m.group(1)] = m.group(2)
-    return owners
 
 
 # ----------------------------------------------------------------------------- reasoning
 
 
-def support_sets(graph: Graph, rid: str) -> Tuple[List[Record], List[Record]]:
-    supporting, contradicting = [], []
-    seen: Set[str] = set()
-    for e in graph.inbound(rid, typed_only=True):
-        src = graph.records.get(e.source)
-        if not src or not src.active or src.id in seen:
-            continue
-        if e.predicate == "supports":
-            supporting.append(src)
-            seen.add(src.id)
-        elif e.predicate == "contradicts":
-            contradicting.append(src)
-            seen.add(src.id)
-    for e in graph.outbound(rid, typed_only=True):
-        tgt = graph.records.get(e.target)
-        if e.predicate == "informed-by" and tgt and tgt.active and tgt.id not in seen:
-            supporting.append(tgt)
-            seen.add(tgt.id)
-    return supporting, contradicting
-
-
-def earned_confidence(graph: Graph, rid: str) -> Tuple[int, str]:
-    """Ceiling a claim's confidence can reach from its linked evidence."""
-    return evidence_ladder(support_sets(graph, rid)[0])
-
-
-def evidence_ladder(supporting: List[Record]) -> Tuple[int, str]:
-    """What these records would earn a claim, and why.
+def evidence_ladder(counted: List[Tuple[Record, int]]) -> Tuple[int, str]:
+    """What these records, at the confidence each brings, would earn a claim, and why.
 
     DRAFT rule for Matt to tune (graph-protocol.md, "Earned confidence"):
       1/5  zero or one supporting record (an assumption or a single data point)
@@ -769,70 +898,127 @@ def evidence_ladder(supporting: List[Record]) -> Tuple[int, str]:
       4/5  five or more at 3/5 or better, and two of them show money or a workaround (tier 1-2)
       5/5  the above plus at least one supporting record at 5/5 (production behavior)
     """
-    strong = [r for r in supporting if (r.confidence or 0) >= 3]
-    paid = [r for r in strong if r.tier is not None and r.tier <= 2]
-    if len(strong) >= 5 and any(r.confidence == 5 for r in supporting):
-        return 5, f"{len(strong)} strong records incl. production evidence"
+    strong = [r for r, brings in counted if brings >= 3]
+    paid = [r for r in strong if r.is_evidence and r.tier is not None and r.tier <= 2]
     if len(strong) >= 5 and len(paid) >= 2:
+        if any(brings == 5 for _, brings in counted):
+            return 5, f"{len(strong)} strong records incl. production evidence"
         return 4, f"{len(strong)} strong records, {len(paid)} show money or a workaround"
     if len(strong) >= 3:
         return 3, f"{len(strong)} supporting records at 3/5 or better"
-    if len(supporting) >= 2:
-        return 2, f"{len(supporting)} supporting records, {len(strong)} at 3/5 or better"
-    return 1, f"{len(supporting)} supporting record(s)"
+    if len(counted) >= 2:
+        return 2, f"{len(counted)} supporting records, {len(strong)} at 3/5 or better"
+    return 1, f"{len(counted)} supporting record(s)"
 
 
-def borrowed_confidence(graph: Graph, rid: str) -> Tuple[int, str]:
-    """Ceiling a choice (Rule, Decision) or a design (Feature, Journey, Metric, Persona) can
-    state, and why.
+def stances(graph: Graph, claim: str) -> Dict[str, str]:
+    """What each linked record says about a claim, `supports` or `contradicts`. Its first link wins."""
+    out: Dict[str, str] = {}
+    for e in graph.inbound(claim, typed_only=True):
+        if e.predicate in ("supports", "contradicts") and e.source != claim:
+            out.setdefault(e.source, e.predicate)
+    for e in graph.outbound(claim, typed_only=True):
+        if e.predicate == "informed-by" and e.target != claim:
+            out.setdefault(e.target, "supports")
+    return out
 
-    DRAFT rule for Matt to tune (graph-protocol.md, "Borrowed confidence"). It is the higher of
-      (a) the strongest claim, choice or design it is `informed-by`, `derived-from` or
-          `supported-by`, at what that record states and has itself earned or borrowed
-      (b) what the evidence records linked the same way would earn a claim (evidence_ladder),
-          so one 4/5 interview lends 1/5, not 4/5
-    and 1/5 with neither. Only active records count, each once. An untyped v1 CFD record counts as
-    evidence, as it does for a claim; any other record without a registered type lends nothing.
-    Ceilings start from (b) and rise until they settle, so two records that only cite each other
-    stay at 1/5."""
-    if graph.borrowed is None:
-        borrowers = [r for r in graph.records.values() if r.spec and r.type in BORROWING_TYPES]
-        ceilings: Dict[str, Tuple[int, str]] = {}
-        leans_on: Dict[str, List[Record]] = {}
-        for rec in borrowers:
-            ids = dict.fromkeys(graph.linked(rec.id, SOURCE_LINKS))  # each record once, in order
-            linked = [graph.records[i] for i in ids if i in graph.records and graph.records[i].active]
-            leans_on[rec.id] = [r for r in linked if r.spec and r.type in CLAIM_TYPES | BORROWING_TYPES]
-            direct = [r for r in linked
-                      if (r.type in EVIDENCE_TYPES if r.spec else r.prefix == "CFD")]
-            most, why = evidence_ladder(direct)
-            ceilings[rec.id] = (most, f"directly linked evidence: {why}" if direct else "")
 
-        def lends(src: Record) -> int:
-            own = earned_confidence(graph, src.id) if src.type in CLAIM_TYPES else ceilings[src.id]
-            return min(src.confidence or 0, own[0])
+def confidence_limits(graph: Graph) -> Dict[str, Limit]:
+    """The most each claim, choice (Rule, Decision) and design (Feature, Journey, Metric, Persona)
+    may state, and why. Only active records count, each once.
 
-        settled = False
-        while not settled:
-            settled = True
-            for rec in borrowers:
-                for src in leans_on[rec.id]:
-                    worth, (most, why) = lends(src), ceilings[rec.id]
-                    if worth > most or (worth == most and not why):
-                        ceilings[rec.id] = (worth, f"strongest record it rests on: {src.id}")
-                        settled = False
-        graph.borrowed = ceilings
-    return graph.borrowed.get(rid, (1, ""))
+    DRAFT rules for Matt to tune (graph-protocol.md, section 5):
+      A claim EARNS what evidence_ladder gives for the records that support it or that it is
+      `informed-by`: evidence at the confidence it states, and other claims at no more than they
+      have earned themselves. A claim counts only when its own support reaches evidence, and never
+      for a claim it rests on itself, so claims cannot vouch for each other.
+      A choice or design BORROWS, through SOURCE_LINKS, the higher of
+        (a) the strongest claim, choice or design, at what that record states and has itself
+            earned or borrowed
+        (b) what the linked evidence would earn a claim, so one 4/5 interview lends 1/5, not 4/5
+      and 1/5 with neither.
+    Limits start at nothing and rise until they settle, so a circle of choices stays at 1/5."""
+    if graph.limits is not None:
+        return graph.limits
+    records = graph.records
+    evidence = {r.id for r in records.values() if r.active and r.is_evidence}
+    linked: Dict[str, List[str]] = {}   # everything each claim, choice or design rests on
+    claims, live = set(), set()         # live: active, so it may lend
+    for rid, rec in records.items():
+        if rec.kind == "claim":
+            linked[rid] = [i for i, says in stances(graph, rid).items() if says == "supports"]
+            claims.add(rid)
+        elif rec.kind in BORROWS:
+            linked[rid] = graph.linked(rid, SOURCE_LINKS)
+        if rid in linked and rec.active:
+            live.add(rid)
+    live_claims = claims & live
+
+    def rests_on(claim: str, target: str) -> bool:
+        seen, todo = {claim}, [claim]
+        while todo:
+            for i in linked[todo.pop()]:
+                if i == target:
+                    return True
+                if i in live_claims and i not in seen:
+                    seen.add(i)
+                    todo.append(i)
+        return False
+
+    def may_count(i: str, rid: str) -> bool:
+        if i in evidence:
+            return True
+        return i in live if rid not in claims else i in live_claims and not rests_on(i, rid)
+
+    sources = {rid: [i for i in ids if may_count(i, rid)] for rid, ids in linked.items()}
+    users: Dict[str, List[str]] = {}
+    for rid, ids in sources.items():
+        for i in ids:
+            users.setdefault(i, []).append(rid)
+
+    limits: Dict[str, Limit] = {}
+    todo = list(sources)
+    while todo:
+        rid = todo.pop()
+        counted, others = [], []
+        for src in (records[i] for i in sources[rid]):
+            stated, known = src.confidence or 0, limits.get(src.id)
+            if src.id in evidence:
+                counted.append((src, stated))
+            elif rid not in claims:
+                others.append((src, min(stated, known.most if known else 1)))
+            elif known and known.counted:
+                counted.append((src, min(stated, known.most)))
+        most, why = evidence_ladder(counted)
+        if rid not in claims:
+            why = f"directly linked evidence: {why}" if counted else ""
+            for src, brings in others:
+                if brings > most or (brings == most and not why):
+                    most, why = brings, f"strongest record it rests on: {src.id}"
+        used = {src.id for src, _ in counted + others}
+        new = Limit(most, why, counted, [i for i in linked[rid] if i in records and i not in used])
+        if new != limits.get(rid):
+            limits[rid] = new
+            todo += users.get(rid, [])
+    graph.limits = limits
+    return limits
+
+
+def support_sets(graph: Graph, rid: str) -> Tuple[List[Record], List[Record]]:
+    """The records that count for a claim, and the active ones that contradict it."""
+    limit = confidence_limits(graph).get(rid)
+    against = [graph.records[i] for i, says in stances(graph, rid).items()
+               if says == "contradicts" and i in graph.records]
+    return ([r for r, _ in limit.counted] if limit else [], [r for r in against if r.active and r.tier != 5])
 
 
 def ceiling_of(graph: Graph, rec: Record) -> Optional[Tuple[int, str]]:
     """The most a record may state and why, or None for types that state their own confidence."""
-    if rec.type in CLAIM_TYPES and rec.spec:
-        return earned_confidence(graph, rec.id)
-    if rec.type in BORROWING_TYPES and rec.spec:
-        most, why = borrowed_confidence(graph, rec.id)
-        return most, why or "it rests on no active claim, choice or evidence; link one with `informed-by →`"
-    return None
+    limit = confidence_limits(graph).get(rec.id)
+    if limit is None:
+        return None
+    why = limit.why or "it rests on no active claim, choice or evidence; link one with `informed-by →`"
+    return limit.most, why + (f"; not counted: {', '.join(limit.ignored)}" if limit.ignored else "")
 
 
 @dataclass
@@ -845,39 +1031,67 @@ class Finding:
 
 def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]:
     out: List[Finding] = []
+    records = graph.records
     in_scope = (lambda rid: True) if not scope else (lambda rid: rid in scope)
+    # With IDs named, a problem with a file counts only when it can hide or hold one of them.
+    lost = sorted(i for i in scope or () if i not in records)
+    files = {records[i].file for i in scope or () if i in records}
+    file_in_scope = lambda rel: not scope or bool(lost) or rel in files
 
     def add(rule: str, rid: str, message: str, severity: Optional[str] = None) -> None:
         out.append(Finding(severity or RULES[rule], rule, rid, message))
 
-    for rid in sorted(scope or ()):
-        if rid not in graph.records:
-            add("not-found", rid, "no such record; check the ID, its heading and the file it is in")
+    for rid in lost:
+        add("not-found", rid, "no such record; check the ID, its heading and the file it is in")
     for rid, rel, line in graph.duplicates:
         if in_scope(rid):
             add("duplicate-id", rid, f"defined again at {rel}:{line} (first at "
-                f"{graph.records[rid].file}:{graph.records[rid].line})")
-    for rid, pred, rel in graph.unknown_predicates:
+                f"{records[rid].file}:{records[rid].line})")
+    for rid, where in graph.odd_headings:
+        if rid not in records and in_scope(rid):
+            known = rid.split("-")[0] in graph.prefixes
+            add("unreadable-heading", rid, f"{where} names it but no record could be read there; " + (
+                "write `## CFD-012 | Title` (`# EPIC-01 | Title` in an epic file): nothing around the ID, "
+                "2 to 5 digits" if known else "its prefix is not in .claude/domain-profile.yaml"))
+    for rel, line, what in graph.unclosed:
+        if file_in_scope(rel):
+            add("unclosed-block", rel, f"the {what} opened at line {line} never closes, so everything "
+                "after it is ignored")
+    for rid, pred in graph.unknown_predicates:
         if in_scope(rid):
             add("unknown-predicate", rid, f"`{pred}` is not in the vocabulary; use a core predicate "
                 f"or a namespaced one like `explore:{pred}`")
+    for rid, left_out in graph.unread_links:
+        if in_scope(rid):
+            add("unread-link", rid, f"{left_out} is under Relationships but in no typed link; write "
+                "`predicate → ID, ID`, and put comments elsewhere")
     for e in graph.edges:
         if e.typed and in_scope(e.authored_in):
-            missing = [i for i in (e.target, e.source) if i not in graph.records]
+            missing = [i for i in (e.target, e.source) if i not in records]
             if len(missing) == 1:
                 add("unresolved-link", e.authored_in, f"`{e.authored_form} → {missing[0]}` points at "
                     "a record that does not exist")
+        if e.typed and e.predicate == "supersedes" and (in_scope(e.source) or in_scope(e.target)):
+            new, old = records.get(e.source), records.get(e.target)
+            if new and old and new.status == "accepted" and old.active:
+                add("still-active", old.id, f"{new.id} supersedes it and is accepted; set this one to "
+                    "Superseded")
     for rel in graph.uninitialized_with_records:
-        add("template-flag", rel, "file holds records but still says template_state: uninitialized, "
-            "so the readiness scorer skips it; set it to active")
+        if file_in_scope(rel):
+            add("template-flag", rel, "file holds records but still says template_state: uninitialized, "
+                "so the readiness scorer skips it; set it to active")
 
-    for rid, rec in graph.records.items():
+    for rid, rec in records.items():
         if not in_scope(rid):
             continue
         listed = TYPES.get(rec.type)
-        if listed and rec.prefix != listed.prefix and rec.prefix in TYPED_PREFIXES:
-            add("wrong-home", rid, f"{listed.name} records use {listed.prefix} IDs and live in "
-                f"{HOMES[listed.prefix]}; this one is filed as {rec.prefix}")
+        if rec.new_form and rec.prefix in TYPED_PREFIXES and not rec.spec:
+            if listed:
+                add("wrong-home", rid, f"{listed.name} records use {listed.prefix} IDs and live in "
+                    f"{HOMES[listed.prefix]}; this one is filed as {rec.prefix}")
+            else:
+                add("unknown-type", rid, f"`{rec.fields['type']}` is not a type in the protocol, so its "
+                    "type checks did not run")
         if rec.spec:
             check_type(graph, rec, add)
             if rec.type in EXPLORE_TYPES:
@@ -908,8 +1122,7 @@ def check_type(graph: Graph, rec: Record, add) -> None:
         if rec.fields.get(key) and rec.value(key) is None:
             add("invalid-value", rid, f"**{label(key)}:** is `{rec.fields[key]}`; use one of "
                 + ", ".join(allowed))
-    if spec.verb != "explore" and "confidence" in spec.required and rec.fields.get("confidence") \
-            and rec.confidence is None:
+    if "confidence" in spec.required and rec.fields.get("confidence") and rec.confidence is None:
         add("invalid-value", rid, "**Confidence:** needs a score from 1/5 to 5/5, then its basis")
     if spec.next_target and rec.confidence is not None and rec.confidence < 5 \
             and not rec.fields.get("next_target"):
@@ -919,17 +1132,19 @@ def check_type(graph: Graph, rec: Record, add) -> None:
     if missing:
         add("expected-field", rid, f"{spec.name} records usually have: " + ", ".join(missing))
     if rec.active:
-        for link in spec.links:
-            if not graph.linked(rid, link.predicates, link.targets):
-                add(link.rule, rid, link.message)
+        for link in spec.links:  # a finished epic may have built something since retired
+            if not graph.linked(rid, link.predicates, link.targets, active=rec.status != "complete"):
+                gone = graph.linked(rid, link.predicates, link.targets)
+                add(link.rule, rid, link.message
+                    + (f" ({', '.join(gone)} is missing or no longer active)" if gone else ""))
     if spec.kind == "evidence":
         if rec.tier is None:
-            add("missing-tier", rid, "evidence record has no **Evidence Tier:**")
+            add("missing-tier", rid, "evidence record has no **Evidence Tier:** from 1 to 5")
         elif rec.tier == 5 and rec.status == "accepted":
             add("speculation", rid, "tier 5 is speculation; it cannot be accepted as evidence")
         if rec.active and not graph.linked(rid):
             add("orphan-evidence", rid, "links to nothing; say which claim it supports or contradicts")
-    if rec.type in CHOICE_TYPES and rec.status == "accepted" and not rec.fields.get("decided_by"):
+    if spec.kind == "decision" and rec.status == "accepted" and not rec.fields.get("decided_by"):
         add("unsigned-acceptance", rid, "accepted with no **Decided By:** (role, date, and their words)")
 
 
@@ -989,27 +1204,28 @@ def journey_features(graph: Graph) -> Set[str]:
 
 def check_confidence(graph: Graph, rec: Record, add) -> None:
     """Earned confidence for claims, borrowed confidence for everything decided or designed."""
-    limit = ceiling_of(graph, rec) if rec.active else None
-    if limit is None:
+    ceiling = ceiling_of(graph, rec) if rec.active else None
+    if ceiling is None:
         return
-    (ceiling, why), conf, rid = limit, rec.confidence, rec.id
-    over = conf is not None and conf > ceiling
-    if rec.type in CLAIM_TYPES:
-        supporting, contradicting = support_sets(graph, rid)
-        if not supporting:
-            add("unsupported-claim", rid, "no evidence supports this claim yet")
+    (most, why), conf, rid = ceiling, rec.confidence, rec.id
+    over = conf is not None and conf > most
+    if rec.kind == "claim":
+        limit = confidence_limits(graph)[rid]
+        contradicting = support_sets(graph, rid)[1]
+        if not limit.counted:
+            add("unsupported-claim", rid, "no evidence supports this claim yet"
+                + (f" (not counted: {', '.join(limit.ignored)})" if limit.ignored else ""))
         if over:
-            add("over-claimed", rid,
-                f"states {conf}/5 but its linked evidence earns {ceiling}/5 ({why})")
+            add("over-claimed", rid, f"states {conf}/5 but its linked evidence earns {most}/5 ({why})")
         if contradicting:
-            strong = [r for r in supporting if (r.confidence or 0) >= 3]
+            strong = sum(1 for _, brings in limit.counted if brings >= 3)
             add("contested", rid, f"{len(contradicting)} record(s) contradict it "
-                f"({', '.join(r.id for r in contradicting)}) vs {len(supporting)} supporting",
-                "warn" if len(contradicting) >= max(1, len(strong)) else "info")
+                f"({', '.join(r.id for r in contradicting)}) vs {len(limit.counted)} supporting",
+                "warn" if len(contradicting) >= max(1, strong) else "info")
         return
     if over:
-        add("over-claimed", rid, f"states {conf}/5 but can borrow only {ceiling}/5 ({why})")
-    worth = min(conf or 1, ceiling)
+        add("over-claimed", rid, f"states {conf}/5 but can borrow only {most}/5 ({why})")
+    worth = min(conf or 1, most)
     if rec.value("reversibility") == "One-way" and worth <= 2:
         add("one-way-door", rid, f"cannot be undone and rests on {worth}/5; get stronger evidence "
             "or make it reversible first")
@@ -1049,7 +1265,7 @@ def open_conflicts(graph: Graph) -> List[Tuple[str, str]]:
 
 
 def ceiling_word(rec: Record) -> str:
-    return "earned" if rec.type in CLAIM_TYPES else "borrowed"
+    return "earned" if rec.kind == "claim" else "borrowed"
 
 
 def fmt_card(rec: Record, graph: Optional[Graph] = None) -> str:
@@ -1088,8 +1304,8 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         return {i for r in sources for i in graph.linked(r.id, predicates)}
 
     if verb == "explore":
-        claims = [r for r in graph.records.values() if r.spec and r.type in CLAIM_TYPES and r.active
-                  and r.fields.get("next_target") and (r.confidence or 0) < 5]
+        claims = [r for r in graph.of_type(*CLAIM_TYPES)
+                  if r.fields.get("next_target") and (r.confidence or 0) < 5]
         claims.sort(key=lambda r: (r.confidence or 0, r.id))
         gap("claims-to-test", "Claims with a Next Target, weakest first", claims,
             {r.id: f"{r.confidence or '?'}/5. {r.fields['next_target']}" for r in claims})
@@ -1109,12 +1325,13 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
     elif verb == "decide":
         rules = graph.of_type("rule", "decision")
         kinds = {r.value("kind") for r in rules}
-        contested = {r.id: against for r in graph.records.values()
-                     if r.spec and r.type in CLAIM_TYPES and r.active
-                     for against in [support_sets(graph, r.id)[1]] if against}
+        contested = {r.id: against for r in graph.of_type(*CLAIM_TYPES) for against in [support_sets(graph, r.id)[1]] if against}
         due = {}
         for r in rules:
-            for raw in sorted(ISO_DATE_RE.findall(r.fields.get("review_trigger", "")))[:1]:
+            decided = max(ISO_DATE_RE.findall(r.fields.get("source", "") + r.fields.get("decided_by", "")),
+                          default="")  # a date up to then is history, not a deadline
+            for raw in sorted(d for d in ISO_DATE_RE.findall(r.fields.get("review_trigger", ""))
+                              if d > decided)[:1]:
                 if raw <= today.isoformat():
                     due[r.id] = f"was due {raw}: {r.fields['review_trigger']}"
         gap("open-choices", "Proposed rules and decisions waiting for the person",
@@ -1171,19 +1388,15 @@ def cmd_orient(graph: Graph, args) -> int:
     for rec in graph.records.values():
         by_prefix[rec.prefix] = by_prefix.get(rec.prefix, 0) + 1
         by_status[rec.status or "unset"] = by_status.get(rec.status or "unset", 0) + 1
-    claims = [r for r in graph.records.values() if r.type in CLAIM_TYPES and r.active]
+    claims = graph.of_type(*CLAIM_TYPES)
     claims.sort(key=lambda r: (r.confidence or 0, r.id))
     findings = check_graph(graph)
-    threads = [f for f in findings if f.rule in (
-        "over-claimed", "contested", "orphan-evidence", "unsupported-claim", "landscape-quota",
-        "unresolved-link", "template-flag", "conflict", "orphan-feature", "unsigned-acceptance",
-        "builder-assumes", "one-way-door", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
-        "reading-without-metric")]
+    threads = [f for f in findings if f.rule in OPEN_THREADS]
     proposed = [r.id for r in graph.records.values() if r.status == "proposed"]
     data = {
         "root": str(graph.root), "files": len(graph.files), "records": len(graph.records),
         "by_prefix": by_prefix, "by_status": by_status,
-        "claims": [dict(r.card(), earned=earned_confidence(graph, r.id)[0],
+        "claims": [dict(r.card(), earned=ceiling_of(graph, r)[0],
                         next_target=r.fields.get("next_target"),
                         supports=len(support_sets(graph, r.id)[0]),
                         contradicts=len(support_sets(graph, r.id)[1])) for r in claims],
@@ -1244,8 +1457,9 @@ def cmd_related(graph: Graph, args) -> int:
     if ID_RE.fullmatch(query):
         rec = graph.records.get(query)
         if not rec:
-            print(f"{query} is not defined in this graph." + (
-                " It is mentioned, though." if query in graph.mentioned_ids else ""))
+            mentioned = " It is mentioned, though." if query in graph.mentioned_ids else ""
+            message = f"{query} is not defined in this graph.{mentioned}"
+            print(json.dumps({"error": message}) if args.json else message)
             return 1
         return print_neighborhood(graph, rec, args)
     terms = search_terms(query)
@@ -1329,13 +1543,14 @@ def id_home(graph: Graph, prefix: str) -> Optional[str]:
     """The file that owns a prefix: the domain profile, else where its records already are,
     else the PRD-CE default."""
     base = prefix.split("-")[0]
-    owners = prefix_owners(graph.root)
-    if prefix in owners or base in owners:
-        return owners.get(prefix, owners.get(base))
-    existing = sorted({r.file for r in graph.records.values() if r.prefix == base})
-    if existing and base != "EPIC":
-        return existing[0]
-    home = HOMES.get(base)
+    home = graph.owners.get(base)
+    if not home:
+        existing = sorted({r.file for r in graph.records.values() if r.prefix == base})
+        if existing and base != "EPIC":
+            return existing[0]
+        home = HOMES.get(base)
+    if home and base == "EPIC":
+        return home.rstrip("/") + "/"
     if home and home.startswith("SoT/") and (graph.root / "product" / "SoT").is_dir() \
             and not (graph.root / "SoT").is_dir():
         return "product/" + home
@@ -1344,20 +1559,25 @@ def id_home(graph: Graph, prefix: str) -> Optional[str]:
 
 def cmd_next_id(graph: Graph, args) -> int:
     prefix = args.prefix.upper().rstrip("-")
-    pat = re.compile(r"^" + re.escape(prefix) + r"-(\d{2,4})$")
+    pat = re.compile(r"^" + re.escape(prefix) + r"-(\d+)$")
     found = [m.group(1) for ids in (graph.records, graph.mentioned_ids)
              for m in map(pat.match, sorted(ids)) if m]
     # Match the width in use (EPIC-01, TEST-001); records are listed first, so they win a tie.
-    widths = [len(digits) for digits in found]
+    widths = [len(digits) for digits in found if len(digits) > 1]
     width = max(widths, key=widths.count) if widths else 2 if prefix == "EPIC" else 3
     start = max(map(int, found), default=0) + 1
     ids = [f"{prefix}-{n:0{width}d}" for n in range(start, start + args.count)]
     owner = id_home(graph, prefix)
     exists = bool(owner) and (graph.root / owner).exists()
+    base = prefix.split("-")[0]
+    # A profile that names the prefix in a form this script cannot read must not pass for silence.
+    unread = base not in graph.owners and bool(re.search(rf"\b{re.escape(base)}\b", profile_text(graph.root)))
     if args.json:
         data = {"ids": ids, "file": owner}
         if owner and not exists:
             data["file_missing"] = True
+        if unread:
+            data["profile_unread"] = True
         print(json.dumps(data, indent=2))
         return 0
     if owner is None:
@@ -1366,18 +1586,27 @@ def cmd_next_id(graph: Graph, args) -> int:
         where = f"one new file per ID, such as {owner}{ids[0]}-<slug>.md"
     else:
         where = f"write to {owner}" + ("" if exists else ", which does not exist yet: create it")
+    if unread:
+        where += f"; .claude/domain-profile.yaml mentions {base} but no file could be read there, so look first"
     print(" ".join(ids) + f"  ({where})")
     return 0
 
 
+def require_files(graph: Graph, root: Path) -> None:
+    """An empty answer must not look like a clean one, for example from the wrong folder."""
+    if not graph.files:
+        raise BadUsage(f"nothing to read in {root}: no SoT/*.md, PRD.md or epics/EPIC-*.md")
+
+
 def cmd_check(graph: Graph, args) -> int:
+    require_files(graph, graph.root)
     scope = set(args.ids) if args.ids else None
     findings = check_graph(graph, scope)
     errors = sum(1 for f in findings if f.severity == "error")
     warns = sum(1 for f in findings if f.severity == "warn")
     shown = [f for f in findings if args.verbose or f.severity != "info"]
-    # A named record with no registered Type passes most rules by default; say so.
-    untyped = sorted(i for i in scope or () if i in graph.records and not graph.records[i].spec)
+    # A record with no registered Type passes most rules by default; say so.
+    untyped = sorted(i for i in scope or graph.records if i in graph.records and not graph.records[i].spec)
     if args.json:
         data = {"errors": errors, "warnings": warns, "findings": [f.__dict__ for f in findings]}
         if untyped:
@@ -1392,7 +1621,8 @@ def cmd_check(graph: Graph, args) -> int:
         if hidden:
             print(f"  ({hidden} info finding(s) hidden; add --verbose)")
         if untyped:
-            print(f"  (no Type from the protocol, so type checks did not run: {', '.join(untyped)})")
+            which = ", ".join(untyped) if scope or args.verbose else f"{len(untyped)} records"
+            print(f"  (no Type from the protocol, so type checks did not run: {which})")
     if errors or (args.strict and warns):
         return 1
     return 0
@@ -1404,16 +1634,33 @@ def tracked_fields(rec: Record) -> Tuple[str, ...]:
     if not rec.spec or rec.spec.verb == "explore":
         return ()
     seen = {"status", "confidence", "source", "state"}
-    return tuple(k for k in rec.spec.required + rec.spec.expected if k not in seen)
+    return tuple(k for k in rec.spec.required + rec.spec.expected + ("decided_by",) if k not in seen)
+
+
+def reworded(old: Record, new: Record, compared: Set[str]) -> Optional[Tuple[str, str]]:
+    """The first line that differs in the text `delta` does not compare in another way: not a
+    link, not one of the `compared` fields."""
+    def text(rec: Record) -> List[str]:
+        named = [(FIELD_RE.match(line), line) for line in rec.prose]
+        return [" ".join(line.split()) for m, line in named
+                if line.strip() and not (m and normalize_key(m.group(1)) in compared)]
+    a, b = text(old), text(new)
+    if a == b:
+        return None
+    first = lambda mine, other: next((x for x in mine if x not in other), "")[:80]
+    return first(a, b), first(b, a)
 
 
 def cmd_delta(graph: Graph, args) -> int:
     if args.against:
         before = load_graph(Path(args.against).resolve())
         label = args.against
+        require_files(before, before.root)
     else:
         before = load_graph_at_ref(graph.root, args.since)
         label = args.since
+        if not before.files:
+            require_files(graph, graph.root)
     added = [r for i, r in graph.records.items() if i not in before.records]
     removed = [r for i, r in before.records.items() if i not in graph.records]
     changed = []
@@ -1430,22 +1677,19 @@ def cmd_delta(graph: Graph, args) -> int:
             a, b = old.fields.get(key), rec.fields.get(key)
             if a != b:
                 diffs.append((key, a, b))
+        text = reworded(old, rec, {"status", "confidence", "evidence_tier", "state", *tracked_fields(rec)})
+        if text:
+            diffs.append(("text", *text))
         if diffs:
             changed.append((rec, diffs))
     keyset = lambda g: {e.key() for e in g.edges if e.typed or args.all_edges}
     new_edges = sorted(keyset(graph) - keyset(before))
     gone_edges = sorted(keyset(before) - keyset(graph))
-    ceilings, lent = [], []
+    moved: Dict[str, list] = {"earned": [], "borrowed": []}
     for rid, rec in graph.records.items():
-        if rid in before.records:
-            if rec.type in CLAIM_TYPES:
-                a, b = earned_confidence(before, rid)[0], earned_confidence(graph, rid)[0]
-                if a != b:
-                    ceilings.append((rid, a, b))
-            elif rec.type in BORROWING_TYPES and rec.spec:
-                a, b = borrowed_confidence(before, rid)[0], borrowed_confidence(graph, rid)[0]
-                if a != b:
-                    lent.append((rid, a, b))
+        a, b = (ceiling_of(g, g.records[rid]) if rid in g.records else None for g in (before, graph))
+        if a and b and a[0] != b[0]:
+            moved[ceiling_word(rec)].append((rid, a[0], b[0]))
     if args.json:
         print(json.dumps({
             "against": label,
@@ -1454,8 +1698,8 @@ def cmd_delta(graph: Graph, args) -> int:
                         for r, d in changed],
             "edges_added": [dict(source=s, predicate=p, target=t) for s, p, t in new_edges],
             "edges_removed": [dict(source=s, predicate=p, target=t) for s, p, t in gone_edges],
-            "earned_confidence_changes": [dict(id=i, before=a, after=b) for i, a, b in ceilings],
-            "borrowed_confidence_changes": [dict(id=i, before=a, after=b) for i, a, b in lent],
+            **{f"{word}_confidence_changes": [dict(id=i, before=a, after=b) for i, a, b in rows]
+               for word, rows in moved.items()},
         }, indent=2))
         return 0
     print(f"Graph delta against {label}: +{len(added)} records, -{len(removed)}, "
@@ -1466,8 +1710,8 @@ def cmd_delta(graph: Graph, args) -> int:
         print(f"  - {r.id} — {r.title}")
     for r, diffs in changed:
         print(f"  ~ {r.id}: " + "; ".join(f"{a} {x} → {y}" for a, x, y in diffs))
-    for word, moved in (("earned", ceilings), ("borrowed", lent)):
-        for rid, a, b in moved:
+    for word, rows in moved.items():
+        for rid, a, b in rows:
             print(f"  {'↑' if b > a else '↓'} {rid}: {word} confidence {a}/5 → {b}/5")
     if new_edges:
         print("  Links added:")
@@ -1487,7 +1731,16 @@ def iso_date(raw: str) -> date:
         raise argparse.ArgumentTypeError(f"{raw!r} is not a date like 2026-12-31")
 
 
+def positive(raw: str) -> int:
+    if not raw.isdigit() or int(raw) < 1:
+        raise argparse.ArgumentTypeError(f"{raw!r} is not a number from 1 up")
+    return int(raw)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # arrows must survive a console that is not UTF-8
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     # Shared by the program and every command, so both flags work on either side of the command.
     # SUPPRESS keeps a command that was not given a flag from resetting one given before it.
     common = argparse.ArgumentParser(add_help=False, argument_default=argparse.SUPPRESS)
@@ -1510,7 +1763,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--depth", type=int, default=1, choices=(1, 2))
     p = sub.add_parser("next-id", parents=[common], help="next free ID for a prefix")
     p.add_argument("prefix")
-    p.add_argument("--count", type=int, default=1)
+    p.add_argument("--count", type=positive, default=1)
     p = sub.add_parser("check", parents=[common], help="validate records against the graph protocol")
     p.add_argument("ids", nargs="*")
     p.add_argument("--strict", action="store_true", help="warnings also fail")
@@ -1523,13 +1776,17 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     args = parser.parse_args(argv, argparse.Namespace(repo=None, json=False))
     root = Path(args.repo).resolve() if args.repo else find_root(Path(os.getcwd()))
-    if not root.is_dir():
-        print(f"error: {root} is not a folder", file=sys.stderr)
-        return 2
-    graph = load_graph(root)
     handlers = {"orient": cmd_orient, "related": cmd_related, "next-id": cmd_next_id,
                 "check": cmd_check, "delta": cmd_delta}
-    return handlers[args.command](graph, args)
+    try:
+        if not root.is_dir():
+            raise BadUsage(f"{root} is not a folder")
+        return handlers[args.command](load_graph(root), args)
+    except BadUsage as exc:
+        if args.json:
+            print(json.dumps({"error": str(exc)}))
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

@@ -106,10 +106,10 @@ under 30 days with ten people you can actually reach.
 - **A workaround or a do-nothing often comes from an Interview already on file.** Name the Interview in
   `Source`, and do not link the Competitor `supports →` a claim: the Interview already counts there.
 - **One `Landscape` claim** summarizing current behavior, the categories, and the primary gap,
-  `supported-by →` its evidence, `derived-from →` the Problem claim (a claim is no evidence for another).
+  `supported-by →` its evidence, `derived-from →` the Problem claim (only a Pattern supports another claim).
   `check` warns while a category is under its minimum, unless a
   `Coverage Note` field says why fewer exist. Never pad the count with one-line rivals.
 - **One `Hypothesis` claim** for the 1% bet with `Kill Criteria`, `supported-by →` the gap
-  evidence. Public research rarely earns more than 2/5; the Next Target is usually five prospects.
+  evidence. Public research rarely earns more than 2/5; the Next Target is usually three prospects.
 - **Hand-off, not a write:** if the landscape implies a positioning rule ("never price per
   screen"), put it in the report for Decide. Explore does not write rules.

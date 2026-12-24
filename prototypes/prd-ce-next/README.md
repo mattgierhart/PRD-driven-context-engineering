@@ -110,8 +110,10 @@ five verbs. Draft rules that need the author's judgment are marked "draft" in
 `shared/graph-protocol.md`: the record types, who writes what, one evidence record per source, the tier
 scale's direction, how a measured reading is rated, earned and borrowed confidence (including what
 counts as support), facts about your own systems, reconciling with older records and retiring accepted
-ones, who accepts a record, who starts an epic, accepted risks, the checks on values, features and
-journeys, and the one-way-door warning. The example project is fictional: every person, company, and
+ones, who accepts a record, who starts an epic, accepted risks, the checks on values, features, journeys, tests
+and prerequisite loops, and the one-way-door warning. Headings, fields and links follow the V2 blueprint
+(sections 6.6, 6.7); the 1 to 5 score, proposed records in the SoT, and epics as whole files are this
+prototype's own. The example project is fictional: every person, company, and
 number in it is invented to show the format.
 
 ## License

@@ -85,9 +85,10 @@ free, and repeatable.
 ## What is ready for the next verbs
 
 The shared script already reads and checks the record types the other verbs will write: values,
-metrics, features, journeys, rules, decisions, epics, tests, feedback, readings, opportunities, and
-lessons. It reads epics as whole files and metrics from a project's `README.md`. `orient --for <verb>`
-lists the gaps a verb would work on, such as features in no epic. No skill writes these records yet.
+metrics, features, personas, journeys, rules, decisions, epics, tests, feedback, readings,
+opportunities, and lessons. It reads epics as whole files and metrics from a project's `README.md`.
+`orient --for <verb>` lists the gaps a verb would work on, such as features in no epic. No skill
+writes these records yet.
 
 ## Evals
 
@@ -107,8 +108,9 @@ The suite has not been run yet.
 Prototype 0.2.0, December 2026. Explore is a preview; the shared layer is groundwork for the other
 five verbs. Draft rules that need the author's judgment are marked "draft" in
 `shared/graph-protocol.md`: the record types, who writes what, the tier scale's direction, earned and
-borrowed confidence, who accepts a record, and the one-way-door warning. The example project is fictional: every person, company, and number in it is invented
-to show the format.
+borrowed confidence, facts about your own systems, who accepts a record, accepted risks, the checks
+on values, features and journeys, and the one-way-door warning. The example project is fictional:
+every person, company, and number in it is invented to show the format.
 
 ## License
 

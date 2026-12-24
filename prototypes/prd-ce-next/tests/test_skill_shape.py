@@ -105,6 +105,6 @@ def test_generated_copies_are_in_sync():
 def test_the_rules_catch_what_they_should():
     assert V1_SKILL.search("see prd-v01-problem-framing") and V1_SKILL.search("ghm-harvest")
     assert V1_STAGE.search("at v0.3") and V1_STAGE.search("v1.0") and not V1_STAGE.search("v2 and 1.0")
-    assert HOME_PATH.search("/home/someone/x") and not HOME_PATH.search("the home page")
+    assert HOME_PATH.search("/home/" + "someone/x") and not HOME_PATH.search("the home page")
     with pytest.raises(AssertionError):
         split_frontmatter("---\nname: x\ndescription: Use: this\n---\nbody")

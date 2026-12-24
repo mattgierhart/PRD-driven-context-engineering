@@ -14,7 +14,8 @@ Author notes (do not copy these or the note above, which is v1's wording, kept w
   `<!-- MATT: the question you ask when an owner says every feature is P0 -->`.
 - Records in a fenced markdown block are tested: `tests/test_playbook_examples.py` adds them to
   `examples/signage/after` and fails on any `check` error. A record there may state more than 1/5
-  only if it links to evidence that exists in that example or in the same playbook. Show a wrong
+  only if it links to records that exist in that example or in the same playbook and that earn or lend
+  that much: two evidence records or a 2/5 claim for 2/5, never one strong interview. Show a wrong
   record in a plain fence, so the test skips it.
 
 ---
@@ -79,6 +80,9 @@ Ask one or two at a time. [Why this order.]
 
 - **Type:** [Type]
 - **Status:** Proposed
+- **Confidence:** [n]/5 ([basis])
+- **Next Target:** [The evidence that would raise it]
+- **Source:** [Session or source, date]
 
 ### Relationships
 

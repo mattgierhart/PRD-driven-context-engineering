@@ -14,7 +14,7 @@ Commands
   delta               What changed against a git ref (--since) or another folder (--against).
 
 Every command takes --repo PATH (default: nearest folder above the current one that has
-SoT/ or PRD.md) and --json for machine-readable output.
+SoT/ or PRD.md) and --json for machine-readable output, before or after the command's name.
 
 What it reads: SoT/*.md (or product/SoT/*.md), PRD.md, epics/EPIC-*.md (one record per file,
 from its `# EPIC-NN` heading), and from README.md only the KPI records.
@@ -33,6 +33,7 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   error  invalid-value          a field holds a value outside its allowed list
   error  over-claimed           confidence above what the record's evidence earns or lends
   error  speculation            tier 5 evidence marked Accepted
+  error  builder-assumes        a Value at Desire Tier 5 (the builder assumes it) is Accepted
   error  unsigned-acceptance    an accepted Rule or Decision has no Decided By
   error  orphan-feature         a Feature links to no CFD, BR or KPI record as its reason to exist
   error  epic-without-specs     an Epic implements nothing
@@ -53,6 +54,9 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   expected-link          a link the type usually has is missing
   warn   table-stakes-p0        a Table Stakes feature is P0 and nothing else justifies it
   warn   scope-bloat            over 40% of active features are P2 or P3 (from 5 features up)
+  warn   feature-coverage       journeys exist, but no active one requires this active feature
+  warn   core-journey-kpi       a Core journey has no `designed-for` link to a KPI
+  warn   mega-journey           a journey has 15 or more numbered steps
   warn   one-way-door           a One-way rule or decision rests on 2/5 or less
   warn   conflict               two active records are linked `conflicts-with`
   warn   contested              records contradict a claim (info while support outweighs them)
@@ -95,6 +99,7 @@ EDGE_RE = re.compile(
 )
 CONFIDENCE_RE = re.compile(r"([1-5])\s*/\s*5")
 TIER_RE = re.compile(r"([1-5])")
+NUMBERED_RE = re.compile(r"^\s*\d+[.)]\s")
 ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)")
 TEMPLATE_OPEN = "<!-- SECTION: template-structure -->"
 TEMPLATE_CLOSE = "<!-- /SECTION: template-structure -->"
@@ -123,13 +128,15 @@ SYMMETRIC = {"conflicts-with"}
 # ----------------------------------------------------------------------------- record types
 
 STATUSES = ("Proposed", "Accepted", "Rejected", "Superseded")
-INACTIVE_STATUSES = {"rejected", "superseded", "declined", "retired"}
+# The last four are words older files use. In a new record, a withdrawn proposal is Rejected.
+INACTIVE_STATUSES = {"rejected", "superseded", "declined", "retired", "deprecated", "withdrawn"}
 COMPETITOR_CATEGORIES = ("direct", "adjacent", "workaround", "do-nothing")
 LANDSCAPE_QUOTAS = {"direct": 3, "adjacent": 2, "workaround": 1, "do-nothing": 1}
 PROBLEM_ELEMENTS = ("who", "pain", "cost", "why_now", "what_is_impossible")
 SCOPE_BLOAT_SHARE, SCOPE_BLOAT_MIN = 0.40, 5
+MEGA_JOURNEY_STEPS = 15
 
-# Links through which a rule, feature, journey or metric rests on another record.
+# Links through which a choice or a design (feature, journey, metric, persona) rests on a record.
 SOURCE_LINKS = ("informed-by", "derived-from", "supported-by")
 # Links that say why a feature exists. A rule that `constrains` it limits it; that is no reason.
 REASON_LINKS = SOURCE_LINKS + ("designed-for", "implements", "enforces")
@@ -171,7 +178,7 @@ def _choice(name: str, prefix: str, kinds: Tuple[str, ...]) -> TypeSpec:
         name, "decision", "decide", prefix, SOURCED + ("kind",),
         ("reversibility", "review_trigger", "options"),
         dict(STATUS, kind=kinds, reversibility=REVERSIBILITY),
-        (_basis("no `informed-by →` link to the evidence it rests on"),))
+        (_basis("no `informed-by →` link to the evidence it rests on"),), next_target=True)
 
 
 # One row per record type in graph-protocol.md, section 3. `check`, `orient --for`, `next-id`
@@ -195,9 +202,9 @@ _ROWS = (
                        "no `derived-from →` link to the pain record it answers"),),
              next_target=True),
     TypeSpec("Metric", "intent", "shape", "KPI", SOURCED,
-             ("baseline", "target", "window", "kill_threshold"), STATUS,
+             ("baseline", "target", "window", "kill_threshold", "feeds_decision"), STATUS,
              (_basis("no `informed-by →` link to the evidence behind its baseline"),)),
-    TypeSpec("Feature", "intent", "shape", "FEA", SOURCED + ("class", "priority"), (),
+    TypeSpec("Feature", "intent", "shape", "FEA", SOURCED + ("class", "priority"), ("done_when",),
              dict(STATUS, priority=("P0", "P1", "P2", "P3"),
                   **{"class": ("Moat", "Outcome", "Parity", "Delta", "Tier", "Table Stakes")}),
              (LinkRule("orphan-feature", REASON_LINKS, ("CFD", "BR", "KPI"),
@@ -206,8 +213,11 @@ _ROWS = (
               LinkRule("expected-link", ("designed-for",), ("KPI",),
                        "no `designed-for → KPI` link; which metric should it move?")),
              next_target=True),
+    TypeSpec("Persona", "intent", "shape", "PER", SOURCED, (), STATUS,
+             (_basis("no `informed-by →` link to the evidence that describes this person"),)),
     TypeSpec("Journey", "intent", "shape", "UJ", SOURCED,
-             ("trigger", "value_moment", "steps"), STATUS,
+             ("kind", "trigger", "value_moment", "steps"),
+             dict(STATUS, kind=("Onboarding", "Core", "Recovery", "Power User")),
              (LinkRule("expected-link", ("designed-for",), ("PER",),
                        "no `designed-for → PER` link; whose journey is it?"),
               LinkRule("expected-link", ("requires",), ("FEA",),
@@ -225,10 +235,12 @@ _ROWS = (
              (LinkRule("test-verifies-nothing", ("verifies",), (),
                        "no `verifies →` link; name the spec it checks"),)),
     # Learn
-    TypeSpec("Feedback", "evidence", "learn", "CFD", SOURCED, ("channel", "disposition"), STATUS),
+    TypeSpec("Feedback", "evidence", "learn", "CFD", SOURCED, ("channel", "disposition"), STATUS,
+             next_target=True),
     TypeSpec("Reading", "evidence", "learn", "CFD", SOURCED, ("value", "window"), STATUS,
              (LinkRule("reading-without-metric", ("monitors",), ("KPI",),
-                       "no `monitors → KPI` link; which metric did you read?"),)),
+                       "no `monitors → KPI` link; which metric did you read?"),),
+             next_target=True),
     TypeSpec("Opportunity", "claim", "learn", "CFD", SOURCED, (), STATUS,
              (LinkRule("expected-link", ("designed-for",), ("KPI",),
                        "no `designed-for → KPI` link; which metric would it move?"),),
@@ -251,7 +263,8 @@ VERBS = ("explore", "shape", "decide", "build", "learn", "check")
 RULES = {
     "duplicate-id": "error", "not-found": "error", "unknown-predicate": "error",
     "wrong-home": "error", "missing-field": "error", "invalid-value": "error",
-    "over-claimed": "error", "speculation": "error", "unsigned-acceptance": "error",
+    "over-claimed": "error", "speculation": "error", "builder-assumes": "error",
+    "unsigned-acceptance": "error",
     "orphan-feature": "error", "epic-without-specs": "error", "test-verifies-nothing": "error",
     "reading-without-metric": "error",
     "unresolved-link": "warn", "template-flag": "warn", "next-target": "warn",
@@ -259,6 +272,7 @@ RULES = {
     "bad-data-inventory": "warn", "competitor-category": "warn", "problem-elements": "warn",
     "landscape-quota": "warn", "unsupported-claim": "warn", "expected-field": "warn",
     "expected-link": "warn", "table-stakes-p0": "warn", "scope-bloat": "warn",
+    "feature-coverage": "warn", "core-journey-kpi": "warn", "mega-journey": "warn",
     "one-way-door": "warn", "conflict": "warn", "contested": "warn",
     "awaiting-review": "info",
 }
@@ -295,6 +309,11 @@ def pick(raw: str, allowed: Iterable[str]) -> Optional[str]:
         if re.match(re.escape(norm(value)) + r"(?![a-z0-9])", text):
             return value
     return None
+
+
+def heading_is(heading: str, name: str) -> bool:
+    """Whether a heading starts with this name, whatever its case or number ("2. Steps")."""
+    return re.sub(r"^\d+[.)]\s*", "", heading.lower()).startswith(name.lower())
 
 
 # ----------------------------------------------------------------------------- model
@@ -376,7 +395,7 @@ class Record:
         return int(m.group(1)) if m else None
 
     def section(self, name: str) -> bool:
-        return any(re.sub(r"^\d+[.)]\s*", "", h.lower()).startswith(name.lower()) for h in self.sections)
+        return any(heading_is(h, name) for h in self.sections)
 
     def has_section(self, name: str) -> bool:
         return self.section(name) or name.lower().replace(" ", "_") in self.fields
@@ -385,6 +404,17 @@ class Record:
         """A non-empty field, or a sub-section of that name."""
         return any(self.fields.get(k) or self.section(k.replace("_", " "))
                    for k in (key,) + SECTION_ALIASES.get(key, ()))
+
+    def numbered_lines(self, name: str) -> int:
+        """How many numbered lines the sub-section of that name holds."""
+        count, inside = 0, 0  # inside: heading level of the section being read, 0 outside it
+        for line in self.body.splitlines():
+            head = HEADING_RE.match(line)
+            if head and (not inside or len(head.group(1)) <= inside):
+                inside = len(head.group(1)) if heading_is(head.group(2), name) else 0
+            elif inside and NUMBERED_RE.match(line):
+                count += 1
+        return count
 
     def dates(self, today: date) -> List[date]:
         """Dates the record carries for itself, leaving out future ones."""
@@ -726,7 +756,12 @@ def support_sets(graph: Graph, rid: str) -> Tuple[List[Record], List[Record]]:
 
 
 def earned_confidence(graph: Graph, rid: str) -> Tuple[int, str]:
-    """Ceiling a claim's confidence can reach from its linked evidence.
+    """Ceiling a claim's confidence can reach from its linked evidence."""
+    return evidence_ladder(support_sets(graph, rid)[0])
+
+
+def evidence_ladder(supporting: List[Record]) -> Tuple[int, str]:
+    """What these records would earn a claim, and why.
 
     DRAFT rule for Matt to tune (graph-protocol.md, "Earned confidence"):
       1/5  zero or one supporting record (an assumption or a single data point)
@@ -735,7 +770,6 @@ def earned_confidence(graph: Graph, rid: str) -> Tuple[int, str]:
       4/5  five or more at 3/5 or better, and two of them show money or a workaround (tier 1-2)
       5/5  the above plus at least one supporting record at 5/5 (production behavior)
     """
-    supporting, _ = support_sets(graph, rid)
     strong = [r for r in supporting if (r.confidence or 0) >= 3]
     paid = [r for r in strong if r.tier is not None and r.tier <= 2]
     if len(strong) >= 5 and any(r.confidence == 5 for r in supporting):
@@ -750,31 +784,43 @@ def earned_confidence(graph: Graph, rid: str) -> Tuple[int, str]:
 
 
 def borrowed_confidence(graph: Graph, rid: str) -> Tuple[int, str]:
-    """Ceiling a rule, decision, feature, journey or metric can state, and the record it leans on.
+    """Ceiling a choice (Rule, Decision) or a design (Feature, Journey, Metric, Persona) can
+    state, and why.
 
-    DRAFT rule for Matt to tune (graph-protocol.md, "Borrowed confidence"): the strongest active
-    record it is `informed-by`, `derived-from` or `supported-by`; 1/5 with none. A source lends no
-    more than it has itself earned or borrowed. Ceilings start at 1/5 and rise until they settle,
-    so two records that only cite each other stay at 1/5."""
+    DRAFT rule for Matt to tune (graph-protocol.md, "Borrowed confidence"). It is the higher of
+      (a) the strongest claim, choice or design it is `informed-by`, `derived-from` or
+          `supported-by`, at what that record states and has itself earned or borrowed
+      (b) what the evidence records linked the same way would earn a claim (evidence_ladder),
+          so one 4/5 interview lends 1/5, not 4/5
+    and 1/5 with neither. Only active records count, each once. An untyped v1 CFD record counts as
+    evidence, as it does for a claim; any other record without a registered type lends nothing.
+    Ceilings start from (b) and rise until they settle, so two records that only cite each other
+    stay at 1/5."""
     if graph.borrowed is None:
         borrowers = [r for r in graph.records.values() if r.spec and r.type in BORROWING_TYPES]
-        ceilings: Dict[str, Tuple[int, str]] = {r.id: (1, "") for r in borrowers}
+        ceilings: Dict[str, Tuple[int, str]] = {}
+        leans_on: Dict[str, List[Record]] = {}
+        for rec in borrowers:
+            ids = dict.fromkeys(graph.linked(rec.id, SOURCE_LINKS))  # each record once, in order
+            linked = [graph.records[i] for i in ids if i in graph.records and graph.records[i].active]
+            leans_on[rec.id] = [r for r in linked if r.spec and r.type in CLAIM_TYPES | BORROWING_TYPES]
+            direct = [r for r in linked
+                      if (r.type in EVIDENCE_TYPES if r.spec else r.prefix == "CFD")]
+            most, why = evidence_ladder(direct)
+            ceilings[rec.id] = (most, f"directly linked evidence: {why}" if direct else "")
 
         def lends(src: Record) -> int:
-            worth = src.confidence or 0
-            if src.type in CLAIM_TYPES:
-                return min(worth, earned_confidence(graph, src.id)[0])
-            return min(worth, ceilings[src.id][0]) if src.id in ceilings else worth
+            own = earned_confidence(graph, src.id) if src.type in CLAIM_TYPES else ceilings[src.id]
+            return min(src.confidence or 0, own[0])
 
-        sources = {r.id: [graph.records[i] for i in graph.linked(r.id, SOURCE_LINKS)
-                          if i in graph.records and graph.records[i].active] for r in borrowers}
         settled = False
         while not settled:
             settled = True
             for rec in borrowers:
-                for src in sources[rec.id]:
-                    if lends(src) > ceilings[rec.id][0] or not ceilings[rec.id][1] and lends(src):
-                        ceilings[rec.id] = (lends(src), src.id)
+                for src in leans_on[rec.id]:
+                    worth, (most, why) = lends(src), ceilings[rec.id]
+                    if worth > most or (worth == most and not why):
+                        ceilings[rec.id] = (worth, f"strongest record it rests on: {src.id}")
                         settled = False
         graph.borrowed = ceilings
     return graph.borrowed.get(rid, (1, ""))
@@ -785,9 +831,8 @@ def ceiling_of(graph: Graph, rec: Record) -> Optional[Tuple[int, str]]:
     if rec.type in CLAIM_TYPES and rec.spec:
         return earned_confidence(graph, rec.id)
     if rec.type in BORROWING_TYPES and rec.spec:
-        most, source = borrowed_confidence(graph, rec.id)
-        return most, f"strongest record it rests on: {source}" if source else \
-            "it rests on no active record; link the evidence with `informed-by →`"
+        most, why = borrowed_confidence(graph, rec.id)
+        return most, why or "it rests on no active claim, choice or evidence; link one with `informed-by →`"
     return None
 
 
@@ -838,6 +883,7 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
             check_type(graph, rec, add)
             if rec.type in EXPLORE_TYPES:
                 check_explore(graph, rec, add)
+            check_shape(graph, rec, add)
             check_confidence(graph, rec, add)
             if rec.status == "proposed":
                 add("awaiting-review", rid, "proposed; the person has not accepted it yet")
@@ -885,7 +931,7 @@ def check_type(graph: Graph, rec: Record, add) -> None:
         if rec.active and not graph.linked(rid):
             add("orphan-evidence", rid, "links to nothing; say which claim it supports or contradicts")
     if rec.type in CHOICE_TYPES and rec.status == "accepted" and not rec.fields.get("decided_by"):
-        add("unsigned-acceptance", rid, "accepted with no **Decided By:** (who, when, and their words)")
+        add("unsigned-acceptance", rid, "accepted with no **Decided By:** (role, date, and their words)")
 
 
 def check_explore(graph: Graph, rec: Record, add) -> None:
@@ -918,6 +964,28 @@ def check_explore(graph: Graph, rec: Record, add) -> None:
         if short:
             add("landscape-quota", rid, "below the discovery minimum: " + ", ".join(short)
                 + " (or note why fewer exist)")
+
+
+def check_shape(graph: Graph, rec: Record, add) -> None:
+    rid = rec.id
+    if rec.type == "value" and rec.status == "accepted" and rec.value("desire_tier") == "5":
+        add("builder-assumes", rid, "Desire Tier 5 means the builder assumes people want it; find "
+            "someone who does before accepting it")
+    if rec.type == "journey" and rec.active:
+        if rec.value("kind") == "Core" and not graph.linked(rid, ("designed-for",), ("KPI",)):
+            add("core-journey-kpi", rid, "a Core journey with no `designed-for → KPI` link; which "
+                "metric shows its value arrived?")
+        steps = rec.numbered_lines("steps")
+        if steps >= MEGA_JOURNEY_STEPS:
+            add("mega-journey", rid, f"{steps} numbered steps; split it into journeys of their own "
+                "and place or cut every step")
+
+
+def journey_features(graph: Graph) -> Set[str]:
+    """IDs that active journeys use: what a Journey `requires`, and whatever a v1 one mentions."""
+    used = {i for r in graph.of_type("journey") for i in graph.linked(r.id, ("requires",))}
+    v1 = {r.id for r in graph.records.values() if r.prefix == "UJ" and r.active and not r.spec}
+    return used | {e.target for e in graph.edges if e.source in v1}
 
 
 def check_confidence(graph: Graph, rec: Record, add) -> None:
@@ -958,6 +1026,12 @@ def check_scope(graph: Graph, in_scope, add) -> None:
             if not points_at and not needed_by:
                 add("table-stakes-p0", f.id, "Table Stakes alone does not make a P0; link the metric, "
                     "the rule or the P0 feature that needs it, or lower its priority")
+    if graph.of_type("journey"):
+        used = journey_features(graph)
+        for f in features:
+            if in_scope(f.id) and f.id not in used:
+                add("feature-coverage", f.id, "no Journey `requires` it; add it to the journey that "
+                    "needs it, or cut it from scope")
     late = [f.id for f in features if f.value("priority") in ("P2", "P3")]
     if len(features) >= SCOPE_BLOAT_MIN and len(late) > SCOPE_BLOAT_SHARE * len(features) \
             and any(in_scope(f.id) for f in features):
@@ -1024,14 +1098,13 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         # A Value answers a pain it links to, and any claim that the evidence it links to supports.
         answered = pointed_at(graph.of_type("value"), SOURCE_LINKS)
         answered |= {e.target for e in graph.edges if e.predicate == "supports" and e.source in answered}
-        used = pointed_at(graph.of_type("journey"), ("requires",))
         gap("pain-without-value", "Problems and patterns no Value answers",
             [r for r in graph.of_type("problem", "pattern") if r.id not in answered])
         gap("value-without-feature", "Values no Feature serves",
             [r for r in graph.of_type("value")
              if not any(i.startswith("FEA-") for i in graph.linked(r.id))])
         gap("feature-without-journey", "Features no Journey uses",
-            [r for r in graph.of_type("feature") if r.id not in used])
+            [r for r in graph.of_type("feature") if r.id not in journey_features(graph)])
         gap("metric-without-kill-threshold", "Metrics with no Kill Threshold",
             [r for r in graph.of_type("metric") if not r.fields.get("kill_threshold")])
     elif verb == "decide":
@@ -1105,7 +1178,7 @@ def cmd_orient(graph: Graph, args) -> int:
     threads = [f for f in findings if f.rule in (
         "over-claimed", "contested", "orphan-evidence", "unsupported-claim", "landscape-quota",
         "unresolved-link", "template-flag", "conflict", "orphan-feature", "unsigned-acceptance",
-        "one-way-door", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
+        "builder-assumes", "one-way-door", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
         "reading-without-metric")]
     proposed = [r.id for r in graph.records.values() if r.status == "proposed"]
     data = {
@@ -1416,39 +1489,40 @@ def iso_date(raw: str) -> date:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(prog="sot_graph.py", description=__doc__.split("\n\n")[0])
-    parser.add_argument("--repo", help="project root (default: nearest folder with SoT/ or PRD.md)")
-    parser.add_argument("--json", action="store_true", help="machine-readable output")
+    # Shared by the program and every command, so both flags work on either side of the command.
+    # SUPPRESS keeps a command that was not given a flag from resetting one given before it.
+    common = argparse.ArgumentParser(add_help=False, argument_default=argparse.SUPPRESS)
+    common.add_argument("--repo", help="project root (default: nearest folder with SoT/ or PRD.md)")
+    common.add_argument("--json", action="store_true", help="machine-readable output")
+    parser = argparse.ArgumentParser(prog="sot_graph.py", description=__doc__.split("\n\n")[0],
+                                     parents=[common])
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("orient", help="what the graph already knows")
+    p = sub.add_parser("orient", parents=[common], help="what the graph already knows")
     p.add_argument("--limit", type=int, default=8)
     p.add_argument("--for", dest="verb", choices=VERBS, help="add the gaps this verb usually works on")
     p.add_argument("--stale-days", type=int, default=90,
                    help="with --for check: how long a claim may go without news (default 90)")
     p.add_argument("--today", type=iso_date, default=date.today(),
                    help="with --for check or decide: the date to count from, for repeatable runs")
-    p = sub.add_parser("related", help="records about an ID or a term, with links")
+    p = sub.add_parser("related", parents=[common], help="records about an ID or a term, with links")
     p.add_argument("query", nargs="+")
     p.add_argument("--limit", type=int, default=8)
     p.add_argument("--depth", type=int, default=1, choices=(1, 2))
-    p = sub.add_parser("next-id", help="next free ID for a prefix")
+    p = sub.add_parser("next-id", parents=[common], help="next free ID for a prefix")
     p.add_argument("prefix")
     p.add_argument("--count", type=int, default=1)
-    p = sub.add_parser("check", help="validate records against the graph protocol")
+    p = sub.add_parser("check", parents=[common], help="validate records against the graph protocol")
     p.add_argument("ids", nargs="*")
     p.add_argument("--strict", action="store_true", help="warnings also fail")
     p.add_argument("--verbose", action="store_true", help="show info findings")
-    p = sub.add_parser("delta", help="what changed in the graph")
+    p = sub.add_parser("delta", parents=[common], help="what changed in the graph")
     group = p.add_mutually_exclusive_group()
     group.add_argument("--since", default="HEAD", help="git ref to compare with (default HEAD)")
     group.add_argument("--against", help="another project folder to compare with")
     p.add_argument("--all-edges", action="store_true", help="include untyped references")
 
-    args = parser.parse_args(argv)
-    for name in ("json",):
-        if not hasattr(args, name):
-            setattr(args, name, False)
+    args = parser.parse_args(argv, argparse.Namespace(repo=None, json=False))
     root = Path(args.repo).resolve() if args.repo else find_root(Path(os.getcwd()))
     if not root.is_dir():
         print(f"error: {root} is not a folder", file=sys.stderr)

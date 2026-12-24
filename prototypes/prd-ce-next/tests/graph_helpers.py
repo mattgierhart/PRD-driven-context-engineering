@@ -33,10 +33,10 @@ def _evidence(n: int) -> dict:
                    Next_Target="more")
 
 
-_CHOICE = dict(Reversibility="Easy", Review_Trigger="On 2027-03-01")
+_CHOICE = dict(Reversibility="Easy", Review_Trigger="On 2027-03-01", Next_Target="more")
 
 HEALTHY: Dict[str, dict] = {
-    "PER-001": _record("Persona", []),
+    "PER-001": _record("Persona", ["informed-by → CFD-002, CFD-003"]),
     "CFD-001": _record("Problem", [], Next_Target="more", Who="a", Pain="b", Cost="c", Why_Now="d",
                        What_Is_Impossible="e"),
     "CFD-002": _evidence(2),
@@ -44,15 +44,16 @@ HEALTHY: Dict[str, dict] = {
     "CFD-013": _record("Value", ["derived-from → CFD-001", "supported-by → CFD-002, CFD-003"],
                        Next_Target="more", Framing="Negative Removal", Value_Unit="minutes a week",
                        Desire_Tier="3 (asked for it)"),
-    "KPI-001": _record("Metric", ["informed-by → CFD-002"], Baseline="90", Target="5", Window="30 days",
-                       Kill_Threshold="above 30"),
+    "KPI-001": _record("Metric", ["informed-by → CFD-002, CFD-003"], Baseline="90", Target="5",
+                       Window="30 days", Kill_Threshold="above 30", Feeds_Decision="keep building or stop"),
     "FEA-001": _record("Feature", ["derived-from → CFD-013", "designed-for → KPI-001"],
                        Class="Outcome", Priority="P0", Next_Target="more"),
-    "UJ-001": _record("Journey", ["designed-for → PER-001", "requires → FEA-001", "informed-by → CFD-002"],
-                      Trigger="a price changes", Value_Moment="every screen shows it"),
+    "UJ-001": _record("Journey", ["designed-for → PER-001, KPI-001", "requires → FEA-001",
+                                  "derived-from → CFD-013"],
+                      Kind="Core", Trigger="a price changes", Value_Moment="every screen shows it"),
     "BR-001": _record("Rule", ["informed-by → CFD-001", "constrains → FEA-001"], Kind="Product Type", **_CHOICE),
     "BR-002": _record("Rule", ["informed-by → CFD-001"], Kind="Target", **_CHOICE),
-    "TECH-001": _record("Decision", ["informed-by → CFD-002"], Kind="Reuse", **_CHOICE),
+    "TECH-001": _record("Decision", ["informed-by → CFD-002, CFD-003"], Kind="Reuse", **_CHOICE),
     "EPIC-01": _record("Epic", ["implements → FEA-001, UJ-001"], Status=None, Confidence=None,
                        Source=None, State="In Progress", Goal="One sentence."),
     "TEST-001": _record("Test", ["verifies → FEA-001"], Confidence=None, Source=None, Kind="Journey",
@@ -60,15 +61,16 @@ HEALTHY: Dict[str, dict] = {
     "TEST-002": _record("Test", ["verifies → UJ-001"], Confidence=None, Source=None, Kind="Manual",
                         Result="not run"),
     "CFD-015": _record("Reading", ["monitors → KPI-001", "supports → CFD-013"], Evidence_Tier="1",
-                       Value="4 minutes", Window="3 weeks"),
+                       Value="4 minutes", Window="3 weeks", Next_Target="more"),
     "CFD-016": _record("Feedback", ["supports → CFD-018"], Evidence_Tier="3", Channel="email",
-                       Disposition="Explore next"),
+                       Disposition="Explore next", Next_Target="more"),
     "CFD-018": _record("Opportunity", ["supported-by → CFD-016, CFD-002", "designed-for → KPI-001"],
                        Next_Target="more"),
     "LL-001": _record("Lesson", ["derived-from → EPIC-01"], Confidence=None, Rule="do this", Why="that",
                       How_To_Apply="then", Verified="2027-02-01"),
 }
-HEALTHY["UJ-001"]["sections"]["Steps"] = "1. Open. 2. Publish."
+HEALTHY["FEA-001"]["sections"]["Done When"] = "Every screen shows the change."
+HEALTHY["UJ-001"]["sections"]["Steps"] = "1. Open.\n2. Publish."
 HEALTHY["TEST-001"]["sections"]["Scenario"] = "Given, when, then."
 HEALTHY["TEST-002"]["sections"]["Scenario"] = "Given, when, then."
 HEALTHY["EPIC-01"]["sections"]["Session State"] = "Next: write TEST-001."

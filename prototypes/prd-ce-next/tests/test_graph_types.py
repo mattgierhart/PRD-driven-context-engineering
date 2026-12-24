@@ -11,7 +11,7 @@ import subprocess
 
 import pytest
 
-from graph_helpers import AFTER, HEALTHY, bend, check, run, sg, write_graph
+from graph_helpers import AFTER, HEALTHY, PLUGIN, bend, check, run, sg, write_graph
 
 TODAY = "2027-04-01"
 
@@ -45,7 +45,11 @@ BROKEN = [
     ("invalid-value", "CFD-013", dict(Desire_Tier="9")),
     ("invalid-value", "EPIC-01", dict(State="Nearly")),
     ("invalid-value", "FEA-001", dict(Confidence="High")),
+    ("missing-field", "PER-001", dict(drop="Source")),
+    ("invalid-value", "UJ-001", dict(Kind="Admin")),
+    ("invalid-value", "BR-001", dict(Status="Withdrawn")),  # an old word, never a new one
     ("wrong-home", "CFD-030", dict(links=["supports → CFD-001"], Type="Feature")),
+    ("wrong-home", "CFD-030", dict(links=["informed-by → CFD-002"], Type="Persona")),
     # BR-001 constrains FEA-001 in this graph; a limit is not a reason to exist.
     ("orphan-feature", "FEA-001", dict(links=["requires → FEA-002"], Confidence="1/5 (guess)")),
     ("epic-without-specs", "EPIC-01", dict(links=["depends-on → EPIC-02"])),
@@ -55,18 +59,30 @@ BROKEN = [
     ("unsigned-acceptance", "BR-001", dict(Status="Accepted")),
     ("unsigned-acceptance", "TECH-001", dict(Status="Accepted")),
     ("speculation", "CFD-016", dict(Status="Accepted", Evidence_Tier="5")),
+    ("builder-assumes", "CFD-013", dict(Status="Accepted", Desire_Tier="5 (we think so)")),
     ("over-claimed", "CFD-013", dict(Confidence="4/5 (hope)")),
     ("next-target", "FEA-001", dict(drop="Next Target")),
+    ("next-target", "BR-001", dict(drop="Next Target")),
+    ("next-target", "TECH-001", dict(drop="Next Target")),
+    ("next-target", "CFD-015", dict(drop="Next Target")),
+    ("next-target", "CFD-016", dict(drop="Next Target")),
     ("missing-tier", "CFD-015", dict(drop="Evidence Tier")),
     ("orphan-evidence", "CFD-030", dict(links=[], Type="Feedback")),
     ("unsupported-claim", "CFD-030", dict(links=["designed-for → KPI-001"], Type="Opportunity")),
     ("expected-field", "KPI-001", dict(drop="Kill Threshold")),
+    ("expected-field", "KPI-001", dict(drop="Feeds Decision")),
+    ("expected-field", "FEA-001", dict(drop="Done When")),
     ("expected-field", "UJ-001", dict(drop="Steps")),
+    ("expected-field", "UJ-001", dict(drop="Kind")),
     ("expected-field", "EPIC-01", dict(drop="Session State")),
     ("expected-field", "CFD-016", dict(drop="Disposition")),
     ("expected-link", "CFD-013", dict(links=["supported-by → CFD-002, CFD-003"])),
     ("expected-link", "FEA-001", dict(links=["derived-from → CFD-013"])),
-    ("expected-link", "UJ-001", dict(links=["requires → FEA-001", "informed-by → CFD-002"])),
+    ("expected-link", "PER-001", dict(links=[], Confidence="1/5 (a guess)")),
+    ("expected-link", "UJ-001", dict(links=["requires → FEA-001", "designed-for → KPI-001",
+                                            "derived-from → CFD-013"])),
+    ("core-journey-kpi", "UJ-001", dict(links=["requires → FEA-001", "designed-for → PER-001",
+                                               "derived-from → CFD-013"])),
     ("expected-link", "CFD-018", dict(links=["supported-by → CFD-016, CFD-002"])),
     ("expected-link", "LL-001", dict(links=[])),
     ("one-way-door", "TECH-001", dict(Reversibility="One-way")),
@@ -80,30 +96,87 @@ def test_each_check_fires_on_a_broken_record(tmp_path, rule, rid, change):
     assert hits[0].severity == sg.RULES[rule]
 
 
-@pytest.mark.parametrize("rid", ["FEA-001", "UJ-001", "KPI-001", "BR-001", "TECH-001"])
-def test_borrowed_confidence(tmp_path, rid):
-    links = HEALTHY[rid]["links"]
-    with_none = [x for x in links if not x.startswith(sg.SOURCE_LINKS)]
-    root = write_graph(tmp_path / "strong", bend(rid, links=with_none + ["informed-by → CFD-002"], Confidence="3/5 (x)"))
-    assert not found(root, "over-claimed", rid)  # CFD-002 is 3/5
-    root = write_graph(tmp_path / "above", bend(rid, links=with_none + ["informed-by → CFD-002"], Confidence="4/5 (x)"))
-    assert "borrow only 3/5" in found(root, "over-claimed", rid)[0].message
-    root = write_graph(tmp_path / "alone", bend(rid, links=with_none, Confidence="2/5 (x)"))
-    assert "borrow only 1/5" in found(root, "over-claimed", rid)[0].message
-    root = write_graph(tmp_path / "honest", bend(rid, links=with_none, Confidence="1/5 (x)"))
+BORROWERS = ["FEA-001", "UJ-001", "KPI-001", "PER-001", "BR-001", "TECH-001"]
+
+
+def rests_on(rid, sources, confidence):
+    """The healthy graph with `rid` resting only on these records, and stating this confidence."""
+    kept = [x for x in HEALTHY[rid]["links"] if not x.startswith(sg.SOURCE_LINKS)]
+    links = kept + ([f"informed-by → {sources}"] if sources else [])
+    graph = bend(rid, links=links, Confidence=f"{confidence}/5 (x)")
+    graph["CFD-005"] = bend("CFD-002", Confidence="4/5 (paid)", Evidence_Tier="1")["CFD-002"]
+    return graph
+
+
+# CFD-002 and CFD-003 are 3/5 evidence, CFD-005 is 4/5 evidence, CFD-018 is a claim that earned 2/5.
+@pytest.mark.parametrize("sources,ceiling", [
+    ("", 1),
+    ("CFD-005", 1),                    # one record is a single data point, however strong
+    ("CFD-002, CFD-003", 2),
+    ("CFD-018", 2),                    # a claim lends what it has earned
+    ("CFD-018, CFD-005", 2),           # the strong interview beside it lifts nothing
+    ("CFD-002, CFD-003, CFD-005", 3),  # three strong records would earn a claim 3/5
+    ("CFD-018, CFD-002, CFD-003, CFD-005", 3),
+])
+@pytest.mark.parametrize("rid", BORROWERS)
+def test_borrowed_confidence(tmp_path, rid, sources, ceiling):
+    root = write_graph(tmp_path / "at", rests_on(rid, sources, ceiling))
     assert not found(root, "over-claimed", rid)
+    root = write_graph(tmp_path / "above", rests_on(rid, sources, ceiling + 1))
+    assert f"borrow only {ceiling}/5" in found(root, "over-claimed", rid)[0].message
 
 
-def test_borrowed_confidence_ignores_inactive_and_missing_sources(tmp_path):
-    graph = bend("BR-001", links=["informed-by → CFD-002, CFD-999"], Confidence="2/5 (x)")
-    graph["CFD-002"]["fields"]["Status"] = "Superseded"
-    assert found(write_graph(tmp_path, graph), "over-claimed", "BR-001")
+@pytest.mark.parametrize("confidence,fires", [(2, False), (4, True)])
+def test_a_strong_interview_cannot_lift_a_rule_past_its_claim(tmp_path, confidence, fires):
+    """On the signage graph: CFD-012 is a 2/5 claim and CFD-005 a 4/5 interview."""
+    shutil.copytree(AFTER, tmp_path / "signage")
+    (tmp_path / "signage" / "SoT" / "SoT.BUSINESS_RULES.md").write_text(
+        f"## BR-001 | Undercut\n\n- **Type:** Rule\n- **Confidence:** {confidence}/5 (x)\n"
+        "- `informed-by → CFD-012, CFD-005`\n", encoding="utf-8")
+    hits = found(tmp_path / "signage", "over-claimed", "BR-001")
+    assert bool(hits) is fires
+    if fires:
+        assert "borrow only 2/5 (strongest record it rests on: CFD-012)" in hits[0].message
+
+
+def test_linking_one_record_twice_counts_once(tmp_path):
+    graph = bend("BR-001", links=["informed-by → CFD-002", "derived-from → CFD-002"])
+    graph["CFD-002"]["links"].append("supports → BR-001")
+    assert "borrow only 1/5" in found(write_graph(tmp_path, graph), "over-claimed", "BR-001")[0].message
+
+
+def test_only_evidence_or_a_checked_record_lends(tmp_path):
+    graph = bend("BR-001", links=["informed-by → LL-001, TEST-001, BR-040, BR-041"])
+    graph["BR-040"] = graph["BR-041"] = {"fields": {"Confidence": "5/5 (v1)"}, "links": [], "sections": {}}
+    assert "borrow only 1/5" in found(write_graph(tmp_path / "rule", graph), "over-claimed", "BR-001")[0].message
+    graph = bend("BR-001", links=["informed-by → CFD-040, CFD-041"])
+    graph["CFD-040"] = graph["CFD-041"] = {"fields": {"Confidence": "3/5 (v1)"}, "links": [], "sections": {}}
+    assert not found(write_graph(tmp_path / "v1-evidence", graph), "over-claimed", "BR-001")
+
+
+@pytest.mark.parametrize("status", ["Rejected", "Superseded", "Deprecated", "Withdrawn"])
+def test_inactive_and_missing_sources_lend_and_support_nothing(tmp_path, status):
+    graph = bend("BR-001", links=["informed-by → CFD-002, CFD-003, CFD-999"])
+    assert not found(write_graph(tmp_path / "active", graph), "over-claimed", "BR-001")
+    graph["CFD-002"]["fields"]["Status"] = status
+    root = write_graph(tmp_path / status, graph)
+    assert found(root, "over-claimed", "BR-001")
+    assert "CFD-002" not in [r.id for r in sg.support_sets(sg.load_graph(root), "CFD-001")[0]]
 
 
 def test_a_source_lends_only_what_it_earned(tmp_path):
     graph = bend("CFD-001", Confidence="5/5 (hope)")  # two supporting records earn 2/5
     graph["BR-002"]["fields"]["Confidence"] = "3/5 (x)"
     assert "borrow only 2/5" in found(write_graph(tmp_path, graph), "over-claimed", "BR-002")[0].message
+
+
+def test_a_chain_of_choices_lends_what_the_first_one_borrowed(tmp_path):
+    graph = bend("BR-002", links=["informed-by → BR-001"])
+    graph["TECH-001"]["links"] = ["derived-from → BR-002"]
+    assert not found(write_graph(tmp_path / "honest", graph), "over-claimed")
+    graph["BR-001"]["links"] = ["informed-by → CFD-002"]
+    assert {f.id for f in found(write_graph(tmp_path / "thin", graph), "over-claimed")} == \
+        {"BR-001", "BR-002", "TECH-001"}
 
 
 def test_two_records_cannot_vouch_for_each_other(tmp_path):
@@ -119,8 +192,10 @@ def test_accepted_with_decided_by_passes_even_at_two_of_five(tmp_path):
 
 
 def test_one_way_door_passes_on_strong_evidence(tmp_path):
-    root = write_graph(tmp_path, bend("TECH-001", Reversibility="One-way", Confidence="3/5 (x)"))
-    assert not found(root, "one-way-door")
+    graph = bend("TECH-001", links=["informed-by → CFD-002, CFD-003, CFD-005"], Reversibility="One-way",
+                 Confidence="3/5 (x)")
+    graph["CFD-005"] = HEALTHY["CFD-002"]
+    assert not [f for f in check(write_graph(tmp_path, graph), "TECH-001") if f.severity != "info"]
 
 
 def test_table_stakes_at_p0(tmp_path):
@@ -146,6 +221,54 @@ def test_scope_bloat(tmp_path):
     assert not found(features(tmp_path, "too-few", ["P0", "P2", "P2", "P3"]), "scope-bloat")
 
 
+def test_builder_assumes_only_stops_an_acceptance(tmp_path):
+    assert not found(write_graph(tmp_path / "open", bend("CFD-013", Desire_Tier="5")), "builder-assumes")
+    asked = bend("CFD-013", Status="Accepted", Desire_Tier="4 (agrees when prompted)")
+    assert not found(write_graph(tmp_path / "asked", asked), "builder-assumes")
+
+
+def test_feature_coverage(tmp_path):
+    graph = bend("PER-001")
+    graph["FEA-002"] = HEALTHY["FEA-001"]
+    assert [f.id for f in found(write_graph(tmp_path / "gap", graph), "feature-coverage")] == ["FEA-002"]
+    graph["UJ-002"] = bend("UJ-001", links=["requires → FEA-002"])["UJ-001"]
+    assert not found(write_graph(tmp_path / "used", graph), "feature-coverage")
+    graph["UJ-002"]["fields"]["Status"] = "Rejected"
+    assert found(write_graph(tmp_path / "rejected-journey", graph), "feature-coverage")
+    graph["FEA-002"] = bend("FEA-001", Status="Rejected")["FEA-001"]
+    assert not found(write_graph(tmp_path / "rejected-feature", graph), "feature-coverage")
+    none = {k: v for k, v in graph.items() if not k.startswith("UJ-")}
+    assert not found(write_graph(tmp_path / "no-journey-yet", none), "feature-coverage")
+
+
+def test_a_v1_journey_that_names_a_feature_covers_it(tmp_path):
+    graph = bend("PER-001")
+    graph["FEA-002"] = HEALTHY["FEA-001"]
+    graph["UJ-101"] = {"fields": {"Steps": "opens FEA-002"}, "links": [], "sections": {}}
+    assert not found(write_graph(tmp_path, graph), "feature-coverage")
+
+
+def test_only_core_journeys_need_a_metric(tmp_path):
+    links = ["requires → FEA-001", "designed-for → PER-001", "derived-from → CFD-013"]
+    for kind in ("Onboarding", "Recovery", "Power User"):
+        root = write_graph(tmp_path / kind, bend("UJ-001", links=links, Kind=kind))
+        assert not [f for f in check(root, "UJ-001") if f.severity != "info"]
+
+
+def test_mega_journey(tmp_path):
+    def journey(name, steps):
+        graph = bend("UJ-001")
+        graph["UJ-001"]["sections"]["Steps"] = steps
+        graph["UJ-001"]["sections"]["Friction"] = "1. Not a step."
+        return found(write_graph(tmp_path / name, graph), "mega-journey")
+
+    numbered = [f"{n}. Step." for n in range(1, 16)]
+    assert "15 numbered steps" in journey("fifteen", "\n".join(numbered))[0].message
+    assert not journey("fourteen", "\n".join(numbered[:14]))
+    assert journey("grouped", "\n".join(["#### Set up"] + numbered[:8] + ["#### Publish"] + numbered[8:]))
+    assert not journey("bullets", "\n".join(["1. Step."] + ["- a note"] * 20))
+
+
 def test_conflicts_between_active_records(tmp_path):
     graph = bend("BR-002", links=["informed-by → CFD-001", "conflicts-with → BR-001"])
     hits = found(write_graph(tmp_path / "open", graph), "conflict")
@@ -155,10 +278,28 @@ def test_conflicts_between_active_records(tmp_path):
 
 
 def test_unknown_ids_and_untyped_records_do_not_pass_quietly(tmp_path):
-    root = write_graph(tmp_path, HEALTHY)
+    root = write_graph(tmp_path, bend("PER-001", drop="Type"))
     assert run("--repo", str(root), "check", "FEA-999").returncode == 1
     out = run("--repo", str(root), "check", "PER-001")
     assert out.returncode == 0 and "type checks did not run: PER-001" in out.stdout
+
+
+def test_a_withdrawn_proposal_is_rejected_with_the_reason(tmp_path):
+    root = write_graph(tmp_path, bend("BR-002", Status="Rejected (withdrawn)"))
+    assert not found(root, "invalid-value", "BR-002")
+    assert not sg.load_graph(root).records["BR-002"].active
+
+
+def test_the_protocol_lists_every_type_field_and_value():
+    protocol = " ".join((PLUGIN / "shared" / "graph-protocol.md").read_text(encoding="utf-8").split())
+    for t in sg.TYPES.values():
+        row = re.search(rf"\| `{t.name}` \({t.prefix}\)[^|]*\|[^|]*\|([^|]*)\|", protocol)
+        assert row, t.name
+        fields = [sg.label(k) for k in t.required + t.expected if k not in sg.SOURCED]
+        assert "same as Rule" in row.group(1) or [f for f in fields if f not in row.group(1)] == [], t.name
+        for key, values in t.values.items():
+            if key not in ("status", "priority", "desire_tier"):  # those two are written as ranges
+                assert re.search(rf"`{sg.label(key)}`: {', '.join(values)}\.", protocol), (t.name, key)
 
 
 def test_docstring_lists_every_rule_with_its_severity():
@@ -237,6 +378,19 @@ def test_readme_gives_only_metrics(tmp_path):
     assert "Run it" not in graph.records["KPI-001"].body
     assert not graph.mentioned_ids & {"CFD-900", "BR-050"}
     assert json.loads(run("--repo", str(root), "--json", "next-id", "KPI").stdout)["ids"] == ["KPI-005"]
+
+
+def test_json_and_repo_work_on_either_side_of_the_command(tmp_path):
+    root = str(write_graph(tmp_path, HEALTHY))
+    for command in (["orient", "--for", "build"], ["related", "CFD-001"], ["next-id", "CFD"], ["check", "CFD-001"],
+                    ["delta", "--against", root]):
+        before = run("--repo", root, "--json", *command)
+        assert before.returncode == 0 and json.loads(before.stdout)
+        flags_first = [command[0], "--json", "--repo", root, *command[1:]]
+        for args in ([*command, "--json", "--repo", root], flags_first, ["--json", *command, "--repo", root],
+                     ["--repo", root, *command, "--json"]):
+            assert run(*args).stdout == before.stdout, args
+    assert run("--repo", root, "check").stdout.startswith("Check:")  # text stays the default
 
 
 # ----------------------------------------------------------------------------- orient --for
@@ -365,7 +519,7 @@ def test_delta_covers_every_file_and_a_moved_target(tmp_path):
     assert {r["id"] for r in data["added"]} == {"FEA-001", "UJ-001", "BR-001", "BR-002", "TECH-001", "EPIC-01",
                                                "TEST-001", "TEST-002", "LL-001"}
     assert data["changed"] == [{"id": "KPI-001", "changes": [{"field": "target", "before": "5", "after": "20"}]}]
-    assert data["borrowed_confidence_changes"] == [{"id": "KPI-001", "before": 3, "after": 1}]
+    assert data["borrowed_confidence_changes"] == [{"id": "KPI-001", "before": 2, "after": 1}]
 
 
 def test_delta_since_reads_the_same_files_as_the_working_tree(tmp_path):

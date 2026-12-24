@@ -41,7 +41,9 @@ Run these five steps every time, whatever the playbook.
 3. **Work.** Follow the playbook with the person. Ask its questions in order, one or two at a time.
 4. **Write.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    Reconcile each finding, get IDs from `next-id [PREFIX]`, and write records with typed links.
-   Status is always `Proposed`. [Decide only: how a record becomes Accepted.]
+   You write `Proposed`. Set `Accepted` or `Rejected` only on the person's explicit word, changing
+   only `Status` and adding `**Decided By:**` with their role, the date, and their words.
+   [Check only: replace this step. Check writes nothing; it gives paste-ready words.]
 5. **Check and report.** Run `check` on the records you touched and fix every error. Then run
    `delta` and report in this shape:
 
@@ -73,3 +75,6 @@ Hand-offs: <anything for another verb, as a suggestion>
 | `next-id [PREFIX]` | The next free ID and the file that owns the prefix |
 | `check [IDs]` | Protocol checks (exit 1 on errors) |
 | `delta --since HEAD` | What changed in the graph; `--against <folder>` outside git |
+
+Add `--json` for machine-readable output and `--repo <path>` when not in the project root, before or
+after the command.

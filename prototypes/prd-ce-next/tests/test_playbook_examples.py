@@ -97,7 +97,7 @@ def test_worked_examples_pass_check(path, tmp_path):
 GOOD = """Story.
 
 ```markdown
-## BR-001 | We build a slice for small venues
+## BR-001 | We undercut chain-priced tools for small venues
 
 - **Type:** Rule
 - **Kind:** Product Type
@@ -113,7 +113,7 @@ GOOD = """Story.
 
 - **Type:** Metric
 - **Status:** Proposed
-- **Confidence:** 3/5 (CFD-004)
+- **Confidence:** 1/5 (one interview, CFD-004)
 - **Source:** Shape session, 2026-12-16
 - `informed-by → CFD-004`
 ```

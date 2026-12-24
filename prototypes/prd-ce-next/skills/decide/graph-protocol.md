@@ -15,7 +15,7 @@ names it in `Source` and `supports` no claim.
 - **Type:** Hypothesis
 - **Status:** Proposed
 - **Confidence:** 2/5 (three supporting records)
-- **Next Target:** Would move to 3/5 if five owners with 3+ screens describe the same need
+- **Next Target:** Would move to 3/5 if three owners with 3+ screens describe the same need
 - **Source:** Competitive landscape session, 2026-12-12
 - **Kill Criteria:** Fewer than 3 of 10 owners take a paid pilot within 30 days
 
@@ -54,7 +54,7 @@ and Lesson need only `Type` and what is bold. **Should have** (`check` warns): t
 | `Hypothesis` (CFD) | A testable bet | Kill Criteria | `supported-by →` evidence |
 | `Landscape` (CFD) | The alternatives and the gap they leave | Coverage Note, if thin | same |
 | **Shape** (all `designed-for →` the Target rule) ||||
-| `Value` (CFD), a claim | What someone gains when a pain goes away | Framing, Value Unit, Desire Tier | `derived-from →` the pain record it answers; `supported-by →` evidence that people want it |
+| `Value` (CFD), a claim | What someone gains when a pain goes away | Framing, Value Unit, Desire Tier | `derived-from →` the pain record it answers; `supported-by →` evidence of loss or wish |
 | `Metric` (KPI) | How we would know it works | Baseline, Target, Window (with its last day, `2027-01-31`), Kill Threshold, Feeds Decision | `informed-by →` the baseline's evidence |
 | `Feature` (FEA) | Something we could offer | **Class**, **Priority**, `### Done When` | `derived-from →` or `informed-by →` the CFD or BR record that is its reason (required, unless an active feature `requires` it; a KPI link passes too); `designed-for → KPI` at P0 or P1; `requires → FEA` |
 | `Persona` (PER) | Who a journey is for | | `informed-by →` evidence |
@@ -119,8 +119,8 @@ Build corrects. Check writes nothing. Hand over in a record: the next session se
 
 **Evidence tier** is the kind of signal, 1 strongest:
 
-1. **Paid:** invoices, subscriptions, a budgeted job post.
-2. **Workaround:** spreadsheets, scripts, hired help, manual routines.
+1. **Paid:** invoices, subscriptions, hired help, a budgeted job post.
+2. **Workaround:** spreadsheets, scripts, manual routines.
 3. **Costed complaint:** "This costs me five hours every Friday".
 4. **Complaint:** "This is annoying", no cost.
 5. **Speculation:** "Users probably want…". Never accept it.
@@ -185,8 +185,8 @@ Run `related` on the key nouns, then pick the case:
 editing an accepted record or its evidence. An epic starts `Planned`; `In Progress`, `Complete`
 (their words go in `Completed`) and `Rejected` need the person's word.
 
-**Who accepts.** Only the person, and any yes will do: "looks good", "go ahead", a tap. It covers every
-record you just showed, by ID, and no other. Silence, or a question, is not one.
+**Who accepts.** Only the person, and any yes will do: "looks good", "go ahead", a tap. It covers
+records you showed, by ID, or they say they read; no others. Silence, or a question, is not one.
 
 **Make it easy.** Show each record in a line, with the evidence behind it. Then use the app's choice
 prompt, if it has one (`AskUserQuestion` in Claude Code): Accept all · Accept some · Change something ·

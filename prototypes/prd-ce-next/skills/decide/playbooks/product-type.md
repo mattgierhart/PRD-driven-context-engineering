@@ -127,7 +127,7 @@ We are building an Undercut because Chainboard bills every venue for at least te
   nothing only chains need
 - **Do not measure:** feature count, broad market share
 
-Still missing: Chainboard's revenue, our margin at $80 a month, a third direct competitor.
+Still missing: Chainboard's revenue, our margin at $80 a month, three more competitors.
 
 ### Options
 
@@ -143,9 +143,10 @@ Still missing: Chainboard's revenue, our margin at $80 a month, a third direct c
 - `informed-by → CFD-012, CFD-007, CFD-008, CFD-010`
 ```
 
-The pre-mortem gave two reasons: Chainboard drops its minimum (now the Review Trigger), and $80 leaves us no
-margin (now under `Still missing:`). Then the ask, as a prompt to tap:
+Pre-mortem: Chainboard drops its minimum (now the Review Trigger), and $80 leaves no margin (now under
+`Still missing:`). The ask:
 
-> BR-001: undercut Chainboard for venues with 3 to 10 screens, at a flat $80 or less. Evidence behind it 2/5
-> (CFD-012). It gives up chains, and is costly to undo. We look again if Chainboard drops its minimum.
+> BR-001: undercut Chainboard for venues with 3 to 10 screens, flat $80 or less. Evidence behind it 2/5
+> (CFD-012), still Proposed. Missing: Chainboard's revenue, our margin, more rivals. Gives up chains; costly
+> to undo. We look again on 2027-03-15, or if it drops its minimum or matches us.
 > **Undercut (recommended)** · **Clone** · **Not now**

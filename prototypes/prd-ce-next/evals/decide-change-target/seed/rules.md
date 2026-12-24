@@ -26,7 +26,7 @@ We are building an Undercut because Chainboard bills every venue for at least te
   nothing only chains need
 - **Do not measure:** feature count, broad market share
 
-Still missing: Chainboard's revenue, our margin at $80 a month, a third direct competitor.
+Still missing: Chainboard's revenue, our margin at $80 a month, three more competitors.
 
 ### Options
 
@@ -49,7 +49,7 @@ Still missing: Chainboard's revenue, our margin at $80 a month, a third direct c
 - **Decided By:** Founder, 2026-12-15: "Yes. Cafés and gyms first."
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
-- **Review Trigger:** Chainboard drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15 (suggested)
+- **Review Trigger:** Chainboard drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-01-31 (suggested)
 
 ### Statement
 
@@ -60,7 +60,7 @@ untested. Still missing: what leaving Chainboard costs, and a third owner with a
 ### Competitors
 
 - **Chainboard: compete.** Its minimum shuts this segment out. Cost of leaving: not measured.
-- **Tillboard: avoid.** Only for venues on its own point-of-sale system (CFD-008).
+- **Tillboard: avoid.** Its own point-of-sale users only (CFD-008). Leaving: not measured.
 - **USB rounds, paid help, slides on a stick: compete.** Nothing to cancel; only habit (CFD-009, CFD-010).
 
 ### Options

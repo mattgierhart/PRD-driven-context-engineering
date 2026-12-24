@@ -1,4 +1,7 @@
-"""Tests for the Check verb: scripts/verdict.py in full, and the promises its text makes.
+"""Tests for the Check verb: its two scripts in full, and the promises its text makes.
+
+The worst thing Check can do is say PASS when it should not. The section "wrong PASSes" holds every
+one found so far, by a reviewer or by bending a sound project one record at a time.
 
 @verifies P6-015 (prototype: Check's verdict for a move between verbs)
 
@@ -18,13 +21,61 @@ from pathlib import Path
 
 import pytest
 
-from graph_helpers import AFTER, HEALTHY, PLUGIN, bend, sg, write_graph
+from graph_helpers import AFTER, HEALTHY, PLUGIN, sg, write_graph
 
 SKILL = PLUGIN / "skills" / "check"
 SCRIPT = SKILL / "scripts" / "verdict.py"
 BEFORE = AFTER.parent / "before"
 MOVES = ("decide", "shape", "build", "learn", "explore")
 NEVER = "readiness.py"
+RIVALS = ("Direct", "Direct", "Direct", "Adjacent", "Adjacent", "Workaround", "Do-nothing")
+FEEDBACK = "SoT/SoT.customer_feedback.md"
+SIGNED = 'Founder, 2026-12-15: "Yes, this one."'
+
+
+def row(rtype, links, sections=None, **fields) -> dict:
+    base = {"Type": rtype, "Status": "Proposed", "Confidence": "2/5 (basis)", "Source": "test, 2026-12-10",
+            "Next Target": "ask three more"}
+    base.update({k.replace("_", " "): v for k, v in fields.items()})
+    return {"fields": base, "links": links, "sections": sections or {}}
+
+
+def make_sound() -> dict:
+    """The healthy graph, complete enough for every move: a full Landscape, and an epic whose tests passed."""
+    graph = copy.deepcopy(HEALTHY)
+    graph["CFD-020"] = row("Landscape", [])
+    for n, category in enumerate(RIVALS, 21):
+        graph[f"CFD-0{n}"] = row("Competitor", ["part-of → CFD-020", "supports → CFD-020"], Category=category,
+                                 Evidence_Tier="2", Confidence="3/5 (specific)", sections={
+                                     "What we saw": "Venues use it for one screen and give up when a second price changes."})
+    graph["EPIC-01"]["fields"]["State"] = "Testing"
+    for test in ("TEST-001", "TEST-002"):
+        graph[test]["fields"]["Result"] = "Passing, 2026-12-20"
+    return graph
+
+
+SOUND = make_sound()
+
+
+def change(rid, links=None, drop="", graph=None, like="", **fields) -> dict:
+    """The sound graph with one record bent, or added as a copy of `like`."""
+    graph = copy.deepcopy(graph or SOUND)
+    rec = graph.setdefault(rid, copy.deepcopy(SOUND[like]) if like else {"fields": {}, "links": [], "sections": {}})
+    if links is not None:
+        rec["links"] = links
+    rec["fields"].pop(drop, None)
+    rec["sections"].pop(drop, None)
+    rec["fields"].update({k.replace("_", " "): v for k, v in fields.items()})
+    return graph
+
+
+def without(*ids) -> dict:
+    return {i: r for i, r in copy.deepcopy(SOUND).items() if i not in ids}
+
+
+def untyped(*types) -> dict:
+    """The sound graph without any record of these types."""
+    return {i: r for i, r in copy.deepcopy(SOUND).items() if r["fields"]["Type"] not in types}
 
 
 def run(*args, script=SCRIPT, **env) -> subprocess.CompletedProcess:
@@ -35,66 +86,87 @@ def run(*args, script=SCRIPT, **env) -> subprocess.CompletedProcess:
 def verdict(root, *args) -> dict:
     out = run("--repo", root, "--json", *args)
     data = json.loads(out.stdout)
-    assert out.returncode == data["exit_code"] == {"PASS": 0, "WARN": 1, "BLOCK": 2}[data["verdict"]]
+    assert out.returncode == data["exit_code"] == {"PASS": 0, "WARN": 1, "BLOCK": 2, None: 3}[data["verdict"]]
     return data
 
 
-def without(*types) -> dict:
-    return {i: r for i, r in copy.deepcopy(HEALTHY).items() if r["fields"]["Type"] not in types}
-
-
-def built(**fields) -> dict:
-    """The healthy graph with its epic ready to leave the building."""
-    return bend("EPIC-01", State="Testing", **fields)
+def text(root, *args) -> list:
+    return run("--repo", root, *args).stdout.splitlines()
 
 
 def rules(data: dict) -> list:
     return [(b["id"], f["rule"]) for b in data["blockers"] for f in b["findings"]]
 
 
+def asked(data: dict) -> dict:
+    return {q["gap"]: q["ids"] for q in data["questions"]}
+
+
+def needs_rule(name: str):
+    return pytest.mark.skipif(name not in sg.RULES, reason=f"needs `{name}` in shared/scripts/sot_graph.py")
+
+
+needs_note = pytest.mark.skipif("coverage_note" not in Path(sg.__file__).read_text(encoding="utf-8"),
+                                reason="needs the Coverage Note field in shared/scripts/sot_graph.py")
+
 # ----------------------------------------------------------------------------- the verdict
 
 
-@pytest.mark.parametrize("project, move, expected", [
-    (BEFORE, "decide", "PASS"), (AFTER, "decide", "WARN"),
-    *[(p, m, "BLOCK") for p in (BEFORE, AFTER) for m in ("shape", "build", "learn", "explore")],
+@pytest.mark.parametrize("project, move, expected, first, hand_to", [
+    (BEFORE, "decide", "WARN", "no Landscape", "explore"),
+    (AFTER, "decide", "WARN", "CFD-011", "explore"),
+    *[(p, m, "BLOCK", "no Product Type rule and no Target rule", "decide")
+      for p in (BEFORE, AFTER) for m in ("shape", "build", "learn")],
 ], ids=lambda v: getattr(v, "name", v))
-def test_every_move_on_the_signage_example(project, move, expected):
+def test_every_move_on_the_signage_example(project, move, expected, first, hand_to):
     data = verdict(project, "--to", move)
-    assert data["verdict"] == expected
-    assert bool(data["missing"]) == (move != "decide")
+    top = data["to_fix"][0]
+    assert (data["verdict"], top["hand_to"]) == (expected, hand_to)
+    assert first in (top.get("id") or top["what"])
     if project == AFTER and move == "decide":
-        assert rules(data) == [("CFD-011", "landscape-quota")]
+        assert rules(data) == [("CFD-011", "landscape-quota")] and data["missing"] == []
 
 
 @pytest.mark.parametrize("move", MOVES)
 def test_a_sound_graph_passes_every_move_and_says_how_weak_it_is(tmp_path, move):
-    root = write_graph(tmp_path, built())
+    root = write_graph(tmp_path, SOUND)
     data = verdict(root, "--to", move)
-    assert (data["verdict"], data["blockers"], data["missing"]) == ("PASS", [], [])
+    assert (data["verdict"], data["to_fix"], data["elsewhere"]) == ("PASS", [], {"errors": [], "warnings": 0})
     assert data["weakest"]["confidence"] == 2  # a stated 2/5 is no warning, but it is never hidden
-    out = run("--repo", root, "--to", move)
-    first, second, third = out.stdout.splitlines()[:3]
-    assert first == f"PASS: the move to {move.title()}. The checks found nothing against it. The person decides."
-    assert second == "Fix first: nothing."
-    assert third.startswith("Weakest point: 2/5 on CFD-001")
+    first, why, fix, weakest = text(root, "--to", move)[:4]
+    assert first.startswith(f"PASS: the move to {move.title()}") and "so you decide" in first
+    assert "Still waiting for your yes or no: BR-001, BR-002" in first  # PASS is not the person's yes
+    assert why == "Why: at its weakest it rests on 2/5, stated honestly." and fix == "Fix first: nothing."
+    assert weakest.startswith("Weakest point: 2/5 on CFD-001")
 
 
-@pytest.mark.parametrize("rid, change, rule, expected", [
+def test_the_first_three_lines_say_whether_why_and_what_first(tmp_path):
+    lines = text(write_graph(tmp_path / "a", change("CFD-001", Confidence="5/5 (sure)")), "--to", "build")
+    assert lines[0] == "BLOCK: the move to Build. Stop."
+    assert lines[1].startswith("Why: CFD-001 (Title of CFD-001): states 5/5")
+    assert lines[2].startswith("Fix first: CFD-001: lower the score") and lines[2].endswith("→ Explore.")
+    assert lines[3].startswith("Weakest point: 2/5 on CFD-001")  # worth what it earns, not what it states
+    lines = text(write_graph(tmp_path / "b", untyped("Rule", "Feature")), "--to", "build")
+    assert lines[1].startswith("Why: there is no Product Type rule and no Target rule yet.")
+    assert lines[2] == "Fix first: write the Product Type rule and Target rule → Decide. Then Shape, then Build."
+    assert text(write_graph(tmp_path / "c", change("KPI-001", drop="Window")), "--to", "build")[0].endswith("Not yet.")
+
+
+@pytest.mark.parametrize("rid, bend, rule, expected", [
     ("FEA-001", dict(Confidence="4/5 (hope)"), "over-claimed", "BLOCK"),
     ("FEA-001", dict(drop="Class"), "missing-field", "BLOCK"),
     ("TECH-001", dict(Status="Accepted"), "unsigned-acceptance", "BLOCK"),
     ("KPI-001", dict(drop="Kill Threshold"), "expected-field", "WARN"),
     ("TECH-001", dict(Reversibility="One-way"), "one-way-door", "WARN"),
-    ("TECH-001", dict(links=["informed-by → CFD-002, CFD-003", "conflicts-with → BR-001"]), "conflict", "WARN"),
+    ("TECH-001", dict(links=["informed-by → CFD-002, CFD-003, BR-001", "conflicts-with → BR-001"]), "conflict", "WARN"),
 ])
-def test_any_error_blocks_and_any_warning_warns(tmp_path, rid, change, rule, expected):
-    data = verdict(write_graph(tmp_path, bend(rid, **change)), "--to", "build")
+def test_any_error_blocks_and_any_warning_warns(tmp_path, rid, bend, rule, expected):
+    data = verdict(write_graph(tmp_path, change(rid, **bend)), "--to", "build")
     assert data["verdict"] == expected and rule in {r for _, r in rules(data)}
 
 
 # Each must-not-lose item that the harvest marks "enforced", by its number there.
-@pytest.mark.parametrize("item, rid, change, rule", [
+@pytest.mark.parametrize("item, rid, bend, rule", [
     ("B-15", "CFD-001", dict(drop="Cost"), "problem-elements"),
     ("B-15", "CFD-018", dict(links=["designed-for → KPI-001"], Confidence="2/5 (hope)"), "over-claimed"),
     ("B-17", "KPI-001", dict(drop="Target"), "expected-field"),
@@ -102,7 +174,7 @@ def test_any_error_blocks_and_any_warning_warns(tmp_path, rid, change, rule, exp
     ("B-19", "TECH-001", dict(drop="Options"), "expected-field"),
     ("B-21", "EPIC-01", dict(links=[]), "epic-without-specs"),
     ("B-21", "TEST-001", dict(links=[]), "test-verifies-nothing"),
-    ("C-1", "CFD-030", dict(HEALTHY["CFD-002"]["fields"], links=[]), "orphan-evidence"),
+    ("C-1", "CFD-030", dict(like="CFD-002", links=[]), "orphan-evidence"),
     ("C-4", "FEA-001", dict(links=[]), "orphan-feature"),
     ("C-7", "BR-001", dict(links=["driven-by → CFD-001"]), "unknown-predicate"),
     ("C-11", "CFD-001", dict(Confidence="5/5 (sure)"), "over-claimed"),
@@ -110,126 +182,469 @@ def test_any_error_blocks_and_any_warning_warns(tmp_path, rid, change, rule, exp
     ("C-14", "CFD-001", dict(drop="Next Target"), "next-target"),
     ("C-21", "BR-001", dict(links=["informed-by → CFD-001, CFD-777"]), "unresolved-link"),
 ])
-def test_enforced(tmp_path, item, rid, change, rule):
-    data = verdict(write_graph(tmp_path, bend(rid, **change)), "--all")
+def test_enforced(tmp_path, item, rid, bend, rule):
+    data = verdict(write_graph(tmp_path, change(rid, **bend)), "--all")
     assert data["verdict"] in ("WARN", "BLOCK") and rule in {r for i, r in rules(data) if i == rid}, item
 
 
 def test_one_id_used_twice_blocks(tmp_path):
     """C-21, the other half."""
-    root = write_graph(tmp_path, HEALTHY)
+    root = write_graph(tmp_path, SOUND)
     (root / "PRD.md").write_text("# PRD\n\n## BR-001 | Said again\n\n- **Type:** Rule\n", encoding="utf-8")
     data = verdict(root, "--all")
     assert data["verdict"] == "BLOCK" and ("BR-001", "duplicate-id") in rules(data)
 
 
-def test_the_first_three_lines_carry_the_answer(tmp_path):
-    lines = run("--repo", write_graph(tmp_path, bend("CFD-001", Confidence="5/5 (sure)")), "--to", "build").stdout.splitlines()
-    assert lines[0].startswith("BLOCK: the move to Build. ")
-    assert lines[1].startswith("Fix first: CFD-001, over-claimed: states 5/5") and lines[1].endswith("Hand to Explore.")
-    assert lines[2].startswith("Weakest point: 2/5 on CFD-001")  # worth what it earns, not what it states
+def test_every_rule_has_a_fix_and_somebody_to_do_it(tmp_path):
+    """A BLOCK or WARN nobody can act on is the second-worst thing Check can do."""
+    module = verdict_module()
+    shared = {r for r, severity in sg.RULES.items() if severity != "info"}
+    own = set(re.findall(r"^  (?:error|warn) +([a-z-]+) ", module.__doc__, re.M))  # the list in the docstring
+    assert len(own) >= 15 and not (shared | own) - set(module.FIXES)
+    assert set(module.FIXES) - shared - own <= {"readiness-report", "rests-on-retired"}
+    for rid, verb in (("CFD-001", "explore"), ("CFD-013", "shape"), ("BR-001", "decide"), ("EPIC-01", "build"),
+                      ("CFD-015", "learn"), (FEEDBACK, "explore"), ("PRD.md", "shape"), ("NOPE-1", "you")):
+        assert module.hand_to(sg.load_graph(write_graph(tmp_path, SOUND)), "", rid) == verb
 
 
-@pytest.mark.parametrize("move, gone, verb, words", [
-    ("decide", {k for k, spec in sg.TYPES.items() if spec.kind == "claim"}, "explore", "no claim"),
-    ("shape", {"rule"}, "decide", "no Product Type rule and no Target rule"),
-    ("build", {"journey", "metric"}, "shape", "no metric and no journey"),
-    ("build", {"decision"}, "decide", "no build, buy or reuse decision"),
-    ("learn", {"test"}, "build", "no test on its specs"),
-    ("explore", {"feedback", "reading", "opportunity", "lesson"}, "learn", "a first round of Explore needs no check"),
+# ----------------------------------------------------------------------------- what has to exist first
+
+
+@pytest.mark.parametrize("move, gone, verb, words, expected", [
+    ("decide", ("Problem", "Pattern", "Opportunity"), "explore", "no claim about a problem", "BLOCK"),
+    ("decide", ("Landscape",), "explore", "no Landscape", "WARN"),
+    ("shape", ("Landscape",), "explore", "no Landscape", "WARN"),
+    ("shape", ("Rule",), "decide", "no Product Type rule and no Target rule", "BLOCK"),
+    ("build", ("Journey", "Metric"), "shape", "no metric and no journey", "BLOCK"),
+    ("build", ("Rule",), "decide", "no Product Type rule and no Target rule", "BLOCK"),
+    ("learn", ("Rule",), "decide", "no Product Type rule and no Target rule", "BLOCK"),
+    ("learn", ("Feature",), "shape", "no feature", "BLOCK"),
+    ("explore", ("Feedback", "Reading", "Opportunity", "Lesson"), "learn", "no feedback, reading, opportunity", "BLOCK"),
 ])
-def test_a_move_blocks_when_what_it_starts_from_does_not_exist(tmp_path, move, gone, verb, words):
-    graph = {i: r for i, r in built().items() if r["fields"]["Type"].lower() not in gone}
-    data = verdict(write_graph(tmp_path, graph), "--to", move)
-    assert data["verdict"] == "BLOCK"
-    assert [m["hand_to"] for m in data["missing"]] == [verb] and words in data["missing"][0]["what"]
+def test_a_move_needs_what_its_verb_and_the_earlier_ones_start_from(tmp_path, move, gone, verb, words, expected):
+    data = verdict(write_graph(tmp_path, untyped(*gone)), "--to", move)
+    assert data["verdict"] == expected
+    assert data["missing"][0]["hand_to"] == verb and words in data["missing"][0]["what"]
 
 
-def test_an_epic_still_in_progress_is_not_ready_for_learn(tmp_path):
-    data = verdict(write_graph(tmp_path, HEALTHY), "--to", "learn")
-    assert data["verdict"] == "BLOCK" and "Testing or Complete" in data["missing"][0]["what"]
+def test_the_first_gap_on_the_path_is_named_first(tmp_path):
+    """The three gaps between a claim and a release, in the order the moves run, not in the order of size."""
+    data = verdict(write_graph(tmp_path, untyped("Rule", "Feature", "Epic")), "--to", "learn")
+    assert [m["hand_to"] for m in data["missing"]] == ["decide", "shape", "build"]
+    assert [p["move"] for p in data["path"]] == ["decide", "shape", "build"]
 
 
-# ----------------------------------------------------------------------------- nothing to judge
+def test_a_wrong_claim_comes_before_a_missing_feature(tmp_path):
+    graph = untyped("Feature")
+    graph["CFD-001"]["fields"]["Confidence"] = "5/5 (sure)"
+    data = verdict(write_graph(tmp_path, graph), "--to", "build")
+    assert data["to_fix"][0]["id"] == "CFD-001" and "what" in data["to_fix"][1]
+
+
+def test_some_work_needs_no_technology_choice(tmp_path):
+    data = verdict(write_graph(tmp_path, untyped("Decision")), "--to", "build")
+    assert data["verdict"] == "PASS" and "no-technology-choice" in asked(data)
+
+
+@pytest.mark.parametrize("state, epic_words", [("In Progress", "EPIC-01 says `In Progress`"), ("Planned", "`Planned`")])
+def test_an_epic_that_is_not_finished_is_not_ready_for_learn(tmp_path, state, epic_words):
+    root = write_graph(tmp_path, change("EPIC-01", State=state))
+    data = verdict(root, "--to", "learn")
+    assert data["verdict"] == "BLOCK" and epic_words in data["missing"][0]["what"]
+    assert verdict(root, "--to", "learn", "EPIC-01")["verdict"] == "BLOCK"
+
+
+def test_the_first_round_of_explore_needs_no_check():
+    data = verdict(BEFORE, "--to", "explore")
+    assert data["verdict"] is None
+    lines = text(BEFORE, "--to", "explore")
+    assert lines[0].startswith("NO VERDICT NEEDED: the move to Explore.") and "go ahead" in lines[0]
+    assert not re.search(r"\b(PASS|WARN|BLOCK)\b", "\n".join(lines))
 
 
 def test_empty_and_untyped_graphs_block_and_never_pass(tmp_path):
     (tmp_path / "none").mkdir()
     (tmp_path / "fresh" / "SoT").mkdir(parents=True)
     (tmp_path / "fresh" / "PRD.md").write_text("# PRD\n", encoding="utf-8")
-    old = write_graph(tmp_path / "old", {"BR-001": {"fields": {"Status": "Active"}, "links": [], "sections": {}}})
-    for root, words in ((tmp_path / "none", "is it the project root?"), (tmp_path / "fresh", "no records yet"),
-                        (old, "1 record(s) have no Type from the protocol")):
-        for scope in (["--to", "decide"], ["--to", "shape"], ["--all"]):
+    dead = write_graph(tmp_path / "dead", change("CFD-001", Status="Rejected", graph={"CFD-001": SOUND["CFD-001"]}))
+    for root, words in ((tmp_path / "none", "there is no SoT/, PRD.md or epics/ in"), (tmp_path / "fresh", "no records yet"),
+                        (dead, "every record here is rejected or superseded")):
+        for scope in (["--to", "decide"], ["--to", "learn"], ["--all"]):
             data = verdict(root, *scope)
             assert data["verdict"] == "BLOCK" and words in data["missing"][0]["what"]
-            assert "Nothing to judge yet." in run("--repo", root, *scope).stdout.splitlines()[0]
 
 
-def test_a_mistyped_record_is_named_not_skipped(tmp_path):
-    typo = verdict(write_graph(tmp_path / "typo", bend("FEA-001", Type="Feture")), "--to", "build")
-    assert typo["verdict"] == "BLOCK" and "no feature" in typo["missing"][0]["what"]
-    assert "FEA-001" in typo["missing"][0]["what"] and typo["untyped"] == ["FEA-001"]
-    stray = bend("CFD-030", links=["informed-by → CFD-002"], Type="Feature")
-    data = verdict(write_graph(tmp_path / "stray", stray), "--to", "shape")
-    assert ("CFD-030", "wrong-home") in rules(data) and data["verdict"] == "BLOCK"
+def test_an_older_project_is_told_which_line_to_add_and_where(tmp_path):
+    old = write_graph(tmp_path, {i: {"fields": {"Status": "Active"}, "links": [], "sections": {}}
+                                 for i in ("BR-001", "BR-002", "CFD-001", "API-001")})
+    data = verdict(old, "--all")
+    assert data["verdict"] == "BLOCK" and "none of the 4 records has a Type line" in data["missing"][0]["what"]
+    assert data["missing"][0]["fix"].startswith("start with CFD-001: add `- **Type:** ")  # the first verb on the path
+    claim, rule = verdict(old, "--to", "shape")["missing"][:2]
+    assert claim["fix"].endswith("; or if CFD-001 already says it, give it `- **Type:** Problem`")
+    assert "or if one of BR-001, BR-002 already says it, give it `- **Type:** Rule` and `- **Kind:** Product Type`" in rule["fix"]
+    api = verdict(old, "API-001")
+    assert api["verdict"] == "BLOCK" and "no checks for API records" in api["missing"][0]["what"]
+
+
+# ----------------------------------------------------------------------------- wrong PASSes: the seven the reviews reproduced
+
+
+def test_wrong_pass_1_tests_that_never_ran(tmp_path):
+    for n, state in enumerate(("Testing", "Complete")):
+        graph = change("TEST-001", Result="Not run", graph=change("TEST-002", Result="Not run",
+                                                                  graph=change("EPIC-01", State=state)))
+        root = write_graph(tmp_path / str(n), graph)
+        data = verdict(root, "--to", "learn")
+        assert data["verdict"] == "BLOCK" and ("EPIC-01", "tests-never-run") in rules(data)
+        assert text(root, "--to", "learn")[2] == "Fix first: EPIC-01: run the tests and record the Result → Build."
+    assert verdict(write_graph(tmp_path / "c", graph), "--all")["verdict"] == "BLOCK"  # Complete says it was tested
+
+
+def test_wrong_pass_1b_some_tests_never_ran(tmp_path):
+    data = verdict(write_graph(tmp_path, change("TEST-002", Result="Not run")), "--to", "learn")
+    assert data["verdict"] == "WARN" and rules(data) == [("EPIC-01", "tests-not-run")]
+
+
+def test_wrong_pass_2_a_floor_nobody_looked_at(tmp_path):
+    for move in ("decide", "shape"):
+        assert verdict(write_graph(tmp_path / move, HEALTHY), "--to", move)["verdict"] == "WARN"  # no Landscape
+    after = tmp_path / "after"
+    shutil.copytree(AFTER, after)
+    file = after / FEEDBACK
+    head, tail = file.read_text(encoding="utf-8").split("## CFD-011", 1)
+    file.write_text(head + "## CFD-011" + tail.replace("**Status:** Proposed", "**Status:** Rejected", 1), encoding="utf-8")
+    assert verdict(after, "--to", "decide")["verdict"] == "WARN"  # rejecting the thin one does not clear it
+
+
+@pytest.mark.parametrize("graph, expected", [
+    (without("BR-001", "BR-002"), "BLOCK"), (without("BR-002"), "BLOCK"),
+    (change("BR-002", Confidence="5/5 (sure)"), "BLOCK"), (change("BR-002", Status="Accepted"), "BLOCK"),
+    (change("BR-001", Status="Rejected", Decided_By=SIGNED), "BLOCK"),
+], ids=["no rules", "no target", "over-claimed target", "unsigned target", "rejected product type"])
+def test_wrong_pass_3_the_rules_every_later_move_builds_on(tmp_path, graph, expected):
+    root = write_graph(tmp_path, graph)
+    for args in (["shape"], ["build"], ["learn"], ["build", "FEA-001"], ["learn", "EPIC-01"]):
+        assert verdict(root, "--to", *args)["verdict"] == expected, args
+
+
+@pytest.mark.parametrize("move, prefix, file, body", [
+    ("build", "FEA", "PRD.md", "## FEA-002 | Pay by card\n\n**Type:** Feature\n**Confidence:** 5/5 (sure)\n**Priority:** P0\n"),
+    ("shape", "BR", "SoT/SoT.BUSINESS_RULES.md", "## BR-009 | Bars first\n\n**Type**: Business Rule\n"),
+    ("decide", "BR", "SoT/SoT.BUSINESS_RULES.md", "## BR-009 | Bars first\n\n**Type**: Business Rule\n"),
+    ("decide", "CFD", FEEDBACK, "## CFD-099 | They never do this\n\n**Type**: Interview\n\n- `contradicts → CFD-001`\n"),
+    ("learn", "EPIC", "epics/EPIC-02-pay.md", "# EPIC-02 | Pay by card\n\n**State**: Complete\n"),
+])
+def test_wrong_pass_4_records_no_check_could_read(tmp_path, move, prefix, file, body):
+    root = write_graph(tmp_path, SOUND)
+    before = (root / file).read_text(encoding="utf-8") if (root / file).is_file() else ""
+    (root / file).write_text(before + "\n" + body, encoding="utf-8")
+    data = verdict(root, "--to", move)
+    assert data["verdict"] == "WARN" and (prefix, "not-judged") in rules(data)
+    message = next(b["findings"][0]["message"] for b in data["blockers"] if b["id"] == prefix)
+    assert message.startswith("1 of ") and "**Type:**" in message
+
+
+@needs_rule("rests-on-retired")
+@pytest.mark.parametrize("move, rid, links, gone", [
+    ("build", "UJ-001", ["designed-for → PER-001, KPI-001", "requires → FEA-001, FEA-002", "derived-from → CFD-013"], "FEA-002"),
+    ("shape", "BR-001", ["informed-by → CFD-001, CFD-040"], "CFD-040"),
+    ("learn", "UJ-001", ["designed-for → PER-001, KPI-001", "requires → FEA-001, FEA-002", "derived-from → CFD-013"], "FEA-002"),
+])
+def test_wrong_pass_5_what_rests_on_a_rejected_record(tmp_path, move, rid, links, gone):
+    graph = change(gone, like="FEA-001" if gone == "FEA-002" else "CFD-002", Status="Rejected", graph=change(rid, links=links))
+    data = verdict(write_graph(tmp_path, graph), "--to", move)
+    assert data["verdict"] == "WARN" and (rid, "rests-on-retired") in rules(data)
+
+
+def test_wrong_pass_6_a_named_record_that_no_longer_holds(tmp_path):
+    root = write_graph(tmp_path, change("BR-003", like="BR-002", links=["informed-by → CFD-001", "supersedes → BR-002"],
+                                        graph=change("BR-002", Status="Superseded")))
+    for args in (["BR-002"], ["BR-002", "FEA-001"], ["--to", "build", "BR-002"]):
+        data = verdict(root, *args)
+        assert data["verdict"] == "BLOCK" and "BR-002 is superseded" in data["missing"][0]["what"]
+        assert "ask about BR-003, which replaces it" in data["missing"][0]["fix"]
+    assert verdict(root, "BR-002", "FEA-001")["inactive"] == ["BR-002"]
+
+
+def test_wrong_pass_7_a_named_epic_is_not_the_move(tmp_path):
+    graph = {i: copy.deepcopy(HEALTHY[i]) for i in ("CFD-001", "CFD-002", "CFD-003", "CFD-013", "KPI-001", "FEA-001", "EPIC-01")}
+    graph["EPIC-01"]["links"], graph["EPIC-01"]["fields"]["State"] = ["implements → FEA-001"], "Testing"
+    root = write_graph(tmp_path / "a", graph)
+    data = verdict(root, "--to", "learn", "EPIC-01")
+    assert data["verdict"] == "BLOCK"
+    assert "no Product Type rule" in data["missing"][0]["what"] and ("EPIC-01", "tests-never-run") in rules(data)
+    alone = text(write_graph(tmp_path / "b", SOUND), "EPIC-01")[0]
+    assert alone.startswith("PASS: EPIC-01 only.") and "What a move needs was not checked." in alone
+
+
+# ----------------------------------------------------------------------------- wrong PASSes: found since
+
+
+def against(rid, **fields) -> dict:
+    return change("CFD-040", like="CFD-002", links=[f"contradicts → {rid}"], **fields)
+
+
+@pytest.mark.parametrize("move, graph, rid, rule, expected", [
+    # Something on record says the opposite, and nobody answered it.
+    ("build", against("KPI-001"), "KPI-001", "contradicted", "WARN"),
+    ("build", against("UJ-001"), "UJ-001", "contradicted", "WARN"),
+    ("shape", against("BR-001"), "BR-001", "contradicted", "WARN"),
+    ("decide", against("CFD-002"), "CFD-002", "contradicted", "WARN"),
+    ("decide", change("CFD-040", like="CFD-001", links=["contradicts → CFD-001", "supported-by → CFD-002, CFD-003"]), "CFD-001", "contradicted", "WARN"),
+    ("shape", against("BR-001", Source="call, 2026-12-20", graph=change("BR-001", Status="Accepted", Decided_By=SIGNED)),
+     "BR-001", "contradicted", "WARN"),
+    ("shape", change("BR-009", like="BR-001"), "BR-001", "two-product-types", "WARN"),
+    # A field that is there and says nothing.
+    ("decide", change("CFD-001", Cost="TBD"), "CFD-001", "placeholder", "WARN"),
+    ("decide", change("CFD-001", Source="none"), "CFD-001", "placeholder", "WARN"),
+    ("build", change("KPI-001", Kill_Threshold="n/a"), "KPI-001", "placeholder", "WARN"),
+    ("build", change("KPI-001", Target="[number, date]"), "KPI-001", "placeholder", "WARN"),
+    ("shape", change("BR-001", Review_Trigger="to be decided"), "BR-001", "placeholder", "WARN"),
+    ("learn", change("EPIC-01", Goal="?"), "EPIC-01", "placeholder", "WARN"),
+    # An acceptance nobody gave.
+    ("shape", change("BR-001", Status="Accepted", Decided_By="[role, date, words]"), "BR-001", "placeholder", "BLOCK"),
+    ("shape", change("BR-001", Status="Accepted", Decided_By='Claude, 2026-12-15: "Good."'), "BR-001", "signed-by-agent", "BLOCK"),
+    ("shape", change("BR-001", Status="Accepted", Decided_By="Founder"), "BR-001", "thin-signature", "WARN"),
+    ("shape", change("BR-001", Status="Accepted", Decided_By="Founder, 2026-12-15"), "BR-001", "thin-signature", "WARN"),
+    # A status, score or count that says more than the record does.
+    ("decide", change("CFD-001", Status="Rejcted"), "CFD-001", "unread-status", "WARN"),
+    ("decide", change("CFD-001", Status="~~Proposed~~ Rejected"), "CFD-001", "unread-status", "WARN"),
+    ("decide", change("CFD-001", Status="Accepted, then rejected 2026-12-20"), "CFD-001", "unread-status", "WARN"),
+    ("shape", change("BR-002", Kind="Target?"), "BR-002", "unread-status", "WARN"),
+    ("shape", change("BR-002", Status="Accepted, pending legal", Decided_By=SIGNED), "BR-002", "unread-status", "WARN"),
+    ("decide", change("CFD-002", Confidence="5/5 (they loved it)", Evidence_Tier="4"), "CFD-002", "evidence-overrated", "WARN"),
+    # A Type with a typo in it: no type check ran, so the record dropped out of the move without a word.
+    ("decide", change("CFD-040", like="CFD-001", Type="Problm"), "CFD-040", "unknown-type", "WARN"),
+    ("shape", change("CFD-013", Type="TBD"), "CFD-013", "unknown-type", "WARN"),
+    ("build", change("FEA-009", like="FEA-001", Type="Featur"), "FEA-009", "unknown-type", "WARN"),
+    ("learn", change("TEST-009", like="TEST-001", Type="Tst"), "TEST-009", "unknown-type", "WARN"),
+    # Work that is not as finished as its first word says.
+    ("learn", change("TEST-001", Result="Passing (2 of 9)"), "EPIC-01", "tests-not-run", "WARN"),
+    ("learn", change("TEST-001", Result="Passing locally"), "EPIC-01", "tests-not-run", "WARN"),
+    ("learn", change("TEST-001", Result="Passing (expected)"), "EPIC-01", "tests-not-run", "WARN"),
+    ("learn", change("TEST-001", Result="Passing, 3 failed"), "EPIC-01", "tests-not-run", "WARN"),
+    ("learn", change("EPIC-01", State="Complete, except payments"), "EPIC-01", "unfinished-below", "WARN"),
+    ("learn", without("TEST-002"), "EPIC-01", "spec-without-test", "WARN"),
+    ("learn", without("TEST-001"), "EPIC-01", "spec-without-test", "WARN"),
+    ("learn", change("TEST-001", Status="Rejected"), "EPIC-01", "spec-without-test", "WARN"),
+    ("learn", change("EPIC-02", like="EPIC-01", State="Planned", graph=change(
+        "EPIC-01", links=["implements → FEA-001, UJ-001", "depends-on → EPIC-02"])), "EPIC-01", "unfinished-below", "WARN"),
+    ("learn", change("FEA-002", like="FEA-001", graph=change(
+        "FEA-001", links=SOUND["FEA-001"]["links"] + ["requires → FEA-002"])), "EPIC-01", "unfinished-below", "WARN"),
+    ("learn", change("EPIC-01", State="Shipped", graph=change("EPIC-02", like="EPIC-01")), "EPIC-01", "invalid-value", "BLOCK"),
+    # A link nobody could follow may be the one that matters.
+    ("shape", change("CFD-040", like="CFD-002", links=["disputes → BR-001"]), "CFD-040", "unknown-predicate", "BLOCK"),
+], ids=lambda v: v if isinstance(v, str) else "")
+def test_wrong_passes_found_since(tmp_path, move, graph, rid, rule, expected):
+    data = verdict(write_graph(tmp_path, graph), "--to", move)
+    assert (rid, rule) in rules(data) and data["verdict"] == expected
+
+
+@pytest.mark.parametrize("rid, section", [("FEA-001", "Done When"), ("UJ-001", "Steps"), ("BR-001", "Options"),
+                                          ("EPIC-01", "Session State"), ("TEST-001", "Scenario")])
+@pytest.mark.parametrize("words", ["TBD", "", "1. TBD"])
+def test_a_heading_with_nothing_under_it_is_not_an_answer(tmp_path, rid, section, words):
+    graph = copy.deepcopy(SOUND)
+    graph[rid]["sections"][section] = words
+    data = verdict(write_graph(tmp_path, graph), "--to", "learn")
+    assert data["verdict"] == "WARN" and rules(data) == [(rid, "placeholder")]
+
+
+@pytest.mark.parametrize("move, rid, field, second, expected", [
+    ("decide", "CFD-001", "Status", "Rejected", "WARN"),
+    ("decide", "CFD-001", "Confidence", "1/5 (nobody confirmed it)", "WARN"),
+    ("shape", "BR-002", "Status", "Superseded", "WARN"),
+    ("learn", "TEST-001", "Result", "Failing", "WARN"),
+    ("decide", "CFD-001", "Status", "Proposed", "PASS"),
+])
+def test_a_field_written_twice_is_not_read_as_its_first_line(tmp_path, move, rid, field, second, expected):
+    root = write_graph(tmp_path, SOUND)
+    path = root / sg.load_graph(root).records[rid].file
+    head, tail = path.read_text(encoding="utf-8").split(f"## {rid} ", 1)
+    tail = re.sub(rf"(- \*\*{field}:\*\* .*)", rf"\1\n- **{field}:** {second}", tail, count=1)
+    path.write_text(f"{head}## {rid} {tail}", encoding="utf-8")
+    data = verdict(root, "--to", move)
+    assert data["verdict"] == expected and ((rid, "said-twice") in rules(data)) == (expected != "PASS")
+
+
+@pytest.mark.parametrize("move, rid, old, new, rule", [
+    ("shape", "BR-002", "Title of BR-002", "~~Title of BR-002~~", "unread-status"),
+    ("shape", "BR-002", "Title of BR-002", "Title of BR-002 (superseded)", "unread-status"),
+    ("learn", "EPIC-01", "### Relationships", "- [x] Sign in\n- [ ] Take a payment\n\n### Relationships", "unfinished-below"),
+])
+def test_what_the_page_says_beside_its_fields(tmp_path, move, rid, old, new, rule):
+    root = write_graph(tmp_path, SOUND)
+    path = root / sg.load_graph(root).records[rid].file
+    head, tail = path.read_text(encoding="utf-8").split(f"## {rid} ", 1) if rid != "EPIC-01" else ("", path.read_text(encoding="utf-8"))
+    assert old in tail
+    path.write_text(head + (f"## {rid} " if head else "") + tail.replace(old, new, 1), encoding="utf-8")
+    data = verdict(root, "--to", move)
+    assert (rid, rule) in rules(data) and data["verdict"] == "WARN"
+
+
+def test_one_epic_tested_does_not_cover_another(tmp_path):
+    graph = change("FEA-002", like="FEA-001", graph=change("UJ-001", links=[
+        "designed-for → PER-001, KPI-001", "requires → FEA-001, FEA-002", "derived-from → CFD-013"]))
+    graph = change("EPIC-02", like="EPIC-01", links=["implements → FEA-002"], graph=graph)
+    root = write_graph(tmp_path, graph)
+    data = verdict(root, "--to", "learn")
+    assert data["verdict"] == "BLOCK" and rules(data)[0] == ("EPIC-02", "tests-never-run")
+    assert verdict(root, "--to", "learn", "EPIC-01")["verdict"] == "PASS"  # naming a slice narrows the findings
+
+
+def test_replacing_a_claim_does_not_shed_the_evidence_against_it(tmp_path):
+    graph = {i: dict(r, links=[link.replace("CFD-001", "CFD-041") for link in r["links"]]) for i, r in copy.deepcopy(SOUND).items()}
+    graph["CFD-041"] = dict(graph["CFD-001"], links=["supersedes → CFD-001"])
+    graph["CFD-001"] = change("CFD-001", Status="Superseded")["CFD-001"]
+    graph["CFD-040"] = against("CFD-001")["CFD-040"]
+    data = verdict(write_graph(tmp_path / "a", graph), "--to", "decide")
+    assert data["verdict"] == "WARN" and rules(data) == [("CFD-041", "evidence-left-behind")]
+    graph["CFD-041"]["links"].append("informed-by → CFD-040")  # it was read
+    assert verdict(write_graph(tmp_path / "b", graph), "--to", "decide")["verdict"] == "PASS"
+
+
+@pytest.mark.parametrize("status, decided_by, expected", [
+    ("Rejected", "", "WARN"), ("Superseded", "", "WARN"), ("Rejected", "TBD", "WARN"),
+    ("Rejected (it was about another product)", "", "PASS"),
+    ("Rejected", 'Founder, 2026-12-20: "He was talking about his old job."', "PASS"),
+])
+def test_rejecting_the_evidence_against_a_claim_needs_a_reason(tmp_path, status, decided_by, expected):
+    data = verdict(write_graph(tmp_path, against("CFD-001", Status=status, Decided_By=decided_by)), "--to", "shape")
+    assert data["verdict"] == expected
+    assert (("CFD-001", "evidence-left-behind") in rules(data)) == (expected == "WARN")
+
+
+def test_rivals_with_only_a_name_do_not_fill_the_landscape(tmp_path):
+    graph = copy.deepcopy(SOUND)
+    graph["CFD-022"]["sections"] = {}
+    data = verdict(write_graph(tmp_path / "a", graph), "--to", "decide")
+    assert data["verdict"] == "WARN" and rules(data) == [("CFD-020", "thin-rivals")]
+    graph = change("CFD-028", like="CFD-022", graph=graph)  # a fourth direct one, described: the thin one is spare
+    assert verdict(write_graph(tmp_path / "b", graph), "--to", "decide")["verdict"] == "PASS"
+
+
+@needs_note
+def test_a_coverage_note_answers_for_a_short_landscape(tmp_path):
+    short = without("CFD-024", "CFD-025")
+    assert rules(verdict(write_graph(tmp_path / "a", short), "--to", "decide")) == [("CFD-020", "landscape-quota")]
+    note = change("CFD-020", Coverage_Note="only one tool in this city sells to venues this size", graph=short)
+    root = write_graph(tmp_path / "b", note)
+    assert verdict(root, "--to", "decide")["verdict"] == "PASS"
+    assert any(line.startswith("Noted: CFD-020") for line in text(root, "--to", "decide"))
+    empty = change("CFD-020", Coverage_Note="TBD", graph=short)
+    assert verdict(write_graph(tmp_path / "c", empty), "--to", "decide")["verdict"] == "WARN"
+
+
+HIDDEN = "\n## CFD-099 | They never do this\n\n- **Type:** Interview\n- **Status:** Proposed\n\n- `contradicts → CFD-001`\n"
+
+
+@pytest.mark.parametrize("path, body", [
+    ("SoT/calls/december.md", HIDDEN), ("SoT/SoT.CALLS.markdown", HIDDEN), ("SoT/notes.txt", HIDDEN),
+    ("SoT/SoT.NOTES.md", HIDDEN.replace("## CFD-099 | They", "## They")),
+    ("SoT/SoT.NOTES.md", HIDDEN.replace("## CFD-099 | They never do this", "**CFD-099: They never do this**")),
+    ("SoT/SoT.NOTES.md", HIDDEN.replace("CFD-099", "CALL-099")),
+    ("SoT/SoT.NOTES.md", f"{sg.TEMPLATE_OPEN}\n{HIDDEN}\n{sg.TEMPLATE_CLOSE}\n"),
+    ("SoT/SoT.NOTES.md", HIDDEN.encode("utf-16")),
+], ids=["subfolder", "markdown ending", "text file", "no ID", "bold heading", "unknown prefix", "template section", "utf-16"])
+def test_a_record_nobody_could_read_is_never_a_pass(tmp_path, path, body):
+    root = write_graph(tmp_path, SOUND)
+    (root / path).parent.mkdir(exist_ok=True)
+    (root / path).write_bytes(body if isinstance(body, bytes) else body.encode("utf-8"))
+    for move in MOVES:
+        data = verdict(root, "--to", move)
+        assert data["verdict"] == "WARN", move
+        assert {r for _, r in rules(data)} & {"unread-file", "unreadable-heading"}
+
+
+def test_a_link_to_a_file_that_is_gone(tmp_path):
+    root = write_graph(tmp_path, SOUND)
+    try:
+        (root / "SoT" / "SoT.CALLS.md").symlink_to(root / "gone.md")
+    except OSError:
+        pytest.skip("this system makes no symlinks")
+    assert rules(verdict(root, "--to", "decide")) == [("SoT/SoT.CALLS.md", "unread-file")]
+
+
+def test_text_that_is_meant_to_be_skipped_is_no_warning(tmp_path):
+    root = write_graph(tmp_path, SOUND)
+    with (root / FEEDBACK).open("a", encoding="utf-8") as file:
+        file.write(f"\n<!--{HIDDEN}-->\n\n```\n{HIDDEN}\n```\n")
+        file.write(f"\n{sg.TEMPLATE_OPEN}\n{HIDDEN.replace('CFD-099', 'CFD-XXX')}\n{sg.TEMPLATE_CLOSE}\n")
+    assert verdict(root, "--to", "decide")["verdict"] == "PASS"
+
+
+@pytest.mark.skipif("unclosed-block" not in sg.RULES, reason="this sot_graph.py does not report unread text")
+def test_an_unclosed_fence_can_hide_the_record_that_matters(tmp_path):
+    root = write_graph(tmp_path, SOUND)
+    (root / "SoT" / "SoT.NOTES.md").write_text("# Notes\n\n```\n\n## CFD-090 | Hidden\n", encoding="utf-8")
+    data = verdict(root, "--to", "build")
+    assert data["verdict"] == "WARN" and data["to_fix"][0]["id"] == "SoT/SoT.NOTES.md"
+
+
+@pytest.mark.parametrize("graph", [
+    against("BR-001", graph=change("BR-001", Status="Accepted", Decided_By=SIGNED)),
+    against("KPI-001", Evidence_Tier="5", Confidence="1/5 (a guess)"),
+    change("BR-001", Status="Accepted", Decided_By=SIGNED),
+    change("BR-003", like="BR-001", links=["informed-by → CFD-001", "supersedes → BR-001"]),
+    change("TEST-001", Result="Passing, 9 of 9, 0 failed, 12/20/2026"),
+    change("CFD-001", Why_Now="None of the venues has staff for it"),
+    change("CFD-002", Confidence="4/5 (they hired someone)", Evidence_Tier="1"),
+    change("FEA-002", like="FEA-001", Status="Rejected"),
+], ids=["the person answered the evidence", "a guess against it", "a full signature", "a proposed replacement",
+        "every test passed", "a sentence that starts with None", "money behind the score", "a cut feature"])
+def test_no_false_alarm(tmp_path, graph):
+    root = write_graph(tmp_path, graph)
+    assert {m: verdict(root, "--to", m)["verdict"] for m in MOVES} == dict.fromkeys(MOVES, "PASS")
+
+
+def test_a_rejected_choice_with_no_reason_counts_in_a_health_check(tmp_path):
+    graph = change("BR-009", like="BR-001", Status="Rejected")
+    root = write_graph(tmp_path, graph)
+    data = verdict(root, "--all")
+    assert data["verdict"] == "WARN" and rules(data) == [("BR-009", "unsigned-rejection")]
+    assert verdict(root, "--to", "build")["verdict"] == "PASS"
 
 
 # ----------------------------------------------------------------------------- scope
 
 
 def test_scope_follows_what_a_move_rests_on(tmp_path):
-    graph = built()
-    graph["CFD-020"] = copy.deepcopy(HEALTHY["CFD-002"])
-    graph["CFD-020"]["links"] = ["contradicts → CFD-001"]
-    root = write_graph(tmp_path, graph)
+    root = write_graph(tmp_path, against("CFD-001"))
     ids = set(verdict(root, "--to", "build")["scope"]["ids"])
     assert {"FEA-001", "KPI-001", "UJ-001", "TECH-001"} <= ids      # it starts here
     assert {"CFD-013", "CFD-001", "CFD-002", "PER-001"} <= ids       # the value, the pain, evidence, persona
-    assert {"BR-001", "CFD-020"} <= ids                              # a rule that limits it, evidence against it
-    assert not {"EPIC-01", "TEST-001", "BR-002", "LL-001"} & ids     # nothing in Build rests on these
+    assert {"BR-001", "BR-002", "CFD-040"} <= ids                    # the rules, and evidence against the pain
+    assert not {"EPIC-01", "TEST-001", "LL-001", "CFD-020"} & ids    # nothing in Build rests on these
     assert {"EPIC-01", "TEST-001", "TEST-002", "FEA-001"} <= set(verdict(root, "--to", "learn")["scope"]["ids"])
 
 
-def test_findings_outside_the_move_are_counted_but_not_judged(tmp_path):
-    root = write_graph(tmp_path, bend("LL-001", drop="Why"))
+def test_errors_outside_the_move_are_named_but_not_judged(tmp_path):
+    root = write_graph(tmp_path, change("LL-001", drop="Why"))
     data = verdict(root, "--to", "build")
-    assert data["verdict"] == "PASS" and data["elsewhere"] == {"error": 1, "warn": 0}
-    assert "Outside this scope, not counted: 1 error(s)" in run("--repo", root, "--to", "build").stdout
+    assert data["verdict"] == "PASS" and data["elsewhere"] == {"errors": ["LL-001 missing-field"], "warnings": 0}
+    assert "Outside this scope, not counted: 1 error: LL-001 missing-field." in text(root, "--to", "build")
     assert verdict(root, "--all")["verdict"] == "BLOCK"
 
 
 def test_inactive_records_do_not_count(tmp_path):
-    root = write_graph(tmp_path, bend("CFD-030", links=["supports → CFD-001"], Type="Interview",
-                                      Status="Rejected (withdrawn)", Confidence=""))
+    root = write_graph(tmp_path, change("CFD-040", like="CFD-002", Status="Rejected (withdrawn)", Confidence=""))
     data = verdict(root, "--to", "decide")
-    assert data["verdict"] == "PASS" and "CFD-030" not in data["scope"]["ids"]
-    named = verdict(root, "CFD-030")
-    assert named["verdict"] == "BLOCK" and "CFD-030 is rejected" in named["missing"][0]["what"]
-    assert verdict(root, "CFD-030", "FEA-001")["inactive"] == ["CFD-030"]
+    assert data["verdict"] == "PASS" and "CFD-040" not in data["scope"]["ids"]
 
 
 def test_findings_about_a_whole_file_count_when_it_holds_records_in_scope(tmp_path):
-    root = write_graph(tmp_path, HEALTHY)
+    root = write_graph(tmp_path, SOUND)
     lessons = root / "SoT" / "SoT.LESSONS_LEARNED.md"
     lessons.write_text("---\ntemplate_state: uninitialized\n---\n" + lessons.read_text(encoding="utf-8"), encoding="utf-8")
     assert verdict(root, "--to", "build")["verdict"] == "PASS"
     assert rules(verdict(root, "--to", "explore")) == [("SoT/SoT.LESSONS_LEARNED.md", "template-flag")]
 
 
-@pytest.mark.skipif("unclosed-block" not in sg.RULES, reason="this sot_graph.py does not report unread text")
-def test_text_no_one_could_read_is_never_a_pass(tmp_path):
-    """An unclosed fence can hide the record that contradicts the claim."""
-    root = write_graph(tmp_path, HEALTHY)
-    (root / "SoT" / "SoT.NOTES.md").write_text("# Notes\n\n```\n\n## CFD-090 | Hidden\n", encoding="utf-8")
-    data = verdict(root, "--to", "decide")
-    assert data["verdict"] == "WARN" and ("SoT/SoT.NOTES.md", "unclosed-block") in rules(data)
-
-
 def test_scope_bloat_reaches_the_move_that_carries_the_features(tmp_path):
-    graph = copy.deepcopy(HEALTHY)
+    graph = copy.deepcopy(SOUND)
     for n in range(2, 7):
-        graph[f"FEA-00{n}"] = copy.deepcopy(HEALTHY["FEA-001"])
+        graph[f"FEA-00{n}"] = copy.deepcopy(SOUND["FEA-001"])
         graph[f"FEA-00{n}"]["fields"]["Priority"] = "P2"
     graph["UJ-001"]["links"][1] = "requires → " + ", ".join(f"FEA-00{n}" for n in range(1, 7))
     root = write_graph(tmp_path, graph)
@@ -238,24 +653,36 @@ def test_scope_bloat_reaches_the_move_that_carries_the_features(tmp_path):
     assert verdict(root, "--to", "shape")["verdict"] == "PASS"
 
 
-@pytest.mark.parametrize("asked", [["FEA-001"], ["fea-001"], ["FEA-001,UJ-001"], ["FEA-001", "UJ-001"]])
-def test_named_records_are_judged_with_what_they_rest_on(tmp_path, asked):
-    data = verdict(write_graph(tmp_path, bend("CFD-001", Confidence="4/5 (hope)")), *asked)
+@pytest.mark.parametrize("named", [["FEA-001"], ["fea-001"], ["FEA-001,UJ-001"], ["FEA-001", "UJ-001"]])
+def test_named_records_are_judged_with_what_they_rest_on(tmp_path, named):
+    data = verdict(write_graph(tmp_path, change("CFD-001", Confidence="4/5 (hope)")), *named)
     assert data["verdict"] == "BLOCK" and rules(data) == [("CFD-001", "over-claimed")]
     assert "TECH-001" not in data["scope"]["ids"]
 
 
 def test_an_id_that_does_not_exist_blocks(tmp_path):
-    root = write_graph(tmp_path, HEALTHY)
+    root = write_graph(tmp_path, SOUND)
     assert rules(verdict(root, "CFD-999")) == [("CFD-999", "not-found")]
     assert verdict(root, "FEA-001", "CFD-999")["verdict"] == "BLOCK"
+    assert verdict(root, "--to", "build", "FEA-999")["verdict"] == "BLOCK"
+
+
+def test_a_slice_narrows_the_findings_and_never_the_floors(tmp_path):
+    graph = change("FEA-002", like="FEA-001", Confidence="5/5 (hope)")
+    root = write_graph(tmp_path / "a", graph)
+    assert verdict(root, "--to", "build")["verdict"] == "BLOCK"
+    data = verdict(root, "--to", "build", "FEA-001")
+    assert data["verdict"] == "PASS" and "UJ-001" in data["scope"]["ids"]  # the journey that uses it
+    del graph["KPI-001"]
+    data = verdict(write_graph(tmp_path / "b", graph), "--to", "build", "FEA-001")
+    assert data["verdict"] == "BLOCK" and "no metric" in data["missing"][0]["what"]
 
 
 # ----------------------------------------------------------------------------- ranking and causes
 
 
 def test_errors_come_first_then_what_holds_up_the_most(tmp_path):
-    graph = bend("CFD-001", drop="Cost")                        # a warning under nearly everything
+    graph = change("CFD-001", drop="Cost")                       # a warning under nearly everything
     graph["CFD-013"]["fields"]["Confidence"] = "4/5 (hope)"     # an error with a few records on it
     graph["UJ-001"]["fields"]["Confidence"] = "5/5 (hope)"      # an error with only the tests and epic on it
     data = verdict(write_graph(tmp_path, graph), "--to", "build")
@@ -268,65 +695,136 @@ def test_errors_come_first_then_what_holds_up_the_most(tmp_path):
 
 
 def test_one_cause_ranks_above_its_symptoms(tmp_path):
-    graph = bend("CFD-001", Confidence="4/5 (hope)")
+    graph = change("CFD-001", Confidence="4/5 (hope)")
     for rid in ("CFD-013", "FEA-001", "BR-001"):
         graph[rid]["fields"]["Confidence"] = "4/5 (follows CFD-001)"
-    out = run("--repo", write_graph(tmp_path, graph), "--to", "build").stdout
-    assert "Fix first: CFD-001, over-claimed" in out.splitlines()[1]
-    assert out.count("rests on CFD-001 (no. 1)") >= 3
+    lines = text(write_graph(tmp_path, graph), "--to", "build")
+    assert lines[1].startswith("Why: CFD-001 ")
+    assert sum("rests on CFD-001 (no. 1)" in line for line in lines) >= 3
 
 
-def test_records_that_lean_on_each_other_do_not_loop(tmp_path):
-    graph = bend("FEA-001", links=["derived-from → CFD-013", "designed-for → KPI-001", "requires → FEA-002"])
-    graph["FEA-002"] = copy.deepcopy(HEALTHY["FEA-001"])
+def test_records_that_lean_on_each_other_do_not_hang(tmp_path):
+    graph = change("FEA-001", links=SOUND["FEA-001"]["links"] + ["requires → FEA-002"])
+    graph["FEA-002"] = copy.deepcopy(SOUND["FEA-001"])
     graph["FEA-002"]["links"].append("requires → FEA-001")
     data = verdict(write_graph(tmp_path, graph), "FEA-001")
-    assert "FEA-002" in data["scope"]["ids"]
+    assert "FEA-002" in data["scope"]["ids"] and "dependency-loop" in {r for _, r in rules(data)}
 
 
-@pytest.mark.parametrize("rid, change, move, verb", [
+@pytest.mark.parametrize("rid, bend, move, verb", [
     ("CFD-002", dict(drop="Evidence Tier"), "decide", "explore"),
     ("KPI-001", dict(drop="Window"), "build", "shape"),
     ("BR-001", dict(drop="Review Trigger"), "shape", "decide"),
-    ("TEST-001", dict(drop="Result"), "learn", "build"),
+    ("TEST-001", dict(drop="Scenario"), "learn", "build"),
     ("CFD-016", dict(drop="Disposition"), "explore", "learn"),
     ("KPI-001", dict(links=["informed-by → CFD-002, CFD-003", "conflicts-with → BR-001"]), "build", "decide"),
-    ("CFD-020", dict(links=["contradicts → CFD-001"] , Type="Observation", Evidence_Tier="2", Next_Target="x",
-                     Status="Proposed", Confidence="3/5", Source="x"), "decide", "explore"),
 ])
-def test_each_blocker_names_the_verb_that_fixes_it(tmp_path, rid, change, move, verb):
-    graph = built()
-    graph.update({rid: bend(rid, **change)[rid]})
-    if rid == "CFD-020":  # evidence against the claim now outweighs the evidence for it
-        graph["CFD-021"] = copy.deepcopy(graph["CFD-020"])
-    data = verdict(write_graph(tmp_path, graph), "--to", move)
+def test_each_blocker_names_the_verb_that_fixes_it(tmp_path, rid, bend, move, verb):
+    data = verdict(write_graph(tmp_path, change(rid, **bend)), "--to", move)
     assert data["blockers"] and data["blockers"][0]["hand_to"] == verb
 
 
-def test_what_the_verdict_leaves_to_the_person_is_printed(tmp_path):
-    graph = built()
-    del graph["TEST-002"]
-    root = write_graph(tmp_path / "a", graph)
-    data = verdict(root, "--to", "learn")
-    assert data["verdict"] == "PASS"  # a gap is a question, never a finding
-    assert data["questions"] == [
-        dict(gap="test-not-passing", label="Tests with no passing Result", ids=["TEST-001"]),
-        dict(gap="spec-without-test", label="Specs in an epic that no Test verifies", ids=["UJ-001"])]
-    graph["TEST-001"]["fields"]["Result"] = "Pass, 2026-12-20"
-    assert [q["gap"] for q in verdict(write_graph(tmp_path / "c", graph), "--to", "learn")["questions"]] == ["spec-without-test"]
-    out = run("--repo", AFTER, "--to", "decide").stdout
-    assert "Contested, though support is ahead: CFD-001" in out
-    assert "Still Proposed, 9 of 12: CFD-004" in out
-    assert "To raise CFD-001: Would move to 3/5" in out
-    build = run("--repo", write_graph(tmp_path / "b", HEALTHY), "--to", "build").stdout
-    assert re.search(r"Still Proposed, \d+ of \d+: choices BR-001, TECH-001; ", build)
+def test_a_contested_claim_goes_back_to_explore(tmp_path):
+    graph = against("CFD-001")
+    graph["CFD-041"] = copy.deepcopy(graph["CFD-040"])  # evidence against the claim now matches the evidence for it
+    data = verdict(write_graph(tmp_path, graph), "--to", "decide")
+    assert rules(data)[0] == ("CFD-001", "contested") and data["blockers"][0]["hand_to"] == "explore"
+
+
+# ----------------------------------------------------------------------------- questions for the person
+
+
+def test_questions_never_change_the_verdict(tmp_path):
+    graph = change("BR-009", like="BR-002", graph=change("CFD-002", Source="call, 2027-06-01", graph=change(
+        "FEA-001", Priority="P1", graph=change("CFD-001", Kill_Criteria="stop if nobody pays by 2026-12-20"))))
+    data = verdict(write_graph(tmp_path, graph), "--to", "build", "--today", "2026-12-24")
+    assert data["verdict"] == "PASS"
+    questions = asked(data)
+    assert questions["kill-date-passed"] == ["CFD-001"] and questions["no-p0"] == ["FEA-001"]
+    assert questions["two-targets"] == ["BR-002", "BR-009"] and questions["dated-ahead"] == ["CFD-002"]
+    assert questions["reading-against-threshold"] == ["CFD-015 (4 minutes) on KPI-001 (kill: above 30)"]
+
+
+def test_every_feature_first_is_a_question_and_so_is_a_pain_nobody_answers(tmp_path):
+    graph = copy.deepcopy(SOUND)
+    for n in range(2, 6):
+        graph = change(f"FEA-00{n}", like="FEA-001", graph=graph)
+    graph["UJ-001"]["links"].append("requires → FEA-002, FEA-003, FEA-004, FEA-005")
+    assert "all-p0" in asked(verdict(write_graph(tmp_path / "a", graph), "--to", "build"))
+    lonely = verdict(write_graph(tmp_path / "b", change("CFD-050", like="CFD-001")), "--all")
+    assert asked(lonely)["pain-without-value"] == ["CFD-050"]
+
+
+def test_what_was_built_and_then_retired_is_a_question(tmp_path):
+    graph = change("FEA-002", like="FEA-001", Status="Rejected", graph=change(
+        "EPIC-01", links=["implements → FEA-001, UJ-001, FEA-002"]))
+    assert asked(verdict(write_graph(tmp_path, graph), "--to", "learn"))["built-then-retired"] == ["FEA-002"]
 
 
 def test_old_claims_are_a_question_on_the_day_asked(tmp_path):
-    root = write_graph(tmp_path, HEALTHY)
-    asked = lambda day: [q["gap"] for q in verdict(root, "--to", "shape", "--today", day)["questions"]]
-    assert "stale-claims" not in asked("2027-01-10") and "stale-claims" in asked("2027-06-01")
-    assert "review-due" in asked("2027-06-01")
+    root = write_graph(tmp_path, SOUND)
+    on = lambda day: asked(verdict(root, "--to", "shape", "--today", day))
+    assert "stale-claims" not in on("2027-01-10") and "stale-claims" in on("2027-06-01")
+    assert "review-due" in on("2027-06-01")
+
+
+def test_the_signage_example_prints_what_the_person_has_to_judge():
+    out = "\n".join(text(AFTER, "--to", "decide"))
+    assert "Contested, though support is ahead: CFD-001" in out
+    assert "Still Proposed, 9 of 12: CFD-004" in out
+    assert "To raise CFD-001: Would move to 3/5" in out
+    assert f"Read 13 records from 3 files in {AFTER}." in out  # so a run in the wrong folder shows
+    whole = text(AFTER, "--all")
+    assert whole[3] == ("Weakest point: 1/5 on PER-001 (PER-001 may be ready to raise). "
+                        "In the research itself: 2/5 on CFD-001, CFD-011, CFD-012.")
+
+
+# ----------------------------------------------------------------------------- accepted risks
+
+
+def with_risk(**fields) -> dict:
+    """A thin Landscape, a design gap, and a signed rule that accepts the first."""
+    graph = change("KPI-001", drop="Window", graph=without("CFD-024"))
+    fields = dict(dict(Kind="Policy", Status="Accepted", Decided_By='Founder, 2026-12-14: "Go."',
+                       Review_Trigger="On 2027-01-15"), **fields)
+    graph["BR-090"] = row("Rule", ["informed-by → CFD-020"], {"Options": "Accept it, or look for a week."},
+                          Reversibility="Easy", **fields)
+    return graph
+
+
+def risky_text(root) -> str:
+    path = root / "SoT" / "SoT.BUSINESS_RULES.md"
+    path.write_text(path.read_text(encoding="utf-8").replace(
+        "Title of BR-090", "We accept the risk that a rival we did not list already serves these venues"), encoding="utf-8")
+    return root
+
+
+def test_an_accepted_risk_goes_last_and_the_verdict_stays_warn(tmp_path):
+    root = risky_text(write_graph(tmp_path / "a", with_risk()))
+    data = verdict(root, "--to", "decide", "--today", "2026-12-24")
+    assert data["verdict"] == "WARN" and [b["id"] for b in data["to_fix"]] == ["KPI-001", "CFD-020"]
+    assert data["to_fix"][1]["accepted"]["rule"] == "BR-090"
+    graph = with_risk()
+    graph["KPI-001"] = copy.deepcopy(SOUND["KPI-001"])
+    root = risky_text(write_graph(tmp_path / "b", graph))
+    first = text(root, "--to", "decide", "--today", "2026-12-24")[0]
+    assert first.startswith("WARN: ") and "Only risks you already accepted are left (BR-090)" in first
+    late = verdict(root, "--to", "decide", "--today", "2027-01-15")
+    assert late["to_fix"][0]["accepted"]["due"] and "Not yet." in text(root, "--to", "decide", "--today", "2027-01-15")[0]
+
+
+@pytest.mark.parametrize("fields", [dict(Status="Proposed"), dict(Decided_By=""), dict(Kind="Pricing")])
+def test_a_risk_nobody_signed_is_not_accepted(tmp_path, fields):
+    root = risky_text(write_graph(tmp_path, with_risk(**fields)))
+    data = verdict(root, "--to", "decide", "--today", "2026-12-24")
+    assert not any(b.get("accepted") for b in data["to_fix"])
+
+
+def test_an_accepted_risk_never_covers_an_error(tmp_path):
+    graph = with_risk()
+    graph["CFD-020"]["fields"]["Confidence"] = "5/5 (sure)"
+    data = verdict(risky_text(write_graph(tmp_path, graph)), "--to", "decide", "--today", "2026-12-24")
+    assert data["verdict"] == "BLOCK" and data["to_fix"][0]["id"] == "CFD-020" and not data["to_fix"][0]["accepted"]
 
 
 # ----------------------------------------------------------------------------- the readiness report
@@ -354,7 +852,7 @@ def report(root: Path, score=97.1, when=None, gate="v0.7", **more) -> Path:
 @pytest.fixture
 def sound(tmp_path):
     """A sound project whose files are an hour old, so a report made now is current."""
-    root = write_graph(tmp_path, HEALTHY)
+    root = write_graph(tmp_path, SOUND)
     old = datetime.now().timestamp() - 3600
     for path in root.rglob("*.md"):
         os.utime(path, (old, old))
@@ -473,8 +971,9 @@ def test_no_file_changes_on_disk(sound):
     assert snapshot(sound, skill) == before  # no write, no deleted report, no __pycache__
 
 
-def test_the_script_cannot_write_or_reach_the_network():
-    code = SCRIPT.read_text(encoding="utf-8")
+@pytest.mark.parametrize("name", ["verdict.py", "findings.py"])
+def test_the_scripts_cannot_write_or_reach_the_network(name):
+    code = (SCRIPT.parent / name).read_text(encoding="utf-8")
     code = code[code.index("from __future__"):]
     for word in ("write_text", "write_bytes", "open(", "unlink", "mkdir", "subprocess", "os.system", "urllib",
                  "socket", "requests", "http"):
@@ -485,7 +984,7 @@ def test_the_script_cannot_write_or_reach_the_network():
 
 
 @pytest.mark.parametrize("args", [
-    [], ["--to", "ship"], ["--to"], ["--to", "build", "FEA-001"], ["--to", "build", "--all"], ["decide"], ["FEA"],
+    [], ["--to", "ship"], ["--to"], ["--to", "build", "--all"], ["decide"], ["FEA"],
     ["--all", "--limit", "0"], ["--all", "--today", "soon"], ["--all", "--nope"], ["--all", "--repo", "no-such-folder"],
 ])
 def test_bad_usage_exits_3_and_gives_no_verdict(args):
@@ -496,17 +995,19 @@ def test_bad_usage_exits_3_and_gives_no_verdict(args):
         assert "did you mean --to decide?" in out.stderr
 
 
+@pytest.mark.parametrize("name", ["sot_graph.py", "findings.py"])
 @pytest.mark.parametrize("sibling", [None, "raise RuntimeError('broken')", "def ("])
-def test_no_script_no_verdict(tmp_path, sibling):
-    shutil.copy(SCRIPT, tmp_path / "verdict.py")
+def test_no_script_no_verdict(tmp_path, name, sibling):
+    shutil.copytree(SCRIPT.parent, tmp_path, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    (tmp_path / name).unlink()
     if sibling:
-        (tmp_path / "sot_graph.py").write_text(sibling, encoding="utf-8")
+        (tmp_path / name).write_text(sibling, encoding="utf-8")
     out = run("--repo", AFTER, "--to", "decide", script=tmp_path / "verdict.py")
     assert out.returncode == 3 and out.stdout == "" and out.stderr.startswith("No verdict:")
 
 
 def test_a_crash_is_never_read_as_a_warning(tmp_path):
-    shutil.copy(SCRIPT, tmp_path / "verdict.py")
+    shutil.copytree(SCRIPT.parent, tmp_path, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     code = (SCRIPT.parent / "sot_graph.py").read_text(encoding="utf-8")
     (tmp_path / "sot_graph.py").write_text(
         code.replace("def check_graph(", "def check_graph(*_):\n    raise ValueError('bad')\n\n\ndef old_check(", 1),
@@ -515,8 +1016,28 @@ def test_a_crash_is_never_read_as_a_warning(tmp_path):
     assert out.returncode == 3 and "No verdict: the check failed (ValueError: bad)" in out.stderr
 
 
+def test_odd_projects_get_a_verdict_or_a_plain_refusal(tmp_path):
+    odd = change("CFD-002", Source="call, 0001-01-01", graph=change("CFD-003", Source="call, 9999-12-31", graph=change(
+        "BR-001", Review_Trigger="On 2026-13-45")))
+    root = write_graph(tmp_path / "dates", odd)
+    for args in (*(["--to", m] for m in MOVES), ["--all"]):
+        assert run("--repo", root, *args).returncode in (0, 1, 2), args
+    (root / "status").mkdir()
+    (root / "status" / "readiness.json").write_text("[" * 100000, encoding="utf-8")
+    assert verdict(root, "--to", "build")["readiness_report"]["state"] == "unreadable"
+    long = run("--repo", "x" * 5000, "--all")
+    assert long.returncode == 3 and long.stdout == ""
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows does not let you delete the folder you are in")
+def test_a_folder_that_was_deleted_under_it_gives_no_verdict(tmp_path):
+    out = subprocess.run(["sh", "-c", 'mkdir gone && cd gone && rmdir ../gone && exec "$0" "$1" --all', sys.executable, str(SCRIPT)],
+                         cwd=tmp_path, capture_output=True, text=True)
+    assert out.returncode == 3 and out.stdout == ""
+
+
 def test_flags_work_on_either_side_of_the_ids_and_from_a_subfolder(tmp_path):
-    root = write_graph(tmp_path, HEALTHY)
+    root = write_graph(tmp_path, SOUND)
     data = json.loads(run("FEA-001", "--json", "UJ-001", "--repo", root).stdout)
     assert data["scope"]["named"] == ["FEA-001", "UJ-001"]
     inside = subprocess.run([sys.executable, str(SCRIPT), "--to", "Build"], cwd=root / "SoT", capture_output=True,
@@ -525,7 +1046,7 @@ def test_flags_work_on_either_side_of_the_ids_and_from_a_subfolder(tmp_path):
 
 
 def test_text_and_json_agree_and_the_list_can_be_cut_short(tmp_path):
-    graph = copy.deepcopy(HEALTHY)
+    graph = copy.deepcopy(SOUND)
     for rid in ("CFD-001", "CFD-013", "FEA-001", "KPI-001", "BR-001", "TECH-001"):
         graph[rid]["fields"]["Confidence"] = "5/5 (hope)"
     root = write_graph(tmp_path, graph)
@@ -554,7 +1075,11 @@ def flat(text: str) -> str:
 def test_the_front_door_cannot_write_and_knows_three_verdicts():
     door = text_of("SKILL.md")
     tools = re.search(r"^allowed-tools: (.*)$", door, re.M).group(1)
-    assert not re.search(r"Edit|Write|Web|Bash\(\*\)", tools) and "Bash(python3 *)" in tools
+    ours = {f'python3 "${{CLAUDE_SKILL_DIR}}/scripts/{name}"' for name in ("verdict.py", "sot_graph.py")}
+    assert set(re.findall(r"Bash\((.*?) \*\)", tools)) == ours  # so `readiness.py run` is never pre-approved
+    assert set(re.sub(r"Bash\(.*?\)", "", tools).split()) == {"Read", "Grep", "Glob"}
+    assert set(re.search(r"^disallowed-tools: (.*)$", door, re.M).group(1).split()) == {"Edit", "Write", "NotebookEdit"}
+    assert min(ours, key=len) in door.split("## The loop")[1]  # the rule matches the command as we tell them to type it
     assert all(word in door for word in ("PASS", "WARN", "BLOCK"))
     assert "no conditional pass" in flat(door).lower()
     assert "readiness.py run" in door  # named only to forbid it
@@ -648,4 +1173,5 @@ def test_each_fixture_sets_the_scene_its_graders_expect(case, tmp_path):
             pattern = re.search(r"^pattern: '(.*)'$", text, re.M).group(1)
             assert re.search(pattern, (tmp_path / where.group(1)).read_text(encoding="utf-8")), pattern
     expected = [w for w in ("PASS", "WARN", "BLOCK") if any(rf"\b{w}\b" in g for g in graders)]
-    assert [verdict(tmp_path, "--to", "decide")["verdict"]] == expected
+    move = next((m for m in MOVES if any(f"--to[ =]{m}" in g for g in graders)), "decide")
+    assert [verdict(tmp_path, "--to", move)["verdict"]] == expected

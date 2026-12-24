@@ -55,12 +55,15 @@ The script prints a fix and a verb for every finding. These need more:
 | Text no script could read | A record nobody can see | Repair it first; it may change every other finding |
 | Unknown link word | An older link word | `driven-by` is now `informed-by` or `constrains`; `uses` is `requires` or `depends-on`; `validated-by` is `verifies`, written from the test |
 | Orphan | Newly added, or nobody needed it | New ones may stand for now. Otherwise link it, or reject it |
-| Rests on a retired record | The ground moved, the record did not | Reread it against what replaced the old record, change what no longer holds, then link the new one; if nothing replaced it, take the link out and rescore it |
+| Rests on a retired record | The ground moved, the record did not | Reread it against what replaced the old record, change what no longer holds, then link the new one; if nothing replaced it, take the link out, and rescore it if it is a claim |
 | No link to the Target rule | Written before that rule | Read it against the rule, change what does not fit, then link it |
 | Replaced, but still active | The new record is accepted and the old one is still active | Set the old one to Superseded. If the new one is only Proposed, leave both |
 | Conflict | Two records, no stated scope | See section 5 |
 | Stale Next Target | The work never happened | Do the work, change the target, or drop the claim |
 | Next Target already met | Good news nobody wrote down | Ask whether to raise the claim. Explore or Learn writes it |
+| A choice still has a Confidence line | Written before choices lost their score | Take it out next time its verb is open. It changes no verdict |
+| The evidence behind a choice turned | What they chose on no longer holds up | Show what turned. Decide asks: keep it, or replace it |
+| A demo closed untested | Shipped to see a reaction, with no test yet | It stays until a test passes. Ask whether it touches money, safety, personal data or a login |
 | "Accepted, pending legal", "Passing locally" | Someone wrote a doubt beside the word | Ask what is still open |
 
 **Ask about an orphan before you call it a defect.** Its link may be missing, or it may stand alone for a
@@ -142,7 +145,7 @@ Fictional, on `examples/signage/after`, a graph of 13 records.
 WARN: the whole graph. Fix this before you lean on it.
 Why: CFD-011, the landscape, has 2 of 3 direct rivals and 0 of 2 adjacent ones.
 Fix first: record the missing rivals, or say why there are no more → Explore
-Weakest point: 1/5 on PER-001. In the research itself: 2/5 on CFD-001, CFD-011, CFD-012
+Weakest point: 2/5 on CFD-001, CFD-011, CFD-012
 
 For you to judge: CFD-006 contradicts CFD-001. She has one screen and says updating is easy; the claim
 covers 1 to 10 screens. Should it start at 3?

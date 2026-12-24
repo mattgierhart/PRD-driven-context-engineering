@@ -14,7 +14,7 @@ metadata:
 # Check
 
 Check is the PRD-CE verb for stopping at a hand-off and asking: can these records carry the next move?
-It gives one verdict, what to fix first, and who fixes it. It writes nothing: no record, no status, no
+It gives one verdict, what to fix first, and who fixes it. It writes nothing: no record, no yes, no
 report file. A script finds the problems; the person judges them.
 
 ## Pick a playbook
@@ -24,9 +24,8 @@ report file. A script finds the problems; the person judges them.
 | Know whether to go on, or not yet | [gate-review](playbooks/gate-review.md) |
 | Know what is broken or weak in the records | [graph-health](playbooks/graph-health.md) |
 
-If you cannot tell which, ask: "Do you want a go or no-go, or a health check of the records?" Three
-asks belong elsewhere: "is this epic done" to Build, "is this claim true" to Explore, "which option
-do we take" to Decide. Check runs when someone asks for it; do not interrupt work with it.
+If you cannot tell which, ask: "Do you want a go or no-go, or a health check of the records?" Not for Check:
+"is this epic done" to Build, "is this claim true" to Explore, "which option do we take" to Decide.
 
 ## The loop
 
@@ -36,22 +35,22 @@ do we take" to Decide. Check runs when someone asks for it; do not interrupt wor
 
    `python3 "${CLAUDE_SKILL_DIR}/scripts/verdict.py" --to <verb>`
 
-   Add record IDs to judge one slice (`--to learn EPIC-01`). For a health check use `--all`.
+   Add record IDs to judge one slice (`--to learn EPIC-01`).
 2. **Pick** the playbook and the depth. **Quick**, when they are short of time: the first four lines,
    and say you skipped the rest. **Standard** (default): also the questions no script can answer.
-   **Deep**: also graph-health, and every record the weakest point rests on.
-3. **Work.** Tell them the first four lines at once. Then run `related <ID>` on the top items and open each
-   record at the file and line it prints; the links are not the record. Ask one or two questions. If a
-   record already answers one, read that back instead.
-4. **Give the words, not the edit.** For each fix, name the record, the action and the verb. When the
-   fix is one line, or a risk they accept, write it out for the person to take to that verb.
+   **Deep**: also graph-health.
+3. **Work.** Tell them the first four lines at once. If the script asks whether the product is already
+   live, ask that first. Run `related <ID>` on the top items and open each record at the line it prints.
+   Ask one or two questions; if a record already answers one, read that back instead.
+4. **Give the words, not the edit.** For each fix, name the record, the action and the verb. When it is
+   one line, or a risk they accept, write it out for the person to take to that verb.
 5. **Report** in this shape:
 
 ```
 <PASS | WARN | BLOCK>: <the move>. <Nothing found against it, so you decide | Not yet | Stop>
 Why: <the record, and what is wrong with it in plain words>
 Fix first: <one action> → <verb>
-Weakest point: <n>/5 on <record IDs>
+Weakest point: <the script's line: a claim and its score, or a choice and the evidence behind it>
 
 Then: <at most two more, each with its cause and its verb>
 For you to judge: <one or two things no script can see>
@@ -60,33 +59,40 @@ Left out: <errors outside the move, by record; an old readiness report>
 Nothing was changed.
 ```
 
-In the second half, leave out empty lines, but keep the last. A tired reader stops
-after line 3. On a move to Build, line 1 also says how many features the person has accepted, unless it is all.
+Leave out empty lines in the second half, but keep the last. Line 1 keeps what the script says about
+features not yet accepted.
+
+With the report, offer at most one choice prompt (`AskUserQuestion` in Claude Code), or its choices as the
+last line: Open Decide now · See the full list · Stop here. Never when they are short of time. A tap opens a
+verb; it accepts no record.
 
 ## Ground rules
 
-- **The script gives the verdict.** Repeat the word it printed. Never round it up or grade by feel.
+- **The script gives the verdict.** Repeat its word. Never round it up or grade by feel.
   There is no conditional pass: that is a WARN.
 - **No printed verdict, no verdict.** If the script fails, report the error and stop. An earlier verdict
-  or an old readiness report is no substitute. `NO VERDICT NEEDED` is an answer: go ahead.
-- **PASS is not permission.** They decide. New records start `Proposed`; they become `Accepted` or
-  `Rejected` only on the person's word, and another verb writes that.
-- **WARN means not yet.** They fix it, or accept the named risk in their own words. It stays WARN.
-- **Each fix goes to the verb that writes the record.** The script names it. A conflict, a Kill Threshold
-  that was hit or an accepted risk goes to Decide, a contested claim to the verb that wrote it.
-- **Never edit a record to clear a finding.** Name only a fix you would make if there were no check: a true
-  link, the score the evidence earns. Never a made-up link, a copy, or vaguer wording.
-- **No score.** If they ask for one, give the word, how many things to fix, and the weakest point. The
-  readiness report's number is not Check's.
+  or readiness report is no substitute. `NO VERDICT NEEDED` means go ahead.
+- **PASS is not permission.** They decide. New records start `Proposed`. They become `Accepted` or
+  `Rejected` on the person's word, and another verb writes that.
+- **A choice has no score.** Say what is behind it, in the script's words: `evidence behind it 2/5 (CFD-012)`.
+- **Already live?** A project may start in the middle. Give the script's line for `PRD.md`, with their own
+  words in it, for the next verb to write.
+- **A demo closed untested** stays a WARN. Ask: "Does it touch money, safety, personal data or a login?" If
+  so, the test comes first.
+- **WARN means not yet.** They fix it, or accept the risk in their own words. It stays WARN.
+- **Each fix goes to the verb the script names.** A conflict, a Kill Threshold that was hit, a choice whose
+  evidence turned or an accepted risk goes to Decide.
+- **Never edit a record to clear a finding.** Name only a fix you would make with no check: a true link,
+  the score a claim's evidence earns. Never a made-up link, a copy, or vaguer wording.
+- **No score for the project,** and none borrowed from the readiness report.
 - **A floor, not a target.** PASS says the records hold together, not that the product is good.
-- **What you notice by reading is a question** for the person, never a finding.
-- **Never run `readiness.py run`.** It deletes the last report before it starts. The person may run it.
-- **Advise, do not police.** A new project blocks because nothing is there to judge yet. Say so once.
+- **What you notice by reading is a question,** never a finding.
+- **Never run `readiness.py run`.** It deletes the last report first. The person may run it.
+- **Advise, do not police.** A new project blocks: nothing is there yet. Say so once.
 
 ## Tools
 
-Both scripts only read. Call them by their full path, as in step 1. The rules behind the findings are in
-[graph-protocol.md](graph-protocol.md).
+Both only read. Their rules are in [graph-protocol.md](graph-protocol.md).
 
 | Command | Use |
 |---------|-----|
@@ -97,5 +103,5 @@ Both scripts only read. Call them by their full path, as in step 1. The rules be
 | `sot_graph.py check <IDs> --verbose` | Every finding on these records |
 | `sot_graph.py orient --for check` | Stale claims and what waits for review |
 
-Trust the printed word, not the exit code. A cut list says so: add `--limit N`. Both scripts take
-`--json`, and `--repo <path>` when not in the project root.
+Trust the printed word, not the exit code. For a longer list add `--limit N`. Both take `--json`, and
+`--repo <path>` outside the project root.

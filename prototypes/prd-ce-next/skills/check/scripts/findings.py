@@ -29,6 +29,7 @@ UNANSWERED = re.compile(  # nothing at all, "TBD", or a template's "[role, date,
     r"\W*$|\W*(?:\d+[.)]\s*)?(?:TODO|(?i:tb[acd]|to be (?:confirmed|decided|defined|determined)))\b|\s*\[[^\]]*\]\s*$")
 SHORT_OF = re.compile(r"\b(\d+) of (\d+)\b|\b[1-9]\d* (?:tests? )?(?:failed|skipped)\b", re.I)  # a test runner's counts
 AGENT = re.compile(r"\W*(?:(?:the|an?)\s+)?(?:ai|agent|assistant|claude|chatgpt|copilot|gemini)\s*[,(:\d]", re.I)
+AGENT_SAID = re.compile(r"\b(?:ai|agent|assistant|claude|chatgpt|copilot|gemini)\s*,\s*\d{4}-\d\d", re.I)  # its name, then the day
 TYPE_LINE = re.compile(
     r"^\s*[-*]\s+\*\*Type:\*\*\s*(?:" + "|".join(t.name for t in sg.TYPES.values()) + r")\b", re.M)
 
@@ -126,7 +127,10 @@ def weak_records(graph: sg.Graph, links: Links) -> List[sg.Finding]:
     for rid, rec in graph.records.items():
         if not rec.active or not rec.spec:
             continue
+        scored = rec.kind not in sg.CHOICES  # a choice has no score, so what an old line says about one is no finding
         for key in dict.fromkeys(rec.spec.required + rec.spec.expected + sg.PROBLEM_ELEMENTS + ALSO_READ):
+            if key == "next_target" and not scored:
+                continue
             value, name = rec.fields.get(key, ""), key.replace("_", " ")
             if not value and rec.section(name):
                 value = section_of(rec, name)
@@ -138,7 +142,7 @@ def weak_records(graph: sg.Graph, links: Links) -> List[sg.Finding]:
         said = rec.fields.get("status", "")
         if rec.prefix != "EPIC" and sg.pick(said, sg.STATUSES) is None and "status" not in rec.spec.values:
             warn("unread-status", rid, f"**Status:** is `{said}`, so nobody can tell if it still holds")
-        for key, values in said_twice(rec).items():
+        for key, values in said_twice(rec, scored).items():
             warn("said-twice", rid, f"has **{sg.label(key)}:** {len(values)} times ({listed([f'`{v}`' for v in values])}), "
                  "and only the first was read")
 
@@ -169,6 +173,11 @@ def weak_records(graph: sg.Graph, links: Links) -> List[sg.Finding]:
             warn("contradicted", rid, f"{listed(against)} {'contradict' if against[1:] else 'contradicts'} it, and "
                  "nobody has said which holds")
 
+    for epic in graph.of_type("epic"):
+        if says_an_agent(epic.fields.get("untested", "")):
+            warn("signed-by-agent", epic.id, "its **Untested:** line names no person", "error")
+    if says_an_agent(graph.start):
+        warn("unsigned-start", "PRD.md", "its **Starts At** line names no person", "error")
     kinds = [r.id for r in graph.of_type("rule") if r.value("kind") == "Product Type"]
     kinds = [i for i in kinds if not successor(graph, i)]  # a proposed one may be waiting to replace it
     if len(kinds) > 1:
@@ -176,10 +185,15 @@ def weak_records(graph: sg.Graph, links: Links) -> List[sg.Finding]:
     return out + left_behind(graph) + thin_rivals(graph)
 
 
-def said_twice(rec: sg.Record) -> Dict[str, List[str]]:
+def says_an_agent(line: str) -> bool:
+    """Whether an agent's name stands where a person's should, in a line somebody has to sign."""
+    return bool(AGENT_SAID.search(re.sub(r'"[^"]*"|“[^”]*”', "", line)))
+
+
+def said_twice(rec: sg.Record, scored: bool = True) -> Dict[str, List[str]]:
     """What a verdict reads, said once and later said differently, as when a new Status is added below the old one."""
     said: Dict[str, Dict[str, str]] = defaultdict(dict)
-    read = ("state",) if rec.prefix == "EPIC" else ("status", "result", "confidence")  # an epic's parts have a Status too
+    read = ("state",) if rec.prefix == "EPIC" else ("status", "result") + ("confidence",) * scored  # an epic's parts have a Status too
     for line in rec.prose:
         field = sg.FIELD_RE.match(line)
         key = sg.normalize_key(field.group(1), rec.prefix) if field else ""
@@ -279,11 +293,19 @@ def result_of(test: sg.Record) -> str:
     return "passed"
 
 
+def left_untested(graph: sg.Graph, epic: sg.Record) -> Set[str]:
+    """The specs a person chose, in dated words of theirs, to close without a test, until a test passes."""
+    said = epic.fields.get("untested", "")
+    passed = {i for t in graph.of_type("test") if result_of(t) == "passed" for i in graph.linked(t.id, ("verifies",))}
+    named = set(sg.ID_RE.findall(said)) & set(graph.linked(epic.id, ("implements",)))
+    return named - passed if sg.on_their_word(said) and not says_an_agent(said) else set()
+
+
 def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:
     """What Learn has to trust about each epic: it was tested, and what it needs is built. For a Complete
     epic, sot_graph.py names the tests that failed or never ran, the untested specs and the open boxes, and for
     one in Testing, an epic it started before. It reads only the first word of a Result, so a test that partly
-    passed is named here."""
+    passed is named here. A spec the person chose to leave untested is a warning until a test passes."""
     out: List[sg.Finding] = []
     built = {e.target for r in graph.records.values() if r.prefix == "EPIC" and r.status in DONE
              for e in graph.outbound(r.id)}
@@ -292,14 +314,23 @@ def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:
         def add(severity: str, rule: str, message: str) -> None:
             out.append(sg.Finding(severity, rule, epic.id, message))
 
-        specs = graph.linked(epic.id, ("implements",))
+        built_it, left = graph.linked(epic.id, ("implements",)), left_untested(graph, epic)
+        specs = [i for i in built_it if i not in left]
         tests = {t.id: graph.linked(t.id, ("verifies",)) for t in graph.of_type("test")}
         states = {t: result_of(graph.records[t]) for t, checks in tests.items() if set(specs) & set(checks)}
         done = epic.status == "complete"
+        shown = {i for t, checks in tests.items() if graph.records[t].value("result") == "Passing" for i in checks}
+        ours = left & shown if done else left  # a Complete epic's other ones are in the graph check
+        if ours:
+            add("warn", "closed-untested", f"it leaves Build with {some(sorted(ours))} untested, on somebody's word; test it "
+                "before people rely on it")
+        elif not done and epic.fields.get("untested") and not sg.on_their_word(epic.fields["untested"]):
+            add("warn", "closed-untested", "its **Untested:** line does not count: name the specs, then who said so, the date and "
+                "their words")
         owed = {t: state for t, state in states.items() if state != "passed"
                 and (not done or state.startswith("only partly"))}
         words = [f"{t} {state}" for t, state in owed.items()]
-        if (owed and "passed" not in states.values()) or not (states or done):
+        if (owed and "passed" not in states.values()) or not (states or done) and (specs or not left):
             add("error", "tests-never-run", "no test on what it built has passed"
                 + (f": {some(words, 3)}" if states else "; it has no test at all"))
         elif any(state != "failed" for state in owed.values()):
@@ -311,7 +342,7 @@ def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:
         waits = [f"{i} is {graph.records[i].fields.get('state', 'not finished')}"
                  for i in alive(graph.linked(epic.id, ("depends-on",))) if done and graph.records[i].status not in DONE]
         if not done:  # once it is out, its journeys may grow by a feature for a later epic
-            waits += [f"{i} is in no finished epic" for spec in alive(specs)
+            waits += [f"{i} is in no finished epic" for spec in alive(built_it)
                       for i in alive(graph.linked(spec, ("requires",), ("FEA",))) if i not in built]
         if waits:
             add("warn", "unfinished-below", f"it needs something unfinished: {some(dict.fromkeys(waits), 3)}")

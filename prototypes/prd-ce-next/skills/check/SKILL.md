@@ -78,7 +78,7 @@ verb; it accepts no record.
   `PRD.md`. Give that line in a code block, their words in it, for the next verb.
 - **A demo closed untested** stays a WARN. Ask: "Does it touch money, safety, personal data or a login?" If
   so, the test comes first.
-- **WARN means not yet.** They fix it, or accept the risk in their own words. It stays WARN.
+- **WARN means not yet.** They fix it, or accept the risk in their words. The WARN and `Fix first` stay.
 - **Each fix goes to the verb the script names.** A conflict, a Kill Threshold that was hit, a choice whose
   evidence turned or an accepted risk goes to Decide.
 - **Never edit a record to clear a finding.** Name only a fix you would make with no check: a true link,

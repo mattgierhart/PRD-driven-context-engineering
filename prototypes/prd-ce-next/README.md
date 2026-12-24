@@ -110,8 +110,8 @@ claude plugin eval . --scaffold --allow-tools "Bash(python3:*)" --runs 3
 **Results, 2026-12-24, all six skills joined, Claude Opus 5.6:** 211 of 215 runs passed, and 34 of 35 cases passed
 every run, at 5 or 10 runs a case. The exception is `learn-harvest-notes`, 6 of 10: three replies asked about a
 decision in the notes beside the question it should have kept apart, and one told a question as a fact. It took
-six rounds and 955 runs. Of the 97 that failed on the way, separate reviewers put 67 on the skill, 17 on the eval
-and 13 on a one-off slip.
+six rounds and 955 runs. Of the 97 that failed on the way, separate reviewers put 72 on the skill, 17 on the eval
+and 8 on a one-off slip.
 
 What that does not show: how the skills compare with no plugin (these runs had no such arm), how other models do,
 the app's choice prompt (eval runs do not offer it), or slips rarer than one in ten.

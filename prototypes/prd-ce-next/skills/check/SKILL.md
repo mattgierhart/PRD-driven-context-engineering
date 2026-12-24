@@ -19,12 +19,10 @@ report file. A script finds the problems; the person judges them.
 
 ## Pick a playbook
 
-Read only the one you need.
-
-| The person wants to… | Playbook | Writes |
-|----------------------|----------|--------|
-| Know whether to go on, or not yet | [gate-review](playbooks/gate-review.md) | Nothing |
-| Know what is broken or weak in the records | [graph-health](playbooks/graph-health.md) | Nothing |
+| The person wants to… | Playbook |
+|----------------------|----------|
+| Know whether to go on, or not yet | [gate-review](playbooks/gate-review.md) |
+| Know what is broken or weak in the records | [graph-health](playbooks/graph-health.md) |
 
 If you cannot tell which, ask: "Do you want a go or no-go, or a health check of the records?" Three
 asks belong elsewhere: "is this epic done" to Build, "is this claim true" to Explore, "which option
@@ -38,17 +36,16 @@ do we take" to Decide. Check runs when someone asks for it; do not interrupt wor
 
    `python3 "${CLAUDE_SKILL_DIR}/scripts/verdict.py" --to <verb>`
 
-   Add record IDs to judge one slice (`--to learn EPIC-01`). For a health check use `--all`: its
-   fourth line also names the weakest research.
-2. **Pick.** Choose the playbook and the depth. **Quick**, when they are short of time: the first four
-   lines, and say you skipped the rest. **Standard** (default): also the questions no script can answer.
+   Add record IDs to judge one slice (`--to learn EPIC-01`). For a health check use `--all`.
+2. **Pick** the playbook and the depth. **Quick**, when they are short of time: the first four lines,
+   and say you skipped the rest. **Standard** (default): also the questions no script can answer.
    **Deep**: also graph-health, and every record the weakest point rests on.
 3. **Work.** Tell them the first four lines at once. Then run `related <ID>` on the top items and open each
    record at the file and line it prints; the links are not the record. Ask one or two questions. If a
    record already answers one, read that back instead.
 4. **Give the words, not the edit.** For each fix, name the record, the action and the verb. When the
    fix is one line, or a risk they accept, write it out for the person to take to that verb.
-5. **Report** in this shape. Lines 1 to 3 are the ones a tired reader sees:
+5. **Report** in this shape:
 
 ```
 <PASS | WARN | BLOCK>: <the move>. <Nothing found against it, so you decide | Not yet | Stop>
@@ -63,17 +60,8 @@ Left out: <errors outside the move, by record; an old readiness report>
 Nothing was changed.
 ```
 
-Leave out a line of the second half that has nothing in it, but never the last.
-
-## Who fixes what
-
-| The finding is about | Hand to |
-|----------------------|---------|
-| Missing, weak, untiered or contested evidence; a thin or missing landscape | Explore |
-| Values, features, metrics, personas, journeys | Shape |
-| Rules, choices, conflicts, an unsigned acceptance, an accepted risk | Decide, with the person |
-| Epics, tests, untagged code | Build |
-| Readings, feedback, opportunities, lessons | Learn |
+Leave out a line of the second half that has nothing in it, but never the last. A tired reader stops
+after line 3. On a move to Build, line 1 also says how many of the features the person has accepted.
 
 ## Ground rules
 
@@ -84,6 +72,8 @@ Leave out a line of the second half that has nothing in it, but never the last.
 - **PASS is not permission.** They decide. New records start `Proposed`; they become `Accepted` or
   `Rejected` only on the person's word, and another verb writes that.
 - **WARN means not yet.** They fix it, or accept the named risk in their own words. It stays WARN.
+- **Each fix goes to the verb that writes the record.** The script names it. A conflict or an accepted
+  risk goes to Decide, contested evidence to Explore.
 - **Never edit a record to clear a finding.** Name only a fix that would be right without a check: a true
   link, the score the evidence earns. Never a made-up link, a copy, or vaguer wording.
 - **No score.** If they ask for one, give the word, how many things to fix, and the weakest point. The
@@ -102,10 +92,10 @@ Both scripts only read. Call them by their full path, as in step 1. The rules be
 |---------|-----|
 | `verdict.py --to decide\|shape\|build\|learn\|explore [IDs]` | A move, or one slice of it |
 | `verdict.py <IDs>` | These records and what they rest on, not what a move needs |
-| `verdict.py --all` | The whole graph, ranked |
+| `verdict.py --all` | The whole graph, ranked, and the weakest research |
 | `sot_graph.py related <ID or words>` | A record with its links, or look-alikes |
 | `sot_graph.py check <IDs> --verbose` | Every finding on these records |
 | `sot_graph.py orient --for check` | Stale claims and what waits for review |
 
-`verdict.py` exits 0 for PASS, 1 for WARN, 2 for BLOCK, 3 for no verdict; trust the printed word. Both
-take `--json`, and `--repo <path>` when not in the project root.
+Trust the printed word, not the exit code. A cut list says so: add `--limit N`. Both scripts take
+`--json`, and `--repo <path>` when not in the project root.

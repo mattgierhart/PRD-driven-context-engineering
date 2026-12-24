@@ -18,7 +18,7 @@ next verb builds on it. Numbers marked * are working numbers, uncalibrated.
 
 ## 1. Read first
 
-Run `verdict.py --to <verb>`. Open the first two items and the weakest point. "Ask about" lines are gaps,
+Open the first two items of `verdict.py --to <verb>`, and the weakest point. "Ask about" lines are gaps,
 not findings.
 
 ## 2. Questions to ask, in order
@@ -53,12 +53,8 @@ Never ask "would you pay?". Ask what they pay today.
 - **Each move also needs what the earlier ones needed.** Missing is a BLOCK, except a Landscape: a WARN,
   for Decide and Shape.
 - **What those records rest on comes in too**, with the evidence against it, and always the Product Type
-  and Target rules. Retired records do not.
+  and Target rules.
 - **Errors elsewhere do not count.** Name each under "Left out". If one is about this choice, say it first.
-- **No build, buy or reuse decision** is only a question. Some work needs none.
-- **A Landscape needs** three direct rivals, two adjacent, one workaround, one do-nothing*, or a
-  `Coverage Note` saying why there are no more. Rivals with only a name are padding.
-- **Explore needs no check** until something has shipped.
 
 **Other counts are questions, never findings.** Ask why when there are fewer. Decide: three pains*
 (one record can hold several), one with a direct quote or hard data. Build: one primary metric with three
@@ -68,21 +64,14 @@ to five behind it*, and three journeys*.
 
 ## 4. Read the verdict
 
-| Verdict | Say |
-|---------|-----|
-| **PASS**: no error, no warning | "Nothing found against it, so you decide", and any choice still waiting |
-| **WARN**: warnings only | "Not yet." They fix it, or accept the named risk |
-| **BLOCK**: an error, or something missing | "Stop." Fix the first item, check again. Going on anyway is section 6 |
-
-- **Say the weakest point every time**, above all on a PASS.
+- **PASS:** say the weakest point, and any choice or feature that still waits for their yes.
+- **BLOCK:** fix the first item, then check again. Section 6 if they want to go on anyway.
 - **Something missing?** The script puts the first gap on the path at the top. Say how many moves away
   they are.
-- **Many symptoms, one cause.** If an item "rests on" another, start with the other.
-- **Tests:** an epic with none passing is a BLOCK for Learn. Some not run, or "2 of 9", is a WARN.
-- **"Not judged"** means the record has no `- **Type:** X` line. Its verb adds one, only where this move
-  needs it.
+- **Many symptoms, one cause.** If an item "rests on" another, start with the other. A new target flags
+  every record written for the old one. Each has to be reread. Linking the new rule and stopping there
+  gives a PASS for the wrong customer.
 - **The same blocker twice**, with no accepted risk on it: the fix is not working.
-- **A readiness report** can only lower a verdict.
 
 <!-- MATT: how you word a BLOCK so the team fixes the cause and does not argue -->
 

@@ -9,7 +9,7 @@ after many new records. Numbers marked * are working numbers, uncalibrated.
 1. Read first
 2. Questions to ask, in order
 3. What to fix first
-4. Findings, and who fixes them
+4. Findings that need more than one line
 5. Read for what no script can see
 6. Tripwires
 7. What good looks like
@@ -21,8 +21,8 @@ after many new records. Numbers marked * are working numbers, uncalibrated.
 1. `verdict.py --all`: every finding, ranked.
 2. `sot_graph.py orient --for check`: old claims, claims with no date, and what waits for review.
    `--stale-days 30` moves the line.
-3. `sot_graph.py related <ID>` on the first two items and the weakest point. If one earns or borrows more
-   than it states, its next target may be met already. Do not send them to do that work again.
+3. `sot_graph.py related <ID>` on the first two items and the weakest point. If a claim earns more than it
+   states, its next target may be met already. Do not send them to do that work again.
 4. `sot_graph.py related "<two or three key words>"`, starting from the claim with the most evidence, to find
    look-alikes. Open them.
 
@@ -46,29 +46,22 @@ Structure first, then meaning, then confidence: a broken link makes the confiden
 
 <!-- MATT: when you have ten minutes for this, what you look at and what you skip -->
 
-## 4. Findings, and who fixes them
+## 4. Findings that need more than one line
 
-If the last column names no verb, it is the one that writes the record. The script prints it.
+The script prints a fix and a verb for every finding. These need more:
 
-| Group | Usually means | The fix, and who |
-|-------|---------------|------------------|
-| Text no script could read: a file in a subfolder, an odd heading, a block that never closes | A record nobody can see | Repair it first; it may change every other finding |
-| Broken link, or one ID used twice | A typo, or two people numbering at once | Correct the link; give the newer record the next free ID |
+| Finding | Usually means | What to do |
+|---------|---------------|------------|
+| Text no script could read | A record nobody can see | Repair it first; it may change every other finding |
 | Unknown link word | An older link word | `driven-by` is now `informed-by` or `constrains`; `uses` is `requires` or `depends-on`; `validated-by` is `verifies`, written from the test |
 | Orphan | Newly added, or nobody needed it | New ones may stand for now. Otherwise link it, or reject it |
-| Feature with no reason | Someone wanted it | Link the claim behind it, or cut it. Shape |
-| Over-claimed | A hope written as evidence | Find better evidence, or lower the number |
-| No Source or Next Target | Confidence with no path | "What would move this up one?" |
-| A field that says TBD, or is there twice | Someone meant to come back | Write the answer, or how you will find out |
-| Thin landscape | Someone stopped looking early | Record the missing rivals (direct: same problem, same people; adjacent: a nearby tool they already pay for), or say why there are no more in its `Coverage Note`. Explore |
-| Accepted, but nobody signed | An agent or a hurried person set it | Ask who decided, when, and in what words. No answer: back to Proposed. Decide |
-| One-way choice on 2/5 | A bet nobody can undo | Stronger evidence, or a version you can undo. Decide |
-| Rests on a retired record | The ground moved, the record did not | Link what replaced it, or drop the link |
-| Conflict | Two records, no stated scope | See section 5. Decide |
+| Rests on a retired record | The ground moved, the record did not | Reread it against what replaced the old record, change what no longer holds, then link the new one |
+| No link to the Target rule | Written before that rule | Read it against the rule, change what does not fit, then link it |
 | Replaced, but still active | The new record is accepted and the old one is still active | Set the old one to Superseded. If the new one is only Proposed, leave both |
-| Contested | More evidence against than for | Split the claim by who it is true for, ask more of them, or reject it. Explore |
+| Conflict | Two records, no stated scope | See section 5 |
 | Stale Next Target | The work never happened | Do the work, change the target, or drop the claim |
-| Next Target already met | Good news nobody wrote down | Ask whether to raise it |
+| Next Target already met | Good news nobody wrote down | Ask whether to raise the claim. Explore or Learn writes it |
+| "Accepted, pending legal", "Passing locally" | Someone wrote a doubt beside the word | Ask what is still open |
 
 **Ask about an orphan before you call it a defect.** Its link may be missing, or it may stand alone for a
 reason, such as a rule about the team's own setup. The warning stays; say so once.
@@ -121,7 +114,7 @@ first: "Did we run this test?"
 | Padding | One insight split into five thin records; links between things that are not related | "Raise evidence tier, not entry volume" |
 | One source counted twice | Three records, all from the same call | Count people, not records. The script does not |
 | Lowering a number to get green | "Just make it 2/5 so it passes" | Lower it because that is what the evidence earns, and say so |
-| Linking to silence an orphan | "Point it at something" | If no link is true, reject the record |
+| Linking to clear a warning | "Point it at something", "just link the new target" | Read the record first. If no link is true, reject it |
 | Replacing a claim, losing the evidence against it | "I rewrote it, so that's sorted" | Link that evidence, or say why it no longer applies |
 
 Before you praise a cleaner graph, ask whether the evidence got better or the list only got shorter:
@@ -149,8 +142,7 @@ Fictional, on `examples/signage/after`, a graph of 13 records.
 WARN: the whole graph. Fix this before you lean on it.
 Why: CFD-011, the landscape, has 2 of 3 direct rivals and 0 of 2 adjacent ones.
 Fix first: record the missing rivals, or say why there are no more → Explore
-Weakest point: 1/5 on PER-001, a persona whose evidence already earns 2/5: ask whether to raise it. In
-the research itself: 2/5 on CFD-001, CFD-011, CFD-012
+Weakest point: 1/5 on PER-001. In the research itself: 2/5 on CFD-001, CFD-011, CFD-012
 
 For you to judge: CFD-006 contradicts CFD-001. She has one screen and says updating is easy; the claim
 covers 1 to 10 screens. Should it start at 3?

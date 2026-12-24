@@ -1,8 +1,9 @@
 """findings.py: what Check looks for that `sot_graph.py check` does not. Used by verdict.py only.
 
 The graph check asks if each record is well formed. These ask if a move can trust it: did anyone
-answer the evidence against it, could every record be read, and was the work tested. Read-only,
-standard library, no model, no network.
+answer the evidence against it, could every record be read, and was the work tested. They read links,
+dates, counts and fields with fixed values. Free text is a question for the person (see small_print),
+because a word list warns about healthy records. Read-only, standard library, no model, no network.
 
 @implements P6-015 (prototype: Check's verdict for a move between verbs)
 """
@@ -15,32 +16,20 @@ from typing import Dict, Iterable, List, Set
 import sot_graph as sg
 
 ALSO_READ = ("next_target", "kill_criteria", "coverage_note")  # fields sot_graph.py lists nowhere
-GONE = re.compile(r"\b(?:" + "|".join(sorted(sg.INACTIVE_STATUSES)) + r")\b", re.I)
 THIN = 8  # words: a rival described in fewer than this only fills the count (draft)
+EVERY_RIVAL = {"type", "status", "confidence", "next_target", "source", "category", "evidence_tier", "decided_by"}
 DONE = ("testing", "complete")  # the Epic states that say it is ready to leave Build
 RESTS_ON_TARGET = {"informed-by", "derived-from", "designed-for", "requires", "depends-on",
                    "implements", "enforces", "verifies", "monitors"}
 RESTS_ON_SOURCE = {"supports", "part-of", "constrains"}  # the claim, the whole, the limited record
 AGAINST = {"contradicts", "violates"}
 
-# An answer someone meant to come back to: TBD, "to be decided", "[role, date]", "?", "none", or nothing.
-PLACEHOLDER = re.compile(r"[\W_]*(?:\d+[.)]\s*)?(?:tb[acd]|todo|fixme|fill (?:this |me )?in"
-                         r"|to be (?:added|agreed|confirmed|decided|defined|determined))\b"
-                         r"|\s*[\[<{][^\]>}]*[\]>}]\s*$"
-                         r"|[\s?.…-]*(?:none|nothing|n/?a|not applicable)?(?: yet| so far)?[\s?.…-]*$", re.I)
-# "Passing, 2 of 9" and "Complete, except payments" are not what their first word says.
-PARTLY = re.compile(r"\b(\d+)\s*(?:of|out of|/(?=\d+\s+(?:test|pass|case|check)))\s*(\d+)\b", re.I)
-NO_TROUBLE = re.compile(r"\b(?:0|no|none|not|nothing|zero|without)\s+(?:\w+\s+)?(?:fail|skip|error|flak|block)\w*", re.I)
-TROUBLE = re.compile(r"\?|\b(?:except|not|only|partly|partially|mostly|almost|minus|without|locally"
-                     r"|should|expected|planned|probably|hopefully|in theory|failing|flaky"
-                     r"|(?:\d+|one|two|some|still)\s+(?:\w+\s+)?(?:fail|skip|block)\w*)\b[^,;.)]*", re.I)
-CROSSED_OUT = re.compile(r"~~|\b(?:REJECTED|SUPERSEDED|DEPRECATED|WITHDRAWN|OBSOLETE)\b"
-                         r"|[\[(](?i:rejected|superseded|deprecated|withdrawn|obsolete)[\])]")
-UNSURE = re.compile(r"\?|\b(?:undecided|unsure|not sure|tb[acd])\b", re.I)
-CONDITION = re.compile(r"\b(?:pending|provisional\w*|conditional\w*|subject to|unless|until|once|if)\b", re.I)
-NOT_A_PERSON = re.compile(r"\W*(?:(?:the|an?)\s+)?(?:ai(?:\s+(?:agent|assistant))?|agent|assistant|claude|chatgpt|copilot"
-                          r"|gemini|llm)\s*(?:[,(:;]|\d|$)", re.I)
-NEW_TYPE_LINE = re.compile(
+# The only free text that can warn, each because it lets a wrong PASS through and healthy text never looks like it.
+UNANSWERED = re.compile(  # nothing at all, "TBD", or a template's "[role, date, words]"
+    r"\W*$|\W*(?:\d+[.)]\s*)?(?:TODO|(?i:tb[acd]|to be (?:confirmed|decided|defined|determined)))\b|\s*\[[^\]]*\]\s*$")
+SHORT_OF = re.compile(r"\b(\d+) of (\d+)\b|\b[1-9]\d* (?:tests? )?(?:failed|skipped)\b", re.I)  # a test runner's counts
+AGENT = re.compile(r"\W*(?:(?:the|an?)\s+)?(?:ai|agent|assistant|claude|chatgpt|copilot|gemini)\s*[,(:\d]", re.I)
+TYPE_LINE = re.compile(
     r"^\s*[-*]\s+\*\*Type:\*\*\s*(?:" + "|".join(t.name for t in sg.TYPES.values()) + r")\b", re.M)
 
 
@@ -69,13 +58,14 @@ def section_of(rec: sg.Record, name: str) -> str:
     return "\n".join(out).strip()
 
 
-def hedge(text: str) -> str:
-    """The words in a Result or State that take back its first word, if any do."""
-    part = PARTLY.search(text)
-    if part and int(part.group(1)) < int(part.group(2)):
-        return part.group(0)
-    taken_back = TROUBLE.search(NO_TROUBLE.sub("", text))
-    return taken_back.group(0).strip() if taken_back else ""
+def small_print(rec: sg.Record) -> str:
+    """A Status, State or Result that goes on after its first word, as in `Accepted, pending legal`."""
+    for key in ("status", "state", "result"):
+        words = re.findall(r"[a-z]{3,}|\?", rec.fields.get(key, "").lower())
+        read = sg.pick(rec.fields.get(key, ""), sg.STATUSES if key == "status" else rec.spec.values.get(key, ()))
+        if read and len(words) > len(read.split()):  # a date or a count adds no word
+            return rec.fields[key]
+    return ""
 
 
 def successor(graph: sg.Graph, rid: str) -> str:
@@ -137,38 +127,28 @@ def weak_records(graph: sg.Graph, links: Links) -> List[sg.Finding]:
         if not rec.active or not rec.spec:
             continue
         for key in dict.fromkeys(rec.spec.required + rec.spec.expected + sg.PROBLEM_ELEMENTS + ALSO_READ):
-            value = rec.fields.get(key, "")
-            name = key.replace("_", " ")
+            value, name = rec.fields.get(key, ""), key.replace("_", " ")
             if not value and rec.section(name):
                 value = section_of(rec, name)
                 if not value:
                     warn("placeholder", rid, f"**{sg.label(key)}** has a heading and nothing under it")
-            if value and PLACEHOLDER.match(value) and not sg.ID_RE.search(value):
+            if value and UNANSWERED.match(value) and not sg.ID_RE.search(value):
                 warn("placeholder", rid, f"**{sg.label(key)}:** still says `{value.splitlines()[0].strip()}`")
 
         said = rec.fields.get("status", "")
         if rec.prefix != "EPIC" and sg.pick(said, sg.STATUSES) is None and "status" not in rec.spec.values:
             warn("unread-status", rid, f"**Status:** is `{said}`, so nobody can tell if it still holds")
-        elif rec.prefix != "EPIC" and GONE.search(said):
-            warn("unread-status", rid, f"**Status:** is `{said}`, which says two things")
-        elif UNSURE.search(said) or rec.status == "accepted" and CONDITION.search(said):
-            warn("unread-status", rid, f"**Status:** is `{said}`, so it is not settled")
-        if CROSSED_OUT.search(rec.title):
-            warn("unread-status", rid, f"its title says it is gone, and **Status:** says `{said}`")
-        if UNSURE.search(rec.fields.get("kind", "")):
-            warn("unread-status", rid, f"**Kind:** is `{rec.fields['kind']}`, so it is not settled")
-
         for key, values in said_twice(rec).items():
             warn("said-twice", rid, f"has **{sg.label(key)}:** {len(values)} times ({listed([f'`{v}`' for v in values])}), "
                  "and only the first was read")
 
         signed = rec.fields.get("decided_by", "")
         if rec.kind == "decision" and rec.status == "accepted" and signed:
-            lacks = (["date"] if not sg.ISO_DATE_RE.search(signed) else []) \
-                + (["words of theirs"] if not re.search(r"[\"“”«‘]|:\s*'", signed) else [])
-            if PLACEHOLDER.match(signed):
+            lacks = (["date like 2026-12-15"] if not sg.ISO_DATE_RE.search(signed) else []) \
+                + (["words of theirs"] if not re.search(r"[\"“”«‘]|:\s*\S", signed) else [])
+            if UNANSWERED.match(signed):
                 warn("placeholder", rid, f"accepted, but **Decided By:** still says `{signed.strip()}`", "error")
-            elif NOT_A_PERSON.match(signed):
+            elif AGENT.match(signed):
                 warn("signed-by-agent", rid, "accepted, but **Decided By:** names no person", "error")
             elif lacks:
                 warn("thin-signature", rid, "accepted, but **Decided By:** has no " + " and no ".join(lacks))
@@ -202,16 +182,16 @@ def weak_records(graph: sg.Graph, links: Links) -> List[sg.Finding]:
 
 
 def said_twice(rec: sg.Record) -> Dict[str, List[str]]:
-    """Fields that say one thing and later another, as when a new Status is added below the old one."""
-    allowed = {"status": sg.STATUSES, "type": (), "confidence": (), "evidence_tier": (), **rec.spec.values}
+    """What a verdict reads, said once and later said differently, as when a new Status is added below the old one."""
     said: Dict[str, Dict[str, str]] = defaultdict(dict)
+    read = ("state",) if rec.prefix == "EPIC" else ("status", "result", "confidence")  # an epic's parts have a Status too
     for line in rec.prose:
         field = sg.FIELD_RE.match(line)
         key = sg.normalize_key(field.group(1), rec.prefix) if field else ""
-        if key in allowed:
+        if key in read:
             value = field.group(2).strip()
-            score = re.match(r"\d(?:/5)?", value)  # 2/5 with another reason behind it is still 2/5
-            said[key].setdefault(score.group(0) if score else (sg.pick(value, allowed[key]) or value).lower(), value)
+            first = re.match(r"\W*(\d|\w+)", value)  # 2/5 with another reason behind it is still 2/5
+            said[key].setdefault(first.group(1).lower() if first else "", value)
     return {key: list(values.values()) for key, values in said.items() if len(values) > 1}
 
 
@@ -224,13 +204,12 @@ def left_behind(graph: sg.Graph) -> List[sg.Finding]:
     dropped: Dict[str, Set[str]] = defaultdict(set)
     for rid, target in against:
         rec = graph.records[rid]
-        why = GONE.sub("", rec.fields.get("status", "")) + " " + rec.fields.get("decided_by", "")
-        if not rec.active and graph.records[target].active and PLACEHOLDER.match(why.strip(" ()`*")) \
-                and not successor(graph, rid):
+        why = re.sub(r"\w+", "", rec.fields.get("status", ""), count=1) + " " + rec.fields.get("decided_by", "")
+        if not rec.active and graph.records[target].active and UNANSWERED.match(why) and not successor(graph, rid):
             dropped[target].add(rid)
     for target, ids in dropped.items():
         out.append(sg.Finding("warn", "evidence-left-behind", target, f"{listed(sorted(ids))} contradicted it, and "
-                              f"{'were' if len(ids) > 1 else 'was'} retired with no reason given"))
+                              f"{'were' if len(ids) > 1 else 'was'} retired with no reason beside the Status"))
     for new, old in sorted({(e.source, e.target) for e in graph.edges if e.typed and e.predicate == "supersedes"}):
         if any(i not in graph.records for i in (new, old)) or not graph.records[new].active or graph.records[old].active:
             continue
@@ -244,12 +223,15 @@ def left_behind(graph: sg.Graph) -> List[sg.Finding]:
 
 def thin_rivals(graph: sg.Graph) -> List[sg.Finding]:
     """A Landscape that reaches its count only because of rivals with a name and nothing else."""
+    def words(rec: sg.Record) -> int:
+        lines = [line for line in rec.prose if not sg.HEADING_RE.match(line) and not (
+            sg.FIELD_RE.match(line) and sg.normalize_key(sg.FIELD_RE.match(line).group(1), "CFD") in EVERY_RIVAL)]
+        return len(re.findall(r"\w{2,}", " ".join(lines)))
+
     out: List[sg.Finding] = []
     for land in graph.of_type("landscape"):
         rivals = [r for r in graph.of_type("competitor") if land.id in graph.linked(r.id, ("part-of",))]
-        said = {r.id: " ".join(line for line in r.prose if not sg.FIELD_RE.match(line) and not sg.HEADING_RE.match(line))
-                for r in rivals}
-        thin = [i for i, words in said.items() if len(re.findall(r"\w{2,}", words)) < THIN]
+        thin = [r.id for r in rivals if words(r) < THIN]
         kept = [r.fields.get("category", "").lower() for r in rivals if r.id not in thin]
         short = any(sum(c.startswith(kind) for c in kept) < n for kind, n in sg.LANDSCAPE_QUOTAS.items())
         if thin and short and not land.fields.get("coverage_note"):
@@ -268,19 +250,15 @@ def unread_files(graph: sg.Graph) -> List[sg.Finding]:
     paths = [p for f in ("SoT", "product/SoT") for p in sorted((root / f).rglob("*"))]
     paths += [p for f in sorted(sg.epic_folders(graph.owners)) for p in sorted((root / f).glob("*"))]
     for path in dict.fromkeys(paths + [root / f for f in ["PRD.md", "README.md"] + graph.files]):
-        rel, why = path.relative_to(root).as_posix(), ""
-        if path.is_symlink() and not path.exists():
-            why = "is a link to a file that is gone"
-        elif path.suffix.lower() in (".md", ".markdown", ".mdx", ".txt") and path.is_file():
-            raw = path.read_bytes()
-            lost = lost_records(graph, rel, raw.decode("utf-8-sig", errors="replace"))
-            if b"\0" in raw:
-                why = "is not UTF-8 text, so nothing in it could be read"
-            elif lost:
-                why = f"holds {'a record' if len(lost) == 1 else f'{len(lost)} records'} nothing reads there: " \
-                      f"{some([f'`{h}`' for h in lost], 3)}"
-        if why:
-            out.append(sg.Finding("warn", "unread-file", rel, why))
+        if path.suffix.lower() not in (".md", ".markdown", ".mdx", ".txt") or not path.is_file():
+            continue
+        rel, raw = path.relative_to(root).as_posix(), path.read_bytes()
+        lost = lost_records(graph, rel, raw.decode("utf-8-sig", errors="replace"))
+        if b"\0" in raw:
+            out.append(sg.Finding("warn", "unread-file", rel, "is not UTF-8 text, so nothing in it could be read"))
+        elif lost:
+            out.append(sg.Finding("warn", "unread-file", rel, f"holds {'a record' if len(lost) == 1 else f'{len(lost)} records'} "
+                                  f"nothing reads there: {some([f'`{h}`' for h in lost], 3)}"))
     return out
 
 
@@ -289,7 +267,7 @@ def lost_records(graph: sg.Graph, rel: str, text: str) -> List[str]:
         text = text.replace(marker, "")
     lines = sg.readable_lines(sg.Graph(root=graph.root), rel, text)  # still skips code and comments
     parts = re.split(r"(?m)^(?=#{1,6}\s)", "\n".join(line for _, line in lines))
-    heads = [part.strip().split("\n")[0].strip("# *") for part in parts if NEW_TYPE_LINE.search(part)]
+    heads = [part.strip().split("\n")[0].strip("# *") for part in parts if TYPE_LINE.search(part)]
     return [h[:60] for h in heads if "XX" not in h and not set(sg.ID_RE.findall(h)) & set(graph.records)]
 
 
@@ -300,8 +278,10 @@ def result_of(test: sg.Record) -> str:
     """passed, failed, or the reason nobody can say either."""
     if test.value("result") != "Passing":
         return "failed" if test.value("result") == "Failing" else "not run"
-    but = hedge(test.fields["result"])
-    return f"only partly passed ({but})" if but else "passed"
+    for count in SHORT_OF.finditer(test.fields["result"]):  # "Passing, 9 of 9" is whole and "2 of 9" is not
+        if not count.group(1) or int(count.group(1)) < int(count.group(2)):
+            return f"only partly passed ({count.group(0)})"
+    return "passed"
 
 
 def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:
@@ -326,16 +306,14 @@ def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:
         bare = [i for i in alive(specs) if i[:2] in ("FE", "UJ") and not any(i in checks for checks in tests.values())]
         if bare and states:
             add("warn", "spec-without-test", f"no test checks {some(bare)}")
-        if epic.status == "complete" and hedge(epic.fields.get("state", "")):  # Testing does not claim to be done
-            add("warn", "unfinished-below", f"its State reads `{epic.fields['state']}`")
-        still_open = sum(bool(re.match(r"\s*[-*]\s+\[ \]", line)) for line in epic.prose)
-        if still_open:
-            add("warn", "unfinished-below", f"{still_open} of its boxes {'are' if still_open > 1 else 'is'} not ticked")
         waits = [f"{i} is {graph.records[i].fields.get('state', 'not finished')}"
                  for i in alive(graph.linked(epic.id, ("depends-on",))) if graph.records[i].status not in DONE]
+        still_open = sum(bool(re.match(r"\s*[-*]\s+\[ \]", line)) for line in epic.prose)
         if epic.status != "complete":  # once it is out, its journeys may grow by a feature for a later epic
             waits += [f"{i} is in no finished epic" for spec in alive(specs)
                       for i in alive(graph.linked(spec, ("requires",), ("FEA",))) if i not in built]
+        elif still_open:  # an epic in Testing may still have its last steps to do
+            add("warn", "unfinished-below", f"it is Complete, with {still_open} of its boxes not ticked")
         if waits:
             add("warn", "unfinished-below", f"it needs something unfinished: {some(dict.fromkeys(waits), 3)}")
     return out

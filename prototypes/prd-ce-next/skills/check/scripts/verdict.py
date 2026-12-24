@@ -1,57 +1,29 @@
 #!/usr/bin/env python3
 """verdict.py: is this sound enough to go on? One verdict, why, and what to fix first.
 
-Read-only. Python 3.8+ standard library, no model, no network. It runs the live graph check in
-the sibling sot_graph.py, adds the few things only a move can be asked (does it exist, was it read,
-was it tested), and ranks what it finds. It has no score of its own.
+Read-only. Python 3.8+ standard library, no model, no network. It runs the live graph check in the
+sibling sot_graph.py, adds what only a move can be asked (findings.py), and ranks the result. It has
+no score of its own.
 
   verdict.py --to decide|shape|build|learn|explore   the move the person is about to make
   verdict.py --to learn EPIC-01                      the same move, for one slice of the work
   verdict.py ID [ID ...]                             these records and what they rest on, no floors
   verdict.py --all                                   the whole graph, for a health review, no floors
 
-Add --json for machine-readable output, --repo PATH when not in the project root, --limit N to
-list more items, --today YYYY-MM-DD for repeatable ages.
-
-The verdict
   BLOCK  any error, or something the move builds on does not exist
-  WARN   no error, but any warning. Not yet: fix it, or the person accepts the named risk in
-         their own words. The verdict stays WARN either way
+  WARN   no error, but any warning. An accepted risk goes last in the list and stays a WARN
   PASS   neither. It supports the person's decision and never makes it
-Low confidence that is stated honestly is not a warning, so the weakest confidence in scope is
-always printed. Line 1 says whether to go on, line 2 why, line 3 what to fix first and who does it.
 
-The order of the moves
-  Explore → Decide (product type, target) → Shape → Decide (build, buy or reuse, only when a feature
-  needs it) → Build → Learn → Explore. A later move needs everything the earlier ones needed, so
-  the first gap on the path is named first.
+Low confidence stated honestly is no warning, so the weakest confidence in scope is always printed.
+What each move starts from and needs is in MOVES, and in words in playbooks/gate-review.md, section 3
+(draft). Everything those records rest on is in scope too, with the evidence against it.
 
-What must exist (draft; playbooks/gate-review.md has the same table). Missing is a BLOCK, except a
-Landscape, which is a WARN for Decide and Shape.
-  decide   a claim about a problem; a Landscape
-  shape    a Product Type rule and a Target rule; a Landscape
-  build    a feature, a metric and a journey
-  learn    an epic in Testing or Complete, with a passing test on its specs
-  explore  a feedback, reading, opportunity or lesson record. Until something has shipped, going to
-           Explore needs no check and gets no verdict
-
-What is in scope for a move
-  1. Start from the active, typed records the next verb reads first (`starts` in MOVES), or from the
-     records named after --to. The Product Type and Target rules always count.
-  2. Add everything those records rest on, through any number of links, and the evidence against it.
-  3. Leave out rejected and superseded records. Errors elsewhere are named, not judged. Text nobody
-     could read always counts: it may hide a record this move rests on, or one against it.
-A record rests on what it is informed by, derived from, supported by or designed for, on what it
-requires, depends on, implements, enforces, verifies or monitors, on its parts, and on the rules
-that constrain it.
-
-What this script adds to the findings of `sot_graph.py check`
+What it adds to the findings of `sot_graph.py check`:
   error  tests-never-run       an epic is leaving Build and no test on its specs has passed
   warn   tests-not-run         some have passed, and others have not run
   warn   spec-without-test     a feature or journey in that epic has no test
-  warn   unfinished-below      that epic has open boxes, or needs an epic or a feature not built yet
-  warn   rests-on-retired      an epic that is not Complete builds something rejected or replaced (the
-                               graph check has the same rule for other links)
+  warn   unfinished-below      it needs an epic or a feature not built yet, or is Complete with open boxes
+  warn   rests-on-retired      an epic that is not Complete builds something rejected or replaced
   warn   not-judged            records with no Type in the protocol's form, where the move needs them
   warn   unread-file           a file that holds records nobody could read
   warn   contradicted          something contradicts a rule, a design, other evidence or (from another
@@ -60,24 +32,16 @@ What this script adds to the findings of `sot_graph.py check`
                                evidence was retired with no reason given
   warn   two-product-types     two active Product Type rules, and neither replaces the other
   error  signed-by-agent       an accepted choice names an agent, not a person, in Decided By
-  warn   placeholder           a field or section says TBD, none or template text, or is empty (error
-                               when it is the signature of an accepted choice)
-  warn   unread-status         a Status that is not one of the four words, says two of them, or is not
-                               settled (`Accepted, pending legal`); a Kind like `Target?`; a title that
-                               says the record is gone
-  warn   said-twice            a field such as Status is there twice and says two things
+  warn   placeholder           a field or section says TBD or template text, or is empty (error when it
+                               is the signature of an accepted choice)
+  warn   unread-status         a Status that is not one of the four words
+  warn   said-twice            a Status, State, Result or score is there twice and says two things
   warn   thin-signature        an accepted choice has no date or no words in Decided By
   warn   thin-rivals           a Landscape meets its count only with rivals nobody described
   warn   evidence-overrated    evidence at 4/5 or more with nothing paid, hired or built behind it
 
-Ranking: errors before warnings, then by how many active records rest on the record. A warning the
-person accepted (a signed Policy rule, "We accept the risk that…", that links to the record) goes last
-until its review date.
-
-The readiness report (status/readiness.json) is read, never made: `readiness.py run` deletes the
-old report before it starts, so only the person runs it. A current report that scores its stage
-below 70 adds one warning, so it can lower PASS to WARN and never raises anything. A report that
-is older than the records, unreadable, or without a stage score is named and left out.
+The readiness report (status/readiness.json) is read, never made: `readiness.py run` deletes the old
+one before it starts. A current report below 70 adds one warning. An old or broken one is left out.
 
 Exit codes: 0 PASS, 1 WARN, 2 BLOCK, 3 bad usage or no verdict. Trust the printed word over the
 code: Python itself exits 2 when it cannot open a script.
@@ -88,6 +52,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import textwrap
@@ -100,7 +65,8 @@ sys.dont_write_bytecode = True  # or Python leaves a __pycache__ beside the scri
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     import sot_graph as sg
-    from findings import DONE, Links, dated, leaving_build, listed, some, successor, unread_files, weak_records
+    from findings import (DONE, Links, dated, leaving_build, listed, small_print, some, successor, unread_files,
+                          weak_records)
 except Exception as exc:  # a traceback would exit 1, which means WARN
     print(f"No verdict: a script beside this one could not be loaded ({exc})", file=sys.stderr)
     sys.exit(3)
@@ -148,30 +114,30 @@ MOVES: Dict[str, Move] = {
         "every claim, all evidence, every rule and decision, and any feature, metric or journey",
         CLAIMS + EVIDENCE + CHOICES + ("feature", "metric", "journey"),
         (need("claim about a problem", "explore", "CFD", "problem", "pattern", "opportunity"), LANDSCAPE),
-        ("stale-claims", "review-due", "value-without-feature", "feature-without-journey")),
+        ("value-without-feature", "feature-without-journey")),
     "shape": Move(
         "every rule and every claim", ("rule",) + CLAIMS,
         (need("Product Type rule", "decide", "BR", "rule", kind="Product Type"),
-         need("Target rule", "decide", "BR", "rule", kind="Target"), LANDSCAPE),
-        ("stale-claims", "review-due")),
+         need("Target rule", "decide", "BR", "rule", kind="Target"), LANDSCAPE), ()),
     "build": Move(
         "every feature, metric, journey, rule, and build, buy or reuse decision",
         ("feature", "metric", "journey") + CHOICES,
         (need("feature", "shape", "FEA", "feature"), need("metric", "shape", "KPI", "metric"),
          need("journey", "shape", "UJ", "journey")),
-        ("stale-claims", "review-due", "value-without-feature", "feature-without-journey")),
+        ("value-without-feature", "feature-without-journey")),
     "learn": Move(
         "every epic in Testing or Complete, and the tests on its specs", ("epic", "test"),
         (Need("epic in Testing or Complete", "build", "`- **Type:** Epic` and its State", "EPIC",
               lambda g: any(e.status in DONE for e in g.of_type("epic"))),),
-        ("review-due", "spec-without-test")),
+        ("spec-without-test",)),
     "explore": Move(
         "every feedback, reading, opportunity, lesson and metric", LEARNED + ("metric",),
         (need("feedback, reading, opportunity or lesson record", "learn", "CFD", *LEARNED),),
         ("metric-without-reading",)),
 }
-ALL_GAPS = ("stale-claims", "undated-claims", "review-due", "pain-without-value", "value-without-feature",
-            "feature-without-journey", "spec-without-test", "metric-without-reading")
+ANY_GAPS = ("stale-claims", "review-due", "target-without-claim", "ready-to-raise")  # whatever is judged
+ALL_GAPS = ("undated-claims", "pain-without-value", "value-without-feature", "feature-without-journey",
+            "spec-without-test", "metric-without-reading")
 
 # ----------------------------------------------------------------------------- words
 
@@ -191,10 +157,6 @@ def type_line(prefix: str) -> str:
 # ----------------------------------------------------------------------------- readiness report
 
 
-def dicts(value: object) -> List[dict]:
-    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
-
-
 def read_report(root: Path, graph: sg.Graph) -> dict:
     """The old readiness report, if there is one, and whether it still describes these files."""
     try:
@@ -210,30 +172,22 @@ def weigh_report(root: Path, graph: sg.Graph, data: dict) -> dict:
     when = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
     summary = data["summary"]
     gate, score = str(summary["current_stage"]["target"]), summary["current_stage"]["score"]
-    if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 100:
+    if isinstance(score, bool) or not 0 <= score <= 100:
         raise ValueError("no usable score")
-    out = {"computed": when.isoformat(), "gate": gate, "score": score}
+    out = {"state": "current", "computed": when.isoformat(), "gate": gate, "score": score}
     day = when.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    scored = data.get("sot_files") if isinstance(data.get("sot_files"), dict) else {}
     newer = [f for f in graph.files if (root / f).stat().st_mtime > when.timestamp()]
-    gone = [f for f in scored if not (root / f).is_file()]
-    if newer or gone or when > datetime.now(timezone.utc):
-        why = (f"{newer[0]} changed since" if newer else f"{gone[0]} is gone since" if gone
-               else "its date is in the future")
-        return dict(out, state="stale", note=f"historical, from {day}; {why}, so it was left out "
+    if newer:
+        return dict(out, state="stale", note=f"historical, from {day}; {newer[0]} changed since, so it was left out "
                     f"(it said {score:g} for {gate})")
     passing, total = summary.get("sot_files_passing"), summary.get("sot_files_total")
-    count = f"; {passing} of {total} files pass its floor" if total else ""
-    out["state"] = "current"
-    out["note"] = f"current, from {day}: it scores {gate} at {score:g} of 100{count}"
+    out["note"] = f"current, from {day}: it scores {gate} at {score:g} of 100" + (
+        f"; {passing} of {total} files pass its floor" if total else "")
     if score < REPORT_FLOOR:
-        stages = data.get("stages") if isinstance(data.get("stages"), dict) else {}
-        stage = stages.get(gate) if isinstance(stages.get(gate), dict) else {}
-        unmet = sorted(dicts(stage.get("unmet_criteria")), key=lambda u: u.get("severity") != "high")
-        causes = [str(u["reason"]).rstrip(".") for u in unmet if u.get("reason")][:2]
-        for top in dicts(summary.get("top_blockers"))[:1]:
-            epics = top.get("blocking_epics") if isinstance(top.get("blocking_epics"), list) else []
-            causes.append(f"{top.get('file')} holds up {', '.join(map(str, epics)) or 'no epic'}")
+        unmet = data.get("stages", {}).get(gate, {}).get("unmet_criteria", [])
+        causes = [u["reason"].rstrip(".") for u in sorted(unmet, key=lambda u: u.get("severity") != "high")][:2]
+        causes += [f"{top['file']} holds up {', '.join(top['blocking_epics']) or 'no epic'}"
+                   for top in summary.get("top_blockers", [])[:1]]
         out["causes"] = causes or ["the report names no cause"]
     return out
 
@@ -375,7 +329,7 @@ def missing_records(project: Project, move: str, named: List[str], scope: Scope)
                 which = f"one of {some(old, 3)}" if old[1:] else old[0]
                 fix += f"; or if {which} already says it, give it {mine[0].type_line}"
             if severity == "warn":
-                what += ", so nobody has written down what people use today"
+                what += ", so what people use today is not in one place"
             lack(what, fix, verb, severity, ", then ".join(then) if severity == "error" and then[1:] else "")
     if move == "learn" and named and not any(m["severity"] == "error" for m in out):
         early = [e for e in scope.epics if e.status not in DONE and e.value("state")]
@@ -388,8 +342,9 @@ def missing_records(project: Project, move: str, named: List[str], scope: Scope)
 
 def hand_to(graph: sg.Graph, rule: str, rid: str) -> str:
     """The verb that fixes it, or "you" when only the person can."""
-    if rule in ("conflict", "contested"):
-        return {"conflict": "decide", "contested": "explore"}[rule]
+    whoever = {"conflict": "decide", "contested": "explore", "no-target-link": "shape"}
+    if rule in whoever:
+        return whoever[rule]
     rec = graph.records.get(rid)
     if rec and rec.spec:
         return rec.spec.verb
@@ -427,7 +382,8 @@ FIXES = {  # what to do about each rule, in one line. Line 2 of the output says 
     "evidence-left-behind": "bring that evidence back, or write down why it no longer applies",
     "conflict": "say where each one holds and take the link out, or let one win",
     "two-product-types": "keep one, or say which replaces the other",
-    "rests-on-retired": "link what replaced it, or take the link out if the record stands without it",
+    "rests-on-retired": "reread it against what replaced the old record, change what no longer holds, then link the new one",
+    "no-target-link": "read it against the Target rule, change what does not fit, then link the rule with `designed-for →`",
     "still-active": "set the old one to Superseded",
     "unsigned-acceptance": "ask who decided, when, and in what words; if nobody did, set it back to Proposed",
     "signed-by-agent": "ask the person; until they answer, set it back to Proposed",
@@ -444,7 +400,7 @@ FIXES = {  # what to do about each rule, in one line. Line 2 of the output says 
     "missing-field": "fill it in", "expected-field": "fill it in", "expected-link": "add the link",
     "placeholder": "write the real answer, or what is not known yet and how you will find out",
     "invalid-value": "write one of the values it lists",
-    "unread-status": "write one plain value: Proposed, Accepted, Rejected or Superseded for a Status",
+    "unread-status": "write Proposed, Accepted, Rejected or Superseded",
     "said-twice": "keep the line that is true today, and take the other out",
     "unknown-type": "use one of the protocol's types", "wrong-home": "give it the right prefix, in the file that owns it",
     "epic-without-specs": "link the features and journeys it builds",
@@ -462,7 +418,7 @@ FIXES = {  # what to do about each rule, in one line. Line 2 of the output says 
     "unreadable-heading": "repair the heading first; it may change everything else",
     "unread-link": "write it as `predicate → ID`", "unknown-predicate": "use a link word from the protocol",
     "unresolved-link": "write the record it points at, or take the link out",
-    "duplicate-id": "give one of them a new ID", "template-flag": "set it to active",
+    "duplicate-id": "give the newer one the next free ID", "template-flag": "set it to active",
     "not-found": "check the ID, or leave it out", "readiness-report": "fix the cause it names",
 }
 
@@ -548,11 +504,13 @@ def ceiling(graph: sg.Graph, rec: sg.Record) -> Optional[int]:
 def weakest_point(project: Project, ids: Iterable[str]) -> dict:
     """The lowest confidence among these records: what each states, capped at what it earns or borrows."""
     graph = project.graph
-    rated = {i: min(graph.records[i].confidence, most) for i in ids for most in [ceiling(graph, graph.records[i])] if most}
+    most = {i: ceiling(graph, graph.records[i]) for i in ids}
+    rated = {i: min(graph.records[i].confidence, m) for i, m in most.items() if m}
     low = min(rated.values()) if rated else None
     weak = sorted((i for i, w in rated.items() if w == low), key=lambda i: (-len(project.links.holds_up(i)), i))
+    met = weak and most[weak[0]] > low  # what its Next Target asks for may be on file already
     return {"confidence": low, "ids": weak,
-            "next_target": graph.records[weak[0]].fields.get("next_target") if weak else None}
+            "next_target": graph.records[weak[0]].fields.get("next_target") if weak and not met else None}
 
 
 def ask_about(project: Project, move: str, named: List[str], scope: Scope) -> List[dict]:
@@ -583,19 +541,16 @@ def ask_about(project: Project, move: str, named: List[str], scope: Scope) -> Li
             ask("no-p0", "no feature is P0, so what has to be in the first release?", [r.id for r in features])
         elif len(features) >= sg.SCOPE_BLOAT_MIN and len(top) == len(features):
             ask("all-p0", "every feature is P0, so which would you drop?", top)
-    targets = [r.id for r in here if r.value("kind") == "Target"]
+    targets = [r.id for r in here if r.value("kind") == "Target" and not successor(graph, r.id)]
     ask("two-targets", "more than one Target rule: who comes first?", targets if targets[1:] else [])
-    ask("dated-ahead", "dated in the future: is the year right?",
-        [r.id for r in here if any(d > day.isoformat() for d in dated(r, "source", "decided_by"))])
+    ask("small-print", "does the rest of the line take back its first word?",
+        [f"{r.id} says `{textwrap.shorten(more, 60, placeholder='...')}`" for r in here for more in [small_print(r)] if more])
     if move == "learn":
         ask("built-then-retired", "is it still in the product? Built, then rejected or replaced",
             sorted({i for e in scope.epics if e.status == "complete" for i in graph.linked(e.id, ("implements",))
                     if i in graph.records and not graph.records[i].active}))
-    if move != "learn":
-        ask("ready-to-raise", "may be ready to raise: their evidence earns more than they state",
-            [r.id for r in here for most in [ceiling(graph, r)] if most and most > r.confidence])
     gaps = {g.gap: g for verb in sg.VERBS for g in sg.find_gaps(graph, verb, day, STALE_DAYS)}
-    for name in MOVES[move].gaps if move else ("stale-claims", "review-due") if named else ALL_GAPS:
+    for name in ANY_GAPS + (MOVES[move].gaps if move else () if named else ALL_GAPS):
         if name in gaps:
             ask(name, gaps[name].label[:1].lower() + gaps[name].label[1:], [i for i in gaps[name].ids if i in scope.ids])
     stale = {i for q in out if q["gap"] == "stale-claims" for i in q["ids"]}
@@ -609,9 +564,9 @@ def shipped(graph: sg.Graph) -> bool:
     return bool(graph.of_type(*LEARNED)) or any(r.prefix == "EPIC" and r.status in DONE for r in graph.records.values())
 
 
-def name_of(item: dict) -> str:
-    """A short name for something to fix: its ID, or what is missing."""
-    return item.get("id") or re.sub(r"^there (?:is|are) | yet\b.*", "", item["what"], flags=re.S)
+def name_of(todo: List[dict]) -> str:
+    """A short name for the first thing to fix: its ID, or what is missing."""
+    return "" if not todo else todo[0].get("id") or re.sub(r"^there (?:is|are) | yet\b.*", "", todo[0]["what"], flags=re.S)
 
 
 def judge(project: Project, move: str = "", ids: Iterable[str] = (), look_back: bool = True) -> dict:
@@ -642,12 +597,15 @@ def judge(project: Project, move: str = "", ids: Iterable[str] = (), look_back: 
     verdict = "PASS" if not todo else "BLOCK" if any(i["severity"] == "error" for i in todo) else "WARN"
     before = PATH[:PATH.index(move)] if look_back and not named and move in PATH else ()
     proposed = sorted(i for i in scope.ids if records[i].status == "proposed")
+    features = [records[i] for i in scope.ids if records[i].type == "feature"]
     return dict(
         base, verdict=verdict, exit_code=EXIT[verdict],
         scope={"move": move or None, "named": named, "rule": scope.rule, "starts": len(scope.starts),
                "ids": sorted(scope.ids)},
         to_fix=todo, missing=missing, blockers=blockers,
-        path=[{"move": m, "verdict": r["verdict"], "first": name_of(r["to_fix"][0]) if r["to_fix"] else None}
+        features={"in_scope": len(features), "accepted": sum(r.status == "accepted" for r in features)},
+        path=[{"move": m, "verdict": r["verdict"], "first": name_of(r["to_fix"]),
+               "hand_to": r["to_fix"][0]["hand_to"] if r["to_fix"] else ""}
               for m in before for r in [judge(project, m, look_back=False)]],
         weakest=weakest_point(project, scope.ids),
         research=weakest_point(project, [i for i in scope.ids if records[i].kind == "claim"]
@@ -665,6 +623,16 @@ def judge(project: Project, move: str = "", ids: Iterable[str] = (), look_back: 
 # ----------------------------------------------------------------------------- output
 
 
+def agreed(result: dict) -> str:
+    """Moving to Build: how many of the features the person has said yes to, unless it is all of them."""
+    total, yes = result["features"]["in_scope"], result["features"]["accepted"]
+    if result["scope"]["move"] != "build" or yes == total:
+        return ""
+    if total == 1:
+        return " Its one feature is not accepted yet."
+    return f" {yes or 'None'} of the {total} features {'is' if yes < 2 else 'are'} accepted{'' if yes else ' yet'}."
+
+
 def headline(result: dict) -> List[str]:
     """Whether to go on, why, and what to fix first."""
     todo, scope = result["to_fix"], result["scope"]
@@ -676,7 +644,7 @@ def headline(result: dict) -> List[str]:
             first += f" Still waiting for your yes or no: {some(waiting)}."
         low = result["weakest"]
         why = f"at its weakest it rests on {low['confidence']}/5, stated honestly" if low["ids"] else "the records hold together"
-        return [f"PASS: {result['judged']}. {first}", f"Why: {why}.", "Fix first: nothing."]
+        return [f"PASS: {result['judged']}. {first}{agreed(result)}", f"Why: {why}.", "Fix first: nothing."]
     top, more = todo[0], len(todo) - 1
     risk = top.get("accepted")
     if scope["move"]:
@@ -687,15 +655,12 @@ def headline(result: dict) -> List[str]:
         meaning = f"Only risks you already accepted are left ({risk['rule']}), so going on is your call."
     if "id" in top:
         name = top["id"] + (f" ({textwrap.shorten(top['title'], 70, placeholder='...')})" if top["title"] else "")
-        said, rule = top["findings"][0]["message"], top["findings"][0]["rule"]
-        if rule == "landscape-quota":
-            said = re.sub(r" \(or .*\)$", "", said).replace(
-                "below the discovery minimum", "too few rivals on file to trust the gap it describes")
-        what = f"{name}: {said}"
-        fix = f"{top['id']}: {FIXES.get(rule) or 'do what line 2 says'}"
+        said, fix = top["findings"][0]["message"], FIXES.get(top["findings"][0]["rule"], "do what line 2 says")
+        said = said.replace("; " + fix, "").split(" (or ")[0].split("; link ")[0]  # line 3 says how to fix it
+        what, fix = f"{name}: {said}", f"{top['id']}: {fix}"
     else:
         what, fix = top["what"], top["fix"]
-    return [f"{result['verdict']}: {result['judged']}. {meaning}",
+    return [f"{result['verdict']}: {result['judged']}. {meaning}{agreed(result)}",
             f"Why: {what}." + (f" {more} more below." if more else ""), f"Fix first: {fix} → {who(top)}" + (f". Then {top['then']}." if top.get("then") else ".")]
 
 
@@ -705,13 +670,10 @@ def who(item: dict) -> str:
 
 def weakest_line(result: dict) -> str:
     low, research = result["weakest"], result["research"]
-    raise_it = [i for q in result["questions"] if q["gap"] == "ready-to-raise" for i in q["ids"]]
     if not low["ids"]:
         return "Weakest point: nothing in this move has a score yet" + (
             f"; the claims behind it are at {research['confidence']}/5 ({some(research['ids'])})." if research["ids"] else ".")
     line = f"Weakest point: {low['confidence']}/5 on {some(low['ids'])}"
-    if low["ids"][0] in raise_it:
-        line += f" ({low['ids'][0]} may be ready to raise)"
     if research["ids"] and not set(low["ids"]) & set(research["ids"]):
         line += f". In the research itself: {research['confidence']}/5 on {some(research['ids'])}"
     return line + "."
@@ -747,16 +709,17 @@ def show(result: dict, limit: int) -> str:
         if len(todo) > limit:
             out.append(f"  and {len(todo) - limit} more (--limit {len(todo)} shows all)")
     out.append("")
-    before = [p for p in result["path"] if p["verdict"] != "PASS"]
-    if before:
-        out.append("Earlier on the path: " + "; ".join(f"{p['move'].title()} is {p['verdict']} ({p['first']})" for p in before) + ".")
-    low = result["weakest"]
-    if low["next_target"] and not any(q["gap"] == "ready-to-raise" and low["ids"][0] in q["ids"] for q in result["questions"]):
-        out.append(f"To raise {low['ids'][0]}: {low['next_target']}")
+    before = [p for p in result["path"] if p["verdict"] != "PASS" and p["first"] != name_of(todo)]
+    if before:  # line 3 has said the rest
+        out.append("Earlier on the path: " + "; ".join(
+            f"{p['move'].title()} is {p['verdict']} ({p['first']} → {who(p)})" for p in before) + ".")
+    if result["weakest"]["next_target"]:
+        out.append(f"To raise {result['weakest']['ids'][0]}: {result['weakest']['next_target']}")
     for f in result["noted"]:
         out.append(f"{'Contested, though support is ahead' if f['rule'] == 'contested' else 'Noted'}: {f['id']}, {f['message']}")
-    for q in result["questions"]:
-        out.append(f"Ask about (no effect on the verdict): {q['label']}" + (f": {some(q['ids'])}" if q["ids"] else ""))
+    if result["questions"]:
+        out.append("Ask about (no effect on the verdict):")
+        out += [f"  - {q['label']}" + (f": {some(q['ids'])}" if q["ids"] else "") for q in result["questions"]]
     if result["scope"]["move"] == "learn":
         out.append("Not checked: how you undo it, what alerts you, who reads the feedback, and whether the code matches the specs.")
     size = len(result["scope"]["ids"])
@@ -813,7 +776,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return NO_VERDICT
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    print(text)
+    try:
+        print(text, flush=True)
+    except BrokenPipeError:  # the reader stopped early (`| head`); a traceback would exit 1, which means WARN
+        os._exit(result["exit_code"])
     return result["exit_code"]
 
 

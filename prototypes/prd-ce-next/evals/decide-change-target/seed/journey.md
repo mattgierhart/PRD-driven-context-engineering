@@ -9,10 +9,9 @@
 - **Type:** Journey
 - **Kind:** Core
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012 and CFD-013; nobody has walked it)
 - **Source:** Shape session, 2026-12-17
 - **Trigger:** A price changes before the café opens (assumed: CFD-004 gives no reason or hour)
-- **Value Moment:** Her phone shows the new price live on all six screens
+- **Value Moment:** Her phone shows the new price live on all six screens (nobody has walked it yet)
 
 ### Steps
 

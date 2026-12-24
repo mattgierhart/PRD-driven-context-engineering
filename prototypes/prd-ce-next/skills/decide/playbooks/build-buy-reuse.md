@@ -5,7 +5,7 @@ when a feature raises a technology question, before anyone plans the build.
 
 Numbers marked † are uncalibrated working numbers with no source. Never quote one as a benchmark.
 
-Contents: 1 read first; 2 questions; 3 sorting; 4 cost, compliance and the way out; 5 scoring; 6 tripwires;
+Contents: 1 read first; 2 questions; 3 sorting; 4 cost, compliance and the way out; 5 comparing; 6 tripwires;
 7 what to write; 8 example.
 
 ## 1. Read first
@@ -38,7 +38,7 @@ Start with what is already settled, so nobody compares options for something you
    first yes sorts it: reuse, buy, build.
 5. **Heading for Build: "What have you never built before? What could take 10x longer than you expect?"**
 6. **Heading for Buy: "What happens if they raise the price 10x? What's your fallback if they are down?"** The
-   answers give Reversibility and the Review Trigger.
+   answers give Reversibility, the Review Trigger, and a start for the pre-mortem (front door, step 3).
 7. **Still undecided: "What must we learn, how will we measure it, and by when do we take the default?"**
 
 <!-- MATT: what you ask an engineer who wants to build something everyone else buys -->
@@ -61,9 +61,10 @@ everything that isn't a core differentiator.
 | It covers 80%† | Reuse, and name what you will add. Never swap it for something marginally better |
 | It is wrong for this: other scale, compliance, or speed | Buy, Integrate, or Build: what it replaces and why, `supersedes →` the old record |
 | Nothing exists | Try Buy, then Build |
-| Several good options, a big commitment, no proof | Leave it Proposed. Kind names the default, Next Target the test, Review Trigger the deadline |
+| Several good options, a big commitment, no proof | Leave it Proposed. Kind names the default, `Still missing:` the test, Review Trigger the deadline |
 
-**Before accepting a reuse,** see it work for this use, and ask its owner whether it is still maintained.
+**"We already run this" is not evidence on its own.** Name the file, the service or the invoice. Before they
+accept a reuse, see it work for this use, and ask its owner whether it is still maintained.
 
 **Undecided is a test with an end,** never "we'll figure it out". For example: "default to the database we
 run, unless search takes over 200 ms at 10 million items; decide by 2027-02-01".
@@ -72,7 +73,7 @@ run, unless search takes over 200 ms at 10 million items; decide by 2027-02-01".
 
 - **Compliance is pass or fail,** checked before cost or fit. No score buys it back.
 - **Write two costs: now, and at 10x.** Choose on today's. The 10x number tells you which choice will be hard
-  to undo, and counts only when you score (section 5). "TBD" is not a cost. No price on record? Write that,
+  to undo, and counts only when you compare (section 5). "TBD" is not a cost. No price on record? Write that,
   never a guess.
 - **Buy speed first.** In a first version, $200 to $300† a month that is good to build on often beats $50† a
   month that needs constant upkeep. Judge it against your burn rate, not the cheapest. Cut costs after people
@@ -81,9 +82,10 @@ run, unless search takes over 200 ms at 10 million items; decide by 2027-02-01".
   locked in: One-way.
 - **A Buy may be temporary.** Say so, and set the trigger at the usage that would make you look again.
 
-## 5. Score only a real contest
+## 5. Compare options only in a real contest
 
-Use this when two or more options are still standing. Score each 1 to 5, multiply by the weight, and add.
+Use this when two or more options are still standing. Rate each 1 to 5, multiply by the weight, and add. The
+totals rank the options, under Options. They say nothing about the evidence, and the Decision has no score.
 
 | Criterion | Weight† | 5 | 3 | 1 |
 |-----------|--------|---|---|---|
@@ -108,10 +110,10 @@ you.
 
 ## 7. What to write
 
-- **One Decision for each choice section 1 says to record.** `constrains →` the features it serves; `informed-by →` the evidence or rule
-  behind it. Options carry the alternatives and both costs. A vendor's price gets its page and the date you
-  read it.
-- **Hand-off to Build:** the test or spike a Next Target names.
+- **One Decision for each choice section 1 says to record.** `constrains →` the features it serves;
+  `informed-by →` the evidence or rule behind it. Options carry the alternatives, both costs, and a last line,
+  `Still missing:`. A vendor's price gets its page and the date you read it.
+- **Hand-off to Build:** the test or spike that `Still missing:` names.
 
 ## 8. Worked example
 
@@ -123,8 +125,6 @@ Fictional.
 - **Type:** Decision
 - **Kind:** Reuse
 - **Status:** Proposed
-- **Confidence:** 1/5 (one owner; CFD-009 retells CFD-006)
-- **Next Target:** Would move to 2/5 if sticks of two makes keep the last screen up through a day offline
 - **Source:** Decide session, 2026-12-18
 - **Reversibility:** Easy
 - **Review Trigger:** A stick goes blank or stale offline in a venue; check on 2027-01-31
@@ -136,6 +136,8 @@ Fictional.
 - **Sell a signage player.** One known device, but stock and shipping before the first sale.
 - **Do nothing.** The USB round stays.
 
+Still missing: a test that sticks of two makes keep the last screen up through a day offline.
+
 ### Relationships
 
 - `informed-by → CFD-006, CFD-009`
@@ -146,8 +148,6 @@ Fictional.
 - **Type:** Decision
 - **Kind:** Buy
 - **Status:** Proposed
-- **Confidence:** 1/5 (follows from BR-001; no evidence of its own)
-- **Next Target:** Would move to 2/5 if two pilot owners sign in and publish without help
 - **Source:** Decide session, 2026-12-18; vendor price page read the same day (fictional)
 - **Reversibility:** Costly (every owner signs in again)
 - **Review Trigger:** The bill passes $250 a month; check on 2027-06-18
@@ -157,6 +157,8 @@ Fictional.
 - **Buy (recommended).** $25 a month for ten venues, $250 for a hundred. Gives up control of outages.
 - **Build.** Weeks on something no owner chooses us for.
 - **Reuse.** Nothing we run signs people in.
+
+Still missing: two pilot owners who sign in and publish without help.
 
 ### Relationships
 
@@ -168,8 +170,6 @@ Fictional.
 - **Type:** Decision
 - **Kind:** Build
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012)
-- **Next Target:** Would move to 3/5 if five owners with 3+ screens describe the same need (CFD-012)
 - **Source:** Decide session, 2026-12-18
 - **Reversibility:** Costly
 - **Review Trigger:** A tool we could buy does this with no screen minimum; check on 2027-03-15
@@ -180,6 +180,8 @@ Fictional.
   longer: slow venue wifi.
 - **Buy.** Slides reach one screen at a time (CFD-009); Chainboard needs ten (CFD-007).
 - **Reuse.** Nothing we run does this.
+
+Still missing: a trial of publishing over slow venue wifi.
 
 ### Relationships
 

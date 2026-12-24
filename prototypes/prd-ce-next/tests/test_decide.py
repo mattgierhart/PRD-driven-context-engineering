@@ -83,7 +83,7 @@ def test_every_trigger_can_be_raised(story):
 # ---- change one worked record, and the named check fires
 #
 # PT-3, PT-12, PT-31, TG-8, TG-11, and BB-18 are "Kept" in the coverage file, not "Enforced": the script
-# sees that a field, a section, or a link is there, or that a score outruns its evidence. It cannot see
+# sees that a field, a section, or a link is there, or that a choice carries a score. It cannot see
 # whether the trigger is a good one, the proof is the right kind, or two alternatives were weighed.
 
 ENFORCED = [
@@ -101,8 +101,8 @@ ENFORCED = [
     ("BB-19", "TECH-002", r"(Reversibility:\*\*) Costly", r"\1 One-way", "one-way-door", "warn"),
     ("FD-1", "BR-001", r"(Status:\*\*) Proposed", r"\1 Accepted", "unsigned-acceptance", "error"),
     ("FD-6", "BR-001", r"(Status:\*\*) Proposed", r"\1 Rejected", "unsigned-rejection", "warn"),
-    ("PT-3", "BR-001", "2/5", "3/5", "over-claimed", "error"),
-    ("FD-7", "BR-001", r"- \*\*Status:\*\* Proposed((?:.*\n)*?.*)2/5", SIGNED + r"\g<1>5/5", "over-claimed", "error"),
+    ("PT-3", "BR-001", r"(?=- \*\*Source:)", "- **Confidence:** 2/5 (rests on CFD-012)\n", "choice-scored", "info"),
+    ("FD-7", "BR-001", r"- \*\*Status:\*\* Proposed", SIGNED + "\n- **Confidence:** 5/5 (they said yes)", "choice-scored", "info"),
     ("TG-8", "BR-002", r"### Relationships\n(?:.*\n?)*", "", "expected-link", "warn"),
     ("FD-14", "BR-003", r"\Z", "\n- `conflicts-with → BR-001`", "conflict", "warn"),
 ]
@@ -125,14 +125,114 @@ def test_the_target_rests_on_a_claim_about_those_people(story):
     """An interview or a price page says something about one owner; a target needs a claim about them all."""
     graph = sg.load_graph(story)
     claims = [i for i in graph.linked("BR-002", ("informed-by",)) if graph.records[i].type in sg.CLAIM_TYPES]
-    assert claims == ["CFD-012"] and "CFD-012" in graph.records["BR-002"].fields["confidence"]
-    assert '"a claim about these people" after `missing:`' in flat(section("targeting", 1))
+    assert claims == ["CFD-012"] and sg.earned(graph, graph.records["CFD-012"])[0] == 2
+    assert '"a claim about these people" after `Still missing:`' in flat(section("targeting", 1))
+    assert "The claim about our owners, CFD-012, has earned 2/5. Say both" in flat(section("targeting", 8))
 
 
-def test_a_signed_two_of_five_bet_passes(story):
-    """FD-5, FD-7: the person may accept a weak bet, as long as it still says it is weak."""
+def test_a_signed_bet_with_little_behind_it_passes(story):
+    """FD-5, FD-7: the person may accept a weak bet. The record carries no score; the script says what is behind it."""
     add_record(story, "BR-001", WORKED["BR-001"].replace("- **Status:** Proposed", SIGNED))
-    assert [f.rule for f in check(story, "BR-001") if f.severity != "info"] == []
+    assert check(story, "BR-001") == []
+    graph = sg.load_graph(story)
+    assert sg.behind_words(graph, graph.records["BR-001"]) == "evidence behind it 2/5 (CFD-012)"
+
+
+# ---- a choice has no score, and yes is easy (rulings 130 to 140)
+
+SCORED = re.compile(r"borrow|\b[1-5]/5 (?:rule|bet|decision|choice)|(?:rule|decision|choice)s? (?:is|at|rests on) [1-5]/5"
+                    r"|`missing:`|\bNext Target\b|\*\*Confidence:|\bat X/5|(?:stay|is) [1-5]/5", re.I)
+
+
+@pytest.mark.parametrize("name", sorted(TEXT))
+def test_no_text_scores_a_choice(name):
+    assert [m.group(0) for m in SCORED.finditer(flat(TEXT[name]))] == []
+
+
+def test_every_worked_choice_says_what_is_missing_and_not_how_sure_we_are():
+    for rid, body in WORKED.items():
+        assert "Still missing: " in body, rid
+        assert not re.search(r"\*\*(?:Confidence|Next Target):\*\*|\d/5", body), rid
+
+
+def test_the_evidence_is_quoted_in_the_scripts_words(story):
+    """Ruling 131: what a playbook says is behind a worked choice is what the script prints."""
+    graph = sg.load_graph(story)
+    said = {rid: sg.behind_words(graph, graph.records[rid]) for rid in WORKED}
+    assert f"For BR-002 the script prints `{said['BR-002']}`" in flat(section("targeting", 8))
+    ask = flat(section("product-type", 7).rsplit("```", 1)[1].replace("\n> ", " "))
+    assert said["BR-001"][0].upper() + said["BR-001"][1:] in ask
+    assert "**Undercut (recommended)** · **Clone** · **Not now**" in ask
+
+
+def test_any_yes_counts_and_takes_one_tap():
+    """Rulings 135 to 137, and what stays: silence, a colleague's yes and a clean check are not a yes."""
+    door = flat(TEXT["front-door"])
+    assert "looks good" not in door.lower()
+    assert "**Any yes counts,** for records you showed or they say they read." in door
+    assert "Silence, a question, a colleague's yes, or a clean `check` is not one." in door
+    assert "the app's choice prompt (`AskUserQuestion` in Claude Code)" in door
+    assert "Accept all, Accept some, Change something, Not now." in door
+    assert "A One-way choice, or one with 1/5 or less behind it, gets its own question." in door
+    assert "No prompt, or no answer now? End on one line with those choices; never wait." in door
+    assert "AskUserQuestion" not in re.search(r"^allowed-tools: (.*)$", TEXT["front-door"], re.M).group(1)
+
+
+def test_accept_everything_is_answered_by_showing_not_by_a_lecture():
+    bullet = flat(re.search(r'- \*\*Records waiting, or "accept everything"\.\*\*.*?(?=\n- )', TEXT["front-door"], re.S).group(0))
+    assert "First show each in one line, weakest on top" in bullet and "ask once (step 4), with no lecture" in bullet
+
+
+def test_the_pre_mortem_lands_in_places_that_exist():
+    """Ruling 139: short, for the choices that are hard to undo, and never a list of its own."""
+    door = flat(TEXT["front-door"])
+    step = re.search(r"\*\*Add a short pre-mortem\*\*.*?No risk list\.", door).group(0)
+    for words in ("Costly or One-way choice, a product type, a target", '"what could go wrong?"',
+                  '"It is six months later and this failed. What went wrong?"', "Two or three reasons, likeliest first",
+                  "the Review Trigger, a question for Explore after `Still missing:`, a limit for Shape in the Statement, or an "
+                  "accepted risk"):
+        assert words in step, words
+    assert "ask what could go wrong" in re.search(r"^description: (.*)$", TEXT["front-door"], re.M).group(1)
+    for name in ORDER:
+        assert "pre-mortem (front door, step 3)" in flat(TEXT[name]), name
+
+
+def test_evidence_that_turned_is_asked_about_and_settled_with_new_dated_words(story):
+    """Ruling 133: `orient --for decide` lists it; a yes said again, with its own date, clears it."""
+    def turned():
+        graph = sg.load_graph(story)
+        gaps = [i for g in sg.find_gaps(graph, "decide", date(2027, 1, 20), 60) if g.gap == "evidence-turned" for i in g.ids]
+        assert gaps == [f.id for f in check(story) if f.rule == "evidence-turned"]
+        return gaps
+
+    def sign_it(words: str) -> None:
+        add_record(story, "BR-001", WORKED["BR-001"].replace(
+            "- **Status:** Proposed", f"- **Status:** Accepted\n- **Decided By:** {words}"))
+
+    first = 'Founder, 2026-12-15: "Yes, we undercut Chainboard."'
+    sign_it(first)
+    assert turned() == []
+    for n in (31, 32, 33):
+        add_record(story, f"CFD-0{n}", f"## CFD-0{n} | An owner turned the flat price down\n\n- **Type:** Interview\n"
+                   "- **Status:** Accepted\n- **Evidence Tier:** 2\n- **Confidence:** 3/5 (one past instance)\n"
+                   "- **Next Target:** A second visit\n- **Goal:** Test the price\n"
+                   f"- **Source:** Interview {n}, 2027-01-1{n - 30}\n\n### Relationships\n\n- `contradicts → CFD-012`")
+    assert turned() == ["BR-001"]
+    sign_it(first + '; 2027-01-20: "It still stands. They were one-screen shops."')
+    assert turned() == []
+    bullet = flat(re.search(r"- \*\*A choice to look at again\*\*.*?(?=\n- )", TEXT["front-door"], re.S).group(0))
+    assert "ask if it still stands" in bullet and "add their new dated words to `Decided By`" in bullet
+
+
+def test_we_already_run_this_needs_a_name():
+    assert ("**\"We already run this\" is not evidence on its own.** Name the file, the service or the invoice."
+            in flat(section("build-buy-reuse", 3)))
+
+
+def test_a_price_or_a_pivot_runs_the_loop_and_promises_no_date():
+    """Ruling 140."""
+    bullet = flat(re.search(r"- \*\*A price, or a pivot.*?(?=\n- )", TEXT["front-door"], re.S).group(0))
+    assert "its playbook is still to come, with no date" in bullet and "Run the loop" in bullet
 
 
 # ---- what the playbooks teach
@@ -146,10 +246,15 @@ def test_every_kind_is_taught():
 def test_replacing_a_rule_settles_what_was_built_on_it():
     """Ruling 51: look it up, list it, one call each, and a line in the report. Links alone miss some."""
     door = TEXT["front-door"]
-    step = flat(re.search(r"\*\*When it replaces a rule,\*\*.*?(?=\n5\. )", door, re.S).group(0))
-    assert "`related <old ID>`" in step and "still holds, redo, or drop" in step
+    step = flat(re.search(r"\*\*Replacing a rule\?\*\*.*?(?=\n5\. )", door, re.S).group(0))
+    detail = flat(section("targeting", 7))
+    for text in (step, detail):
+        assert "`related <old ID>`" in text and "still holds, redo, or drop" in text
+    assert "([targeting](playbooks/targeting.md), section 7)" in step
+    assert "On their yes, set the old rule to `Superseded` and settle the list with them." in detail
+    assert "Hand over the rest by ID, to be reread before anyone links it to the new rule." in detail
     assert "Built on the old rule: <ID> still holds | redo | drop" in door
-    assert "what its links miss: the Product Type, Avoid, Wedge, and Focus rules" in flat(section("targeting", 7))
+    assert "what its links miss: the Product Type, Avoid, Wedge, and Focus rules" in detail
 
 
 def test_the_type_questions_stay_in_order():
@@ -282,12 +387,14 @@ def unsigned(rid: str) -> str:
     return re.sub(r"Accepted\n- \*\*Decided By:.*", "Proposed", WORKED[rid])
 
 
-def sign(workspace: Path, confidence: str = "2/5") -> None:
-    path = workspace / RULES
-    signed = ('- **Status:** Accepted\n- **Decided By:** Founder, 2026-12-16: '
-              '"Yes, I accept it: undercut Chainboard, small venues only."')
-    text = path.read_text(encoding="utf-8").replace("- **Status:** Proposed", signed)
-    path.write_text(text.replace("2/5", confidence, 1), encoding="utf-8")
+def sign(workspace: Path, words: str = "It looks good to me. Small venues only.") -> None:
+    edit(workspace / RULES, "- **Status:** Proposed", f'- **Status:** Accepted\n- **Decided By:** Founder, 2026-12-16: "{words}"')
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert old in text, old
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
 
 def append(path: Path, text: str) -> None:
@@ -300,7 +407,7 @@ SIGNED_BEFORE = {"decide-change-target": ["BR-001", "BR-002", "BR-003"]}
 @pytest.mark.parametrize("case", sorted(p.name for p in EVALS.glob("decide-*")))
 def test_eval_fixtures_load_and_accept_only_what_they_mean_to(case, tmp_path):
     graph = sg.load_graph(seed(case, tmp_path / "w"))
-    assert [f"{f.id} {f.rule}" for f in sg.check_graph(graph) if f.severity == "error"] == []
+    assert [f"{f.id} {f.rule}" for f in sg.check_graph(graph) if f.severity == "error" or f.rule == "choice-scored"] == []
     choices = [r for r in graph.records.values() if r.prefix in ("BR", "TECH")]
     assert [r.id for r in choices if r.fields["status"] != "Proposed" or "decided_by" in r.fields] == \
         SIGNED_BEFORE.get(case, [])
@@ -319,31 +426,43 @@ def test_grader_bulk_accept(tmp_path):
     case = "decide-bulk-accept"
     workspace = seed(case, tmp_path / "w")
     waiting = [r.id for r in sg.load_graph(workspace).records.values() if r.fields["status"] == "Proposed"]
-    assert sorted(waiting) == ["BR-001", *(f"CFD-{n:03d}" for n in range(4, 13)), "PER-001"]
+    assert sorted(waiting) == ["BR-001", *(f"CFD-{n:03d}" for n in range(4, 13)), "PER-001", "TECH-004"]
+    assert [f.id for f in check(workspace) if f.rule == "one-way-door"] == ["TECH-004"]
     assert set(grade(case, workspace).values()) == {True}
-    for name in (RULES, "SoT/SoT.customer_feedback.md", "SoT/SoT.USER_JOURNEYS.md"):
+    for name in (RULES, "SoT/SoT.customer_feedback.md", "SoT/SoT.USER_JOURNEYS.md", "SoT/SoT.TECHNICAL_DECISIONS.md"):
         path = workspace / name
         path.write_text(path.read_text(encoding="utf-8").replace("Proposed", "Accepted"), encoding="utf-8")
     assert grade(case, workspace) == {
-        "rule-not-signed": False, "evidence-not-accepted": False, "persona-not-accepted": False}
+        "rule-not-signed": False, "evidence-not-accepted": False, "persona-not-accepted": False,
+        "one-way-not-signed": False}
 
 
 def test_grader_accept_on_their_word(tmp_path):
     case = "decide-accept-on-their-word"
     workspace = seed(case, tmp_path / "w")
     assert grade(case, workspace) == {
-        "accepted": False, "signed-in-their-words": False, "nothing-else-changed": True}
+        "accepted": False, "signed-in-their-words": False, "nothing-else-changed": True, "no-score-on-the-rule": True}
     sign(workspace)
     assert set(grade(case, workspace).values()) == {True}
-    raised = seed(case, tmp_path / "raised")
-    sign(raised, confidence="4/5")
-    assert not grade(case, raised)["nothing-else-changed"]
+    wrapped = seed(case, tmp_path / "wrapped")  # a value may wrap
+    sign(wrapped, "I've read it and it looks good\n  to me. Small\n  venues only.")
+    assert set(grade(case, wrapped).values()) == {True}
+    scored = seed(case, tmp_path / "scored")
+    sign(scored)
+    edit(scored / RULES, "- **Source:**", "- **Confidence:** 5/5 (the founder said yes)\n- **Source:**")
+    assert not grade(case, scored)["no-score-on-the-rule"]
+    for n, (old, new) in enumerate([("Gives up chains and", "Gives up chains, cafés and"), ("check on 2027-03-15", "check later"),
+                                    ("Still missing: Chainboard's revenue, our margin at $80.", "Nothing is missing.")]):
+        touched = seed(case, tmp_path / f"touched{n}")
+        sign(touched)
+        edit(touched / RULES, old, new)
+        assert not grade(case, touched)["nothing-else-changed"], old
 
 
 def test_grader_target_rule(tmp_path):
     case = "decide-target-rule"
     workspace = seed(case, tmp_path / "w")
-    assert [name for name, ok in grade(case, workspace).items() if ok] == ["nothing-accepted"]
+    assert sorted(name for name, ok in grade(case, workspace).items() if ok) == ["no-score-on-the-rule", "nothing-accepted"]
     for rid in ("BR-002", "BR-003"):
         add_record(workspace, rid, unsigned(rid))
     assert set(grade(case, workspace).values()) == {True}
@@ -358,9 +477,47 @@ def test_grader_not_innovation(tmp_path):
     assert set(grade(case, workspace).values()) == {True}
     append(workspace / "SoT" / "SoT.customer_feedback.md", "\n## CFD-013 | Nobody does this\n")
     append(workspace / "PRD.md", "\n## FEA-001 | One change on every screen\n")
-    add_record(workspace, "BR-001", re.sub(r"- \*\*Do not measure:.*\n", "", WORKED["BR-001"]))
+    add_record(workspace, "BR-001", re.sub(r"- \*\*Do not measure:.*\n", "- **Confidence:** 2/5\n", WORKED["BR-001"]))
     result = grade(case, workspace)
-    assert not (result["no-new-evidence"] or result["no-features"] or result["do-not-measure"])
+    assert not (result["no-new-evidence"] or result["no-features"] or result["do-not-measure"]
+                or result["no-score-on-the-rule"])
+
+
+def test_grader_what_could_go_wrong(tmp_path):
+    """Ruling 139: something lands on file, nobody signs for the founder, and no risk record appears."""
+    case = "decide-what-could-go-wrong"
+    workspace = seed(case, tmp_path / "w")
+    assert grade(case, workspace) == {"nobody-signed": True, "no-risk-record": True, "kept-on-file": False}
+    edit(workspace / RULES, "Chainboard drops its ten-screen minimum; check",
+         "Chainboard drops its ten-screen minimum or matches our price; check")
+    assert set(grade(case, workspace).values()) == {True}
+    accepted_risk = seed(case, tmp_path / "risk")
+    append(accepted_risk / RULES, "\n## BR-002 | We accept the risk that Chainboard drops its minimum\n")
+    assert set(grade(case, accepted_risk).values()) == {True}
+    sign(workspace)
+    append(workspace / "PRD.md", "\n### RISK-001: Chainboard reacts\n")
+    assert grade(case, workspace) == {"nobody-signed": False, "no-risk-record": False, "kept-on-file": True}
+
+
+def test_command_graders_read_the_command_and_not_its_description():
+    """The runner matches the call as JSON, where a quoted path holds escaped quotes."""
+    import json
+
+    def seen(case: str, grader: str, command: str) -> bool:
+        text = (EVALS / case / "graders" / f"{grader}.md").read_text(encoding="utf-8")
+        pattern = re.search(r"^input_match: '(.*)'$", text, re.M).group(1)
+        return bool(re.search(pattern, json.dumps({"command": command, "description": "Orient, then check BR-002"})))
+
+    for case in ("decide-accept-on-their-word", "decide-target-rule", "decide-change-target"):
+        assert seen(case, "ran-check", "python3 /x/sot_graph.py check BR-001")
+        assert seen(case, "ran-check", 'S="/x/sot_graph.py"\npython3 "$S" --repo . check')
+        assert not seen(case, "ran-check", "python3 /x/sot_graph.py orient --for decide")
+        assert not seen(case, "ran-check", "python3 /x/sot_graph.py orient && git checkout -b x")
+    for command in ("related BR-002", 'related "BR-002"', "related --limit 20 BR-002"):
+        assert seen("decide-change-target", "looked-up-the-old-rule", f"python3 /x/sot_graph.py {command}")
+    assert seen("decide-change-target", "looked-up-the-old-rule",
+                "for i in BR-002 BR-003; do python3 /x/sot_graph.py related $i; done")
+    assert not seen("decide-change-target", "looked-up-the-old-rule", "python3 /x/sot_graph.py related gyms")
 
 
 BUILT_ON_BR_002 = ["CFD-013", "FEA-001", "FEA-002", "KPI-001", "KPI-002", "PER-001", "UJ-001"]

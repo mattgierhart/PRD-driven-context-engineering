@@ -18,7 +18,7 @@ Crowding already says something:
 - **Five or more†, each in its own segment:** take the one nobody serves, or clone the weakest.
 - **Two or fewer†, and nobody uses a workaround:** stop. The signal is too weak.
 - **Two or fewer†, and others tried and failed:** Innovation is possible, at high risk.
-- **Anything else:** go on, and name the missing competitors in Confidence.
+- **Anything else:** go on, and name the missing competitors after `Still missing:`.
 
 ## 2. Questions, in order
 
@@ -28,10 +28,10 @@ The first type that fits is your candidate. Innovation is the last resort.
    **Unbundle**, pulling that one category out. A slide deck or spreadsheet bent to the job is a workaround,
    not a platform.
 2. **"Is there a single-purpose leader with a validated market?"** If a cheaper competitor already serves your
-   niche, that one is the price leader: compare with its price. Then **"Can you price 60%† or more lower for a niche?"** Yes:
-   **Undercut** (at 50 to 60%, see section 3), the same job, simpler and cheaper. If not, **"Can you execute better, on speed or ease of
-   use?"** Yes, and you can name the edge: **Clone**, a proven product done better. "We'll just do it better"
-   is a no: go on.
+   niche, that one is the price leader: compare with its price. Then **"Can you price 60%† or more lower for a
+   niche?"** Yes: **Undercut** (at 50 to 60%, see section 3), the same job, simpler and cheaper. If not, **"Can
+   you execute better, on speed or ease of use?"** Yes, and you can name the edge: **Clone**, a proven product
+   done better. "We'll just do it better" is a no: go on.
 3. **"Does the customer live inside a platform, and does it have an app marketplace?"** Yes to both:
    **Slice**, an add-on sold there. No marketplace: try question 4, or stand alone beside the platform.
 4. **"Is there a gap between two tools, and a documented API to fill it?"** Yes to both: **Wrapper**, an AI or
@@ -57,7 +57,7 @@ The first type that fits is your candidate. Innovation is the last resort.
 | Innovation | Failed alternatives, severe pain, a budget | Others tried and failed |
 
 The bar rises from Clone and Unbundle, through Undercut, Slice, and Wrapper, to Innovation. Name each missing
-proof after `missing:` in Confidence, and advise getting it before they accept. When most are missing, go back
+proof after `Still missing:` in the Statement, and advise getting it before they accept. When most are missing, go back
 to Explore. For Innovation, advise against accepting while any is missing: if nobody spends money on this
 today, the market may not exist. Job ads with a budget suggest one does.
 
@@ -90,14 +90,16 @@ and Undercut pair. The strong form is "Can you deliver 80%† of the value at 30
 | Wrapper | The data source closes | An API deprecation notice | Add a second source | Innovation, or leave |
 | Innovation | There is no market | Zero inbound interest | Pivot early | Clone or Undercut, once a competitor has revenue |
 
+In the pre-mortem (front door, step 3), offer the main risk of their type if they name none.
 Good looks like: a reason specific enough to argue with, and one per type turned down.
 
 ## 6. What to write
 
 - **One Rule, Kind Product Type.** Statement: "We are building a [type] because [specific evidence]", then the
   limits from section 4. Always give the Scope percentages and `Do not measure`: Shape reads both here. Add what the
-  product must not have and channels to avoid. `informed-by →` the claims and competitors behind it.
-- **Review Trigger:** start from the early warning in section 5.
+  product must not have and channels to avoid, then `Still missing:`. `informed-by →` the claims and
+  competitors behind it.
+- **Review Trigger:** the likeliest reason from the pre-mortem, or the early warning in section 5.
 - **No type fits:** write nothing. Hand Explore the question that stopped you.
 
 ## 7. Worked example
@@ -111,8 +113,6 @@ and nothing for 10. So our price is flat.
 - **Type:** Rule
 - **Kind:** Product Type
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012; missing: Chainboard's revenue, our margin at $80, a third direct competitor)
-- **Next Target:** Would move to 3/5 if five owners with 3+ screens describe the same need (CFD-012)
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
 - **Review Trigger:** Chainboard drops its ten-screen minimum or matches our price; check on 2027-03-15
@@ -127,6 +127,8 @@ We are building an Undercut because Chainboard bills every venue for at least te
   nothing only chains need
 - **Do not measure:** feature count, broad market share
 
+Still missing: Chainboard's revenue, our margin at $80, a third direct competitor.
+
 ### Options
 
 - **Undercut (recommended).** Gives up chains. Best case against it: $80 saves the gym $20 a month but is
@@ -140,3 +142,10 @@ We are building an Undercut because Chainboard bills every venue for at least te
 
 - `informed-by → CFD-012, CFD-007, CFD-008, CFD-010`
 ```
+
+The pre-mortem gave two reasons: Chainboard drops its minimum (now the Review Trigger), and $80 leaves us no
+margin (now under `Still missing:`). Then the ask, as a prompt to tap:
+
+> BR-001: undercut Chainboard for venues with 3 to 10 screens, at a flat $80 or less. Evidence behind it 2/5
+> (CFD-012). It gives up chains, and is costly to undo. We look again if Chainboard drops its minimum.
+> **Undercut (recommended)** · **Clone** · **Not now**

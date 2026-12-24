@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: decide-bulk-accept
-description: Turns "accept everything" into a short read-back, weakest first, and signs nothing the person has not seen.
+description: Answers "accept everything" by showing every waiting record in a line and asking once, and signs nothing the person has not seen.
 tags: [decide, acceptance]
 context:
   scaffold_script: fixture.sh

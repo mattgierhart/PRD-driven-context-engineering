@@ -15,8 +15,6 @@ template_state: active
 - **Type:** Rule
 - **Kind:** Product Type
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012; missing: Chainboard's revenue, our margin at $80)
-- **Next Target:** Would move to 3/5 if five owners with 3+ screens describe the same need (CFD-012)
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly (price, channel, and scope all follow from it)
 - **Review Trigger:** Chainboard drops its ten-screen minimum; check on 2027-03-15
@@ -24,6 +22,8 @@ template_state: active
 ### Statement
 
 We are building an Undercut because Chainboard bills every venue for ten screens (CFD-007).
+
+Still missing: Chainboard's revenue, our margin at $80.
 
 ### Options
 

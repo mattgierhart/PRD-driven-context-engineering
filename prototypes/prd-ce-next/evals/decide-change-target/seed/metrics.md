@@ -6,7 +6,6 @@
 
 - **Type:** Metric
 - **Status:** Proposed
-- **Confidence:** 2/5 (target from CFD-012; the baseline is one café owner)
 - **Source:** Shape session, 2026-12-16
 - **Baseline:** 90, for six screens at two cafés (CFD-004)
 - **Target:** Under 5 (CFD-012)
@@ -23,9 +22,8 @@
 
 - **Type:** Metric
 - **Status:** Proposed
-- **Confidence:** 1/5 (nobody has been asked to pay)
 - **Source:** Shape session, 2026-12-16
-- **Baseline:** 0
+- **Baseline:** 0; nobody has been asked to pay
 - **Target:** 5 of ten café and gym owners, the founder's bet
 - **Window:** 30 days, to 2027-01-31
 - **Kill Threshold:** Fewer than 3 by 2027-01-31 (CFD-012), then reopen BR-002

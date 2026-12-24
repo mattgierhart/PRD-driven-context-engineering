@@ -14,8 +14,9 @@ Run `related` on each Competitor record, workarounds and doing nothing included.
 
 - **No Competitor record with a source:** stop and hand off to Explore. Never target on a guess about how the
   category usually works.
-- **No claim about these people** (a Problem, Pattern, or Hypothesis): the target is a bet. You may propose
-  it, with "a claim about these people" after `missing:` in Confidence. Hand Explore the question.
+- **No claim about these people** (a Problem, Pattern, or Hypothesis): the target is a bet, whatever number the
+  script puts behind it. You may propose it, with "a claim about these people" after `Still missing:`. Hand
+  Explore the question.
 - **A contested claim:** read what contradicts it. It may mark the edge of the segment.
 - **Cost of leaving a competitor unknown:** find out what you can now (section 4). Put the page and date in
   the rule, and hand Explore the record to write.
@@ -34,6 +35,8 @@ Run `related` on each Competitor record, workarounds and doing nothing included.
 6. **"Who do we turn away, until when, and what is the exception?"**
 7. **"What would a well-funded competitor do to block you?"** The answer is usually the Review Trigger.
 8. **"What would make our target choose a competitor instead?"**
+
+The answers to 7 and 8 start the pre-mortem (front door, step 3). Run it once.
 
 <!-- MATT: the question that gets an owner to name who they will turn away -->
 
@@ -107,9 +110,14 @@ tomorrow, not "SMBs who need efficiency".
   `informed-by →` the claim, people, and competitors behind it; `derived-from →` the Product Type rule.
 - **The Target rule also lists every competitor:** compete, avoid, or wedge, what holds customers there, and
   the cost of leaving, or "not measured".
-- **A changed target** `supersedes →` the old one. Settle what was built on it (front door, step 4). Then
-  check what its links miss: the Product Type, Avoid, Wedge, and Focus rules. Do their price, channel, and
-  competitors still suit the new people? Run `related "<the old people>"` for the rest.
+- **Any new rule that replaces an old one** `supersedes →` it. Run `related <old ID>`, and again on each rule
+  that points at it. When you ask, list every record built on the old rule and your call on each: still holds,
+  redo, or drop. On their yes, set the old rule to `Superseded` and settle the list with them. Redo rules and
+  decisions here; a drop is a `Rejected` they sign. Hand over the rest by ID, to be reread before anyone links
+  it to the new rule.
+- **A changed target:** also check what its links miss: the Product Type, Avoid, Wedge, and Focus rules. Do
+  their price, channel, and competitors still suit the new people? Run `related "<the old people>"` for the
+  rest.
 - **Nothing to write** when every segment is Strong or Impenetrable and none is ignored: revisit the type.
 
 ## 8. Worked example
@@ -122,8 +130,6 @@ Fictional.
 - **Type:** Rule
 - **Kind:** Target
 - **Status:** Proposed
-- **Confidence:** 2/5 (CFD-012 is a claim about these owners; missing: what leaving Chainboard costs)
-- **Next Target:** Would move to 3/5 if a third owner in the segment names a recent costly update
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
 - **Review Trigger:** Chainboard drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15
@@ -132,7 +138,7 @@ Fictional.
 
 Target owners who update 3 to 10 screens by hand. Below ten, Chainboard bills for screens they do not have
 (CFD-007). Does not apply to one screen, where a phone and a slide deck did the job (CFD-006). Two is
-untested.
+untested. Still missing: what leaving Chainboard costs, and a third owner with a recent costly update.
 
 ### Competitors
 
@@ -156,8 +162,6 @@ untested.
 - **Kind:** Avoid
 - **Status:** Accepted
 - **Decided By:** Founder, 2026-12-15: "Small venues only. No chains. Not until twenty small ones renew."
-- **Confidence:** 2/5 (public pages; missing: what holds chains to Chainboard)
-- **Next Target:** Would move to 3/5 if three chain operators say what leaving Chainboard would cost them
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
 - **Review Trigger:** Twenty small venues renew; check on 2027-06-15
@@ -165,7 +169,8 @@ untested.
 ### Statement
 
 Do not target chains above 10 screens until 20 small venues have renewed, because Chainboard is priced for
-chains (CFD-007). Exception: a chain already leaving Chainboard.
+chains (CFD-007). Exception: a chain already leaving Chainboard. Still missing: what holds chains to
+Chainboard, from chain operators.
 
 ### Options
 
@@ -177,3 +182,7 @@ chains (CFD-007). Exception: a chain already leaving Chainboard.
 - `informed-by → CFD-007, CFD-011`
 - `derived-from → BR-001`
 ```
+
+For BR-002 the script prints `evidence behind it 3/5 (CFD-004, CFD-005, CFD-006, CFD-007, CFD-008)`. It counts
+CFD-006, a one-screen owner who needs nothing. The claim about our owners, CFD-012, has earned 2/5. Say both
+when you ask.

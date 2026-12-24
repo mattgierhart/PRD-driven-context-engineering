@@ -12,8 +12,6 @@ template_state: active
 - **Kind:** Product Type
 - **Status:** Accepted
 - **Decided By:** Founder, 2026-12-15: "Yes. Undercut, and keep it small."
-- **Confidence:** 2/5 (rests on CFD-012; missing: Chainboard's revenue, our margin at $80, a third direct competitor)
-- **Next Target:** Would move to 3/5 if five owners with 3+ screens describe the same need (CFD-012)
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
 - **Review Trigger:** Chainboard drops its ten-screen minimum or matches our price; check on 2027-03-15
@@ -27,6 +25,8 @@ We are building an Undercut because Chainboard bills every venue for at least te
 - **Scope:** the core workflow only, 80% of the value from 30% of the features; no point-of-sale system,
   nothing only chains need
 - **Do not measure:** feature count, broad market share
+
+Still missing: Chainboard's revenue, our margin at $80, a third direct competitor.
 
 ### Options
 
@@ -47,8 +47,6 @@ We are building an Undercut because Chainboard bills every venue for at least te
 - **Kind:** Target
 - **Status:** Accepted
 - **Decided By:** Founder, 2026-12-15: "Yes. Cafés and gyms first."
-- **Confidence:** 2/5 (CFD-012 is a claim about these owners; missing: what leaving Chainboard costs)
-- **Next Target:** Would move to 3/5 if a third owner in the segment names a recent costly update
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
 - **Review Trigger:** Chainboard drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15
@@ -57,7 +55,7 @@ We are building an Undercut because Chainboard bills every venue for at least te
 
 Target owners who update 3 to 10 screens by hand. Below ten, Chainboard bills for screens they do not have
 (CFD-007). Does not apply to one screen, where a phone and a slide deck did the job (CFD-006). Two is
-untested.
+untested. Still missing: what leaving Chainboard costs, and a third owner with a recent costly update.
 
 ### Competitors
 
@@ -81,8 +79,6 @@ untested.
 - **Kind:** Avoid
 - **Status:** Accepted
 - **Decided By:** Founder, 2026-12-15: "Small venues only. No chains. Not until twenty small ones renew."
-- **Confidence:** 2/5 (public pages; missing: what holds chains to Chainboard)
-- **Next Target:** Would move to 3/5 if three chain operators say what leaving Chainboard would cost them
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
 - **Review Trigger:** Twenty small venues renew; check on 2027-06-15
@@ -90,7 +86,8 @@ untested.
 ### Statement
 
 Do not target chains above 10 screens until 20 small venues have renewed, because Chainboard is priced for
-chains (CFD-007). Exception: a chain already leaving Chainboard.
+chains (CFD-007). Exception: a chain already leaving Chainboard. Still missing: what holds chains to
+Chainboard, from chain operators.
 
 ### Options
 
@@ -107,8 +104,6 @@ chains (CFD-007). Exception: a chain already leaving Chainboard.
 - **Type:** Rule
 - **Kind:** Wedge
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012; missing: an owner who left Chainboard)
-- **Next Target:** Would move to 3/5 if three owners who tried Chainboard blame the minimum
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
 - **Review Trigger:** Chainboard drops its minimum; check on 2027-03-15
@@ -116,6 +111,8 @@ chains (CFD-007). Exception: a chain already leaving Chainboard.
 ### Statement
 
 For any venue in our target. It gets past Chainboard, whose ten-screen minimum does not fit them.
+
+Still missing: an owner who left Chainboard, and why.
 
 ### Options
 

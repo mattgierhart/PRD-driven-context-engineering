@@ -33,7 +33,7 @@ stick cannot do that (CFD-009).
 - **Class:** Parity
 - **Priority:** P1
 - **Status:** Proposed
-- **Confidence:** 1/5 (CFD-001 names it as impossible today and SignStack sells it, CFD-007; no owner has asked)
+- **Confidence:** 1/5 (CFD-001 names it as impossible today and Chainboard sells it, CFD-007; no owner has asked)
 - **Next Target:** Would move to 2/5 if two owners describe the last time they swapped menus during the day
 - **Source:** Shape session, 2026-12-16
 

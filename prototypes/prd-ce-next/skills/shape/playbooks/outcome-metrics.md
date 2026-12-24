@@ -3,8 +3,8 @@
 Choose the few numbers that would show the product works, and agree before launch what each one is today,
 what it must reach, and where you stop. It ends in `Metric` records.
 
-Numbers marked † are uncalibrated: no source stands behind them. They question a target; they prove
-nothing.
+Numbers marked † are uncalibrated: no source stands behind them. Use them to question a target, not to
+prove one.
 
 ## Contents
 
@@ -35,8 +35,8 @@ Outcome first, then the money in it. Today's number comes before the target, the
 3. **"Which of these numbers is money?"** At least one must be. With no product yet, a paid pilot counts.
 4. **"What is it today, and how do we know?"** To any percentage, ask **"10% of what?"**
 5. **"Where does the target come from?"** If it is a hope, ask what they would do differently at half.
-6. **"At what number, on what date, do we stop? What do we do then?"** To "we don't stop", read them the
-   Kill Criteria already in the graph and ask for the date.
+6. **"At what number, on what date, do we stop? What do we do then?"** Start from any
+   Kill Criteria in the graph. To "we don't stop", read them out and ask for the date.
 7. **"Which decision does this number feed?"** None: drop it.
 8. **"Who reads it, how often, and from where?"** If nobody can yet, that is work for Build.
 
@@ -95,7 +95,7 @@ A target comes from one of these. Anything else is the person's bet, and the rec
 | Number | Count it as | How it misleads |
 |---|---|---|
 | Paying customers | People who paid, within the window | "50,000 users" with 500 paying is 1%. Say the 500 |
-| Trial to paid | Paid ÷ trials started, once those trials have ended | Trials still running look like losses. |
+| Trial to paid | Paid ÷ trials started, once those trials have ended | Trials still running look like losses |
 | Time to first value | Minutes from sign-up to the first thing they came for | Finishing setup is not value. One slow day skews an average: use the median |
 | Churn | Customers lost in a month ÷ customers at its start | 5% a month sounds small. It is 46% in a year |
 | LTV:CAC | (Revenue per account × gross margin ÷ churn) ÷ cost to win one | With ten customers, churn is a guess, and so is this |
@@ -105,7 +105,7 @@ With small numbers, write the count: "3 of 10 owners", not "30%".
 
 ## 7. Sanity ranges
 
-Check one before you quote it in `Source`. It adds no confidence until Explore records it.
+Check a range is current before you quote it in `Source`. Quoting adds no confidence until Explore records it.
 
 | | Weak | Fair | Strong |
 |---|---|---|---|

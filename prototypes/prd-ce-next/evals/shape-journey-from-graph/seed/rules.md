@@ -16,7 +16,7 @@ template_state: active
 - **Next Target:** Would move to 3/5 if five owners with 3 or more screens describe the same need
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
-- **Review Trigger:** SignStack drops its ten-screen minimum
+- **Review Trigger:** Chainboard drops its ten-screen minimum
 
 ### Statement
 

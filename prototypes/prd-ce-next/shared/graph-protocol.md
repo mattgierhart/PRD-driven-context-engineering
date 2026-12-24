@@ -12,7 +12,7 @@ file names it in `Source` and does not `supports →` a claim.
 ## 2. Record shape
 
 ```markdown
-## CFD-012 | We can beat SignStack on time to update for venues with 3 to 10 screens
+## CFD-012 | We can beat Chainboard on time to update for venues with 3 to 10 screens
 
 - **Type:** Hypothesis
 - **Status:** Proposed

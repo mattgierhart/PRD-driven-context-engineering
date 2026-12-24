@@ -24,7 +24,7 @@ shown they want this yet". The ten seconds† in question 6 is a working number,
 ## 2. Questions, in order
 
 Settle the unit, then the sum, then the wording. Ask for proof once there is a claim to prove. Look up
-1 and 5 in the graph before you ask.
+questions 1 and 5 in the graph before you ask.
 
 1. **"Which of these pains are we answering, and which are we leaving?"** Read them out. Every pain
    gets an answer or is named as left out.
@@ -46,8 +46,8 @@ Settle the unit, then the sum, then the wording. Ask for proof once there is a c
 
 ## 3. From pain to value
 
-**Match the unit.** Answer minutes in minutes, dollars in dollars, and a possible fine with the
-exposure removed, not with hours saved.
+**Match the unit.** Answer minutes in minutes and dollars in dollars. Answer a possible fine with
+the exposure removed, not with hours saved.
 
 **Show the sum, then claim the low end.** Add small costs up until the number is one somebody would
 act on. If the records said 15 to 30 minutes, 2 to 4 times a week, that would be 30 to 120 minutes a

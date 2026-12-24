@@ -97,7 +97,7 @@ them.
 <!-- MATT: what you do when the person doing the steps changes halfway through -->
 
 Good looks like one sentence you can fill in: "How does **[persona]** go from **[trigger]** to **[value
-moment]** using **[features]**, in under 5 minutes, for at least half the rounds?"
+moment]** using **[features]**, in **[time]**, for **[how many of them]**?"
 
 ## 7. What to write
 
@@ -112,9 +112,9 @@ moment]** using **[features]**, in under 5 minutes, for at least half the rounds
 ## 8. Worked example
 
 Fictional, on `examples/signage/after`. PER-001 said who she is, not what she does, so it gains three
-lines. Drawing UJ-002, pair a new screen (not shown), found a step with no feature. That added FEA-005,
-pair a screen with a code, and FEA-001 gained `requires → FEA-005`. FEA-003 was a feature with no step:
-its use is the Recovery in UJ-003.
+lines. UJ-002 (pair a new screen, not shown) had a step with no feature. So we added FEA-005 (pair a screen
+with a code, not shown), and FEA-001 gained `requires → FEA-005`. FEA-003 was the reverse, a feature with
+no step, until UJ-003, a Recovery, used it.
 
 ```markdown
 ## PER-001 | Multi-site café owner

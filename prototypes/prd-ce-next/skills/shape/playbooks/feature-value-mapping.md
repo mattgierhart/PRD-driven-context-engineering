@@ -37,9 +37,9 @@ Ask what people need before you rank anything, or a competitor's feature list se
 4. For each one copied from a competitor: **"Do people actually use it? Does it come up when they
    choose? Or is it a box on a comparison page?"** Check reviews and comparison threads.
 5. **"Could we launch without it?"** If so, it is not a P0.
-6. **"How does it move the number?"** No answer: no P0, unless a moat rule or another P0 needs it.
+6. **"How does it move the number?"** No answer: no P0, unless another P0 needs it.
 7. When nothing on the list is better: **"Why would anyone switch to an identical product?"** No
-   answer: win on price, or reconsider the market, with Decide.
+   answer: ask Decide whether to win on price or leave this market.
 8. **"If we shipped only the P0s, would they get the value?"**
 
 <!-- MATT: the question you ask when an owner says every feature is P0, and the most P0s you allow -->
@@ -73,8 +73,8 @@ When Outcome and Delta both fit, use Delta and keep the KPI link.
 
 | Priority | Means | Evidence it needs |
 |---|---|---|
-| P0 | Blocks launch, and serves the primary metric or a moat rule | A CFD record, plus a KPI or BR link |
-| P1 | Improves the outcome, or separates a plan | A user signal in CFD |
+| P0 | Blocks launch, and moves the primary metric | A CFD record and a KPI link; a Moat also links its rule |
+| P1 | Improves the outcome, or separates a plan | A user signal in CFD, and a KPI link |
 | P2 | Nicer; moves no metric | A CFD or BR link, even at 1/5 |
 | P3 | Can wait until after launch | None: do not write it. If it is on record, propose rejecting it |
 
@@ -100,7 +100,7 @@ The Product Type rule sets the limit. Where it gives a number, use that one. Whe
   what is there for parity, what makes us different. Then name what is out.
 - **Over 40% at P2 or P3†: the scope is bloated.** Propose the cuts, with a reason each.
 - **Over 70%† marked Parity and P0: you are copying** ("they have it, so we need it"). Ask question 4
-  again, keep the few that carry the use, and hold 20%† of the scope for Delta.
+  again, keep the few people really use, and hold 20%† of the scope for Delta.
 - **Where a rival is stronger,** match it or position around it. Say which, for each strength.
 - **"We do not have the evidence to say if X belongs"** is a valid answer. Report it with the question
   for Explore.
@@ -182,5 +182,5 @@ catch: it can keep an old price up, so the phone must say which screens are behi
 ```
 
 The founder wanted FEA-003 at P0. We could launch without it, so it is a P1. FEA-002 (dayparts) is a P1 on
-a thin signal: CFD-001 names it and SignStack sells it, but no owner has asked. FEA-004 (group screens by
+a thin signal: CFD-001 names it and Chainboard sells it, but no owner has asked. FEA-004 (group screens by
 site) moves no metric: P2, and out.

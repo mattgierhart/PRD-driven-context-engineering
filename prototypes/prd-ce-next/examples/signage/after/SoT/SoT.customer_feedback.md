@@ -163,7 +163,7 @@ update, on Saturday, took about five minutes. She has never paid for signage sof
 
 - `contradicts → CFD-001`
 
-## CFD-007 | SignStack requires ten screens on its cheapest plan
+## CFD-007 | Chainboard requires ten screens on its cheapest plan
 
 - **Type:** Competitor
 - **Status:** Proposed
@@ -183,7 +183,7 @@ Pro tier. Seven of eleven low-star reviews name the minimum or the setup time.
 - `part-of → CFD-011`
 - `informed-by → CFD-003`
 
-## CFD-008 | MenuCast only works with its own point-of-sale system
+## CFD-008 | Tillboard only works with its own point-of-sale system
 
 - **Type:** Competitor
 - **Status:** Proposed
@@ -260,7 +260,7 @@ no option sized for them.
 - `informed-by → CFD-001`
 - `supported-by → CFD-003, CFD-007, CFD-009`
 
-## CFD-012 | We can beat SignStack on time to update for venues with 3 to 10 screens
+## CFD-012 | We can beat Chainboard on time to update for venues with 3 to 10 screens
 
 - **Type:** Hypothesis
 - **Status:** Proposed
@@ -272,7 +272,7 @@ no option sized for them.
 ### Statement
 
 Owners with 3 to 10 screens can push one change to every screen from a phone in under five
-minutes, with no screen minimum. SignStack cannot serve them because its pricing and setup assume
+minutes, with no screen minimum. Chainboard cannot serve them because its pricing and setup assume
 chains. Test within 30 days with ten owners from the café and gym segments.
 
 ### Relationships

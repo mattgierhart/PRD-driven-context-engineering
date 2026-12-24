@@ -27,7 +27,7 @@ would use them, then writes each as a linked record. It proposes; it never decid
 
 Read only the one you need. They run in that order: a metric needs a value, a feature needs a metric and
 a value people want (Desire Tier 1 to 3), a journey needs features. Run what is missing first. If the
-ask fits none, say so and name the verb that owns it.
+ask fits none, say so and name the verb that owns it. Do not improvise a new method. Do not improvise a new method.
 
 **Is there enough to shape from?**
 
@@ -38,6 +38,8 @@ ask fits none, say so and name the verb that owns it.
 | No Landscape | Go on, and say Parity and Delta are guesses without one |
 
 ## The loop
+
+Run these five steps every time.
 
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for shape` from the
    project root. Its gaps and the table above pick the playbook. Then run `related "<noun>"`,
@@ -52,9 +54,8 @@ ask fits none, say so and name the verb that owns it.
 4. **Write.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    Reconcile each item with existing records, get IDs from `next-id` (`CFD`, `KPI`, `FEA`, `PER` or
    `UJ`), and write records with typed links.
-   **Link every record you write `designed-for →` the active Target rule** (one, if there are several),
-   whatever else its playbook asks for. It says who the record is for, so a new target shows what to
-   reread. It lends no confidence and is no reason to build a feature.
+   **On every record you write, link `designed-for →` the active Target rule** (one, if there are several),
+   besides the links its playbook asks for. When the target changes, this shows what to reread.
    You write `Proposed`. Only the person's explicit word changes that, as protocol section 8 says. When
    they accept one, name what it rests on that is still `Proposed`.
 5. **Check and report.** Run `check` on the records you touched and fix every error. Then run
@@ -80,10 +81,10 @@ Leave out lines that do not apply.
 - **A request is not a reason.** "A customer asked", "a competitor has it" and "users will love it"
   put nothing in scope. Find the job underneath and the record that shows it. If there is none, write
   no feature: say what is missing and hand the question to Explore. If they still want it, that is a
-  choice for Decide. One exception: what a P0 cannot run without.
+  choice for Decide. One exception: a feature that a P0 cannot run without.
 - **Never invent evidence:** no made-up needs, baselines, benchmarks or targets. "No baseline yet" is
   an answer; a plausible number is not.
-- **No P0 without a reason on record:** the number it moves, the moat rule it serves, or the P0
+- **No P0 without a reason on record:** the number it moves (a Moat names its rule too), or the P0
   feature that breaks without it. A weak bet is fine when it says so.
 - **The graph, not a document.** No MVP document, feature matrix or persona sheet.
 - **Stay in your lane.** Product type, target, price, and build or buy go to Decide; evidence to

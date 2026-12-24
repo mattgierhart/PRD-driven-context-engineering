@@ -70,7 +70,9 @@ person hands you a transcript or notes, write the record from them; never fill g
 imagination. Capture: verbatim quotes, each specific past instance with when, what, and cost, the
 workarounds and what they spend on them, and the bad data inventory (even when empty).
 
-If facts are missing, ask for the one or two that could move the score. Note the rest as not captured.
+If facts are missing, or all they bring is "they love it", ask now for the one or two that could move the
+claim's score, and for no more in the whole reply: the last time it happened, then whether they are in the
+segment. Note the rest as not captured.
 
 ## 5. Score each interview
 

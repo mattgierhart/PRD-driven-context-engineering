@@ -314,6 +314,9 @@ def test_a_review_date_must_come_after_the_decision(tmp_path):
     signed = dict(Source="session, 2026-12-15", Decided_By="2026-12-15, owner: yes", Review_Trigger="Not before 2026-12-10")
     write_graph(tmp_path, bend("BR-001", **signed))
     assert not due("2027-04-01")  # two dates side by side are still two dates
+    late = dict(signed, Review_Trigger="They match our price (suggested 2026-12-24); check on 2027-03-15")
+    write_graph(tmp_path, bend("BR-001", **late))
+    assert (due("2026-12-30"), due("2027-03-16")) == (False, True)  # the day it was suggested is no day to look again
 
 
 # ----------------------------------------------------------------------------- hidden records and headings

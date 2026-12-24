@@ -69,7 +69,7 @@ Decide. It is accepted when the person says so there.
 
 ## 4. What never goes into a record
 
-- **Anything the notes do not say:** a reason, a number, a cause. If it is missing, write "not recorded".
+- **Anything the notes do not say:** a reason, a number, a cause. If it is missing, write "not recorded". A question stays a question.
 - **A repaired quote.** Never join two, trim one or tidy the grammar. Half a sentence in the notes stays half a
   sentence. `[name]` in place of a personal detail is the only edit.
 - **Process, debate and names.** Not who won, not how long the meeting took.
@@ -117,7 +117,7 @@ delete it. "Clean it all up" is not an order to delete: show the list.
 - **Not yet:** a note with a hand-off in it, until that verb has it in a record. The next session reads files, not
   your report.
 
-Keep the raw notes behind any record at 3/5 or better that quotes them: they are the only proof of the words.
+Keep the notes behind any lesson, and any note a record quotes: they are the only proof.
 
 ## 7. Tripwires
 
@@ -134,7 +134,7 @@ Keep the raw notes behind any record at 3/5 or better that quotes them: they are
 - **The hand-offs,** one paste-ready line per verb, with the date and the words.
 - **One line of count in the report:** "5 notes read: 3 records, 1 hand-off, 4 can go."
 - **Then ask, once.** Show each new record in a line and use the app's choice prompt (protocol section 8). Any yes
-  accepts the records you showed, never a decision found in the notes. If they cannot answer now, all of it stays
+  accepts the records you showed, never a decision found in the notes: ask for none here. If they cannot answer now, all of it stays
   `Proposed`, with the question in the report.
 - **For next time:** ask whoever takes the notes to mark "keep" beside a line while they work.
 
@@ -150,7 +150,7 @@ Fictional, on `examples/signage/after`. EPIC-01 is done, its tests pass, and the
 - **Source:** EPIC-01 review, 2027-02-26
 - **Rule:** Every "Done When" about being offline also says what the owner sees while it lasts.
 - **Why:** FEA-003 passed its test. A gym still showed last week's classes, and he heard it from a member (CFD-016).
-- **How To Apply:** When writing or checking any feature that can run offline. EPIC-02, dayparts, is next.
+- **How To Apply:** When writing or checking any feature that can run offline.
 - **Verified:** Not yet. Learned 2027-02-26, at the EPIC-01 review
 
 ### Relationships

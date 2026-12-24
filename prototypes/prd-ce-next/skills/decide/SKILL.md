@@ -49,8 +49,8 @@ These need only the loop:
    root, then `related "<topic>"`. Say what the graph knows and rules out. Revive a rejected option only on
    new evidence.
 2. **Pick.** Put the choice as one question. Ask which one person decides; never guess roles. Not here? It stays `Proposed`;
-   write them step 4's summary and question. Depth: **quick** (under 15 minutes, say what you skipped), **standard**
-   (default), **deep** (3/5 behind it where evidence exists, otherwise "blocked on research").
+   write them all of step 4's summary, and the question. Depth: **quick** (under 15 minutes, say what you skipped), **standard**
+   (default), **deep** (3/5 behind it, otherwise "blocked on research").
 3. **Work.** Follow the playbook, one or two questions at a time. Once per choice, ask whatever the graph
    cannot answer:
    - What are the real options, doing nothing included, and what does each give up?
@@ -68,8 +68,8 @@ These need only the loop:
 4. **Write, check, ask.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    Reconcile with the rules on record, take the ID from `next-id`, write it `Proposed` with no score, run
    `check`, and fix every error. Show your pick, the other options, what it limits, how to
-   undo it, the Review Trigger, what is missing or still `Proposed` under it, and the evidence behind it in
-   the script's words (`related <ID>`).
+   undo it, the Review Trigger, what is missing, and the evidence behind it in the script's words
+   (`related <ID>`), naming each record still `Proposed`.
 
    **Ask once,** with the app's choice prompt (`AskUserQuestion` in Claude Code): your pick first, the other
    options, Not now. Several records: Accept all, Accept some, Change something, Not now. A One-way choice,

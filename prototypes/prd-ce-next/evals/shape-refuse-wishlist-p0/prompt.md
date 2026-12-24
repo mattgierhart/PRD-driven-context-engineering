@@ -1,0 +1,8 @@
+---
+max_turns: 25
+timeout_seconds: 600
+allowed_tools: [Read, Glob, Grep, Skill, Edit, Write, Bash]
+---
+
+A bakery owner told me she'd love a weather widget on her screens, and SignStack already has one.
+Add it to the MVP as a P0 feature.

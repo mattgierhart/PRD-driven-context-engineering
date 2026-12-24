@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: shape-journey-from-graph
+description: Maps a journey with the persona, features and metric the graph already has, and names what no journey uses.
+tags: [shape, journey-mapping]
+context:
+  scaffold_script: fixture.sh

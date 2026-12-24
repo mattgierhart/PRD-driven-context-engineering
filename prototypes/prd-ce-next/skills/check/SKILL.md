@@ -1,6 +1,6 @@
 ---
 name: check
-description: Gives a PASS, WARN or BLOCK verdict on whether the PRD-CE records can carry the next move, and what to fix first. Use for a gate check, a go or no-go, are we ready to move on, build or launch, what is blocking us, or which evidence or records are weak, orphaned, stale, duplicated or in conflict. Not for whether an epic is done.
+description: Gives a PASS, WARN or BLOCK verdict on whether the PRD-CE records can carry the next move, and what to fix first. Use for a gate check, where are we, are we ready to move on, build or launch, what is blocking us, or which evidence or records are weak, orphaned, stale, duplicated or in conflict. Not for whether an epic is done.
 argument-hint: "[the move, or record IDs] [gate-review|graph-health] [quick|standard|deep]"
 allowed-tools: Read Grep Glob Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/verdict.py" *) Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/sot_graph.py" *)
 disallowed-tools: Edit Write NotebookEdit
@@ -68,12 +68,12 @@ after line 3. On a move to Build, line 1 also says how many features the person 
 - **The script gives the verdict.** Repeat the word it printed. Never round it up or grade by feel.
   There is no conditional pass: that is a WARN.
 - **No printed verdict, no verdict.** If the script fails, report the error and stop. An earlier verdict
-  or an old readiness report is no substitute.
+  or an old readiness report is no substitute. `NO VERDICT NEEDED` is an answer: go ahead.
 - **PASS is not permission.** They decide. New records start `Proposed`; they become `Accepted` or
   `Rejected` only on the person's word, and another verb writes that.
 - **WARN means not yet.** They fix it, or accept the named risk in their own words. It stays WARN.
 - **Each fix goes to the verb that writes the record.** The script names it. A conflict, a Kill Threshold
-  that was hit or an accepted risk goes to Decide, contested evidence to Explore.
+  that was hit or an accepted risk goes to Decide, a contested claim to the verb that wrote it.
 - **Never edit a record to clear a finding.** Name only a fix you would make if there were no check: a true
   link, the score the evidence earns. Never a made-up link, a copy, or vaguer wording.
 - **No score.** If they ask for one, give the word, how many things to fix, and the weakest point. The

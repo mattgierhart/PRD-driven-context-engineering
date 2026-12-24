@@ -15,8 +15,9 @@ no score of its own.
   PASS   neither. It supports the person's decision and never makes it
 
 Low confidence stated honestly is no warning, so the weakest confidence in scope is always printed.
-What a move is there to settle is a question, not a warning: a Kill Threshold that was hit on the way
-to Decide, and a contested claim on the way to Explore.
+What a move is there to settle is a question, not a warning: a Kill Threshold that was hit, with the claim
+it contradicts, on the way to Decide; a contested claim on the way to Explore, and a contested Value on the
+way to Shape. A user's fault counts on the way to Build and to Learn; elsewhere it is a question.
 What each move starts from and needs is in MOVES, and in words in playbooks/gate-review.md, section 3
 (draft). Everything those records rest on is in scope too, with the evidence against it.
 
@@ -135,11 +136,11 @@ MOVES: Dict[str, Move] = {
     "explore": Move(
         "every feedback, reading, opportunity, lesson and metric", LEARNED + ("metric",),
         (need("feedback, reading, opportunity or lesson record", "learn", "CFD", *LEARNED),),
-        ("metric-without-reading", "feedback-open")),
+        ("metric-without-reading", "feedback-open", "epic-without-lesson")),
 }
 ANY_GAPS = ("reading-due", "stale-claims", "review-due", "target-without-claim", "ready-to-raise")  # whatever is judged
 ALL_GAPS = ("undated-claims", "pain-without-value", "value-without-feature", "feature-without-journey",
-            "spec-without-test", "metric-without-reading", "feedback-open", "stale-lessons")
+            "spec-without-test", "metric-without-reading", "feedback-open", "stale-lessons", "epic-without-lesson")
 
 # ----------------------------------------------------------------------------- words
 
@@ -344,7 +345,7 @@ def missing_records(project: Project, move: str, named: List[str], scope: Scope)
 
 def hand_to(graph: sg.Graph, rule: str, rid: str) -> str:
     """The verb that fixes it, or "you" when only the person can."""
-    whoever = {"conflict": "decide", "contested": "explore", "no-target-link": "shape", KILL: "decide"}
+    whoever = {"conflict": "decide", "open-fault": "build", "no-target-link": "shape", KILL: "decide"}
     if rule in whoever:
         return whoever[rule]
     rec = graph.records.get(rid)
@@ -363,7 +364,6 @@ def hand_to(graph: sg.Graph, rule: str, rid: str) -> str:
 # ----------------------------------------------------------------------------- the verdict
 
 KILL = "kill-threshold-hit"
-SETTLED_THERE = {"decide": KILL, "explore": "contested"}  # the reason to make that move, so no reason against it
 LOST_LINKS = ("unread-link", "unknown-predicate")  # a link nobody could follow
 UNREAD = ("unclosed-block", "unreadable-heading", "unread-file")  # text nobody could read
 FIXES = {  # what to do about each rule, in one line. Line 2 of the output says what is wrong
@@ -382,7 +382,8 @@ FIXES = {  # what to do about each rule, in one line. Line 2 of the output says 
                        "already pay for), or if there are no more, say why in a **Coverage Note:**",
     "thin-rivals": "write what each one does for these people and where it stops, or take it out",
     KILL: "ask what happens next (change course, stop, or one more try), then link that choice `informed-by →` it",
-    "contested": "split the claim by who it is true for, ask more of them, or reject it",
+    "contested": "write a narrower claim that `supersedes →` it, says who it is true for, and answers each record "
+                 "against it; or reject it",
     "contradicted": "change one of them, or ask the person and put their dated answer in **Decided By:**",
     "evidence-left-behind": "bring that evidence back, or write down why it no longer applies",
     "conflict": "say where each one holds and take the link out, or let one win",
@@ -398,11 +399,12 @@ FIXES = {  # what to do about each rule, in one line. Line 2 of the output says 
     "one-way-door": "find stronger evidence, or a version you can undo",
     "decision-serves-nothing": "name the feature or rule it serves, or drop it",
     "orphan-feature": "link the pain or rule that is its reason, or cut it",
-    "feature-coverage": "add it to the journey that needs it, or cut it",
+    "feature-coverage": "add it to the journey that needs it, or cut it from scope",
     "core-journey-kpi": "link the metric that shows the journey worked",
     "table-stakes-p0": "link what needs it in the first release, or lower its priority",
     "scope-bloat": "cut some, or say why they stay",
-    "mega-journey": "split it", "dependency-loop": "cut one of the links",
+    "mega-journey": "split it", "dependency-loop": "move what both need into one that comes first, or take out a link that "
+                                                      "is not true",
     "missing-field": "fill it in", "expected-field": "fill it in", "expected-link": "add the link",
     "placeholder": "write the real answer, or what is not known yet and how you will find out",
     "invalid-value": "write one of the values it lists",
@@ -410,8 +412,11 @@ FIXES = {  # what to do about each rule, in one line. Line 2 of the output says 
     "said-twice": "keep the line that is true today, and take the other out",
     "unknown-type": "use one of the protocol's types", "wrong-home": "give it the right prefix, in the file that owns it",
     "epic-without-specs": "link the features and journeys it builds",
-    "complete-untested": "run the tests and record the Result, or reopen the epic",
+    "complete-untested": "write any test it lacks, run them all and record the Result, or reopen the epic",
     "complete-open-boxes": "finish them, or move what the person cut to Out of Scope",
+    "unsigned-complete": "ask them if it is done, and write who said so, when, and in what words",
+    "early-start": "finish the other one first, or take the link out if it is not true",
+    "open-fault": "show the fault with a failing test, then fix it",
     "undated-result": "add the day it was run",
     "tests-never-run": "run the tests and record the Result",
     "tests-not-run": "run them and record the Result",
@@ -438,11 +443,21 @@ def live_check(project: Project, move: str, named: List[str], scope: Scope) -> T
     asked = scope.ids | set(scope.untyped) | {i for i in named if i not in graph.records}
     held_in = {graph.records[i].file for i in asked if i in graph.records}
     all_files = {r.file for r in graph.records.values()}
-    here = lambda f: f.severity == "info" or f.rule != SETTLED_THERE.get(move)  # ask_about has it
+    hits = sg.unanswered_hits(graph) if move == "decide" else {}
+
+    def here(f: sg.Finding) -> bool:
+        """False for what the move is there to settle, and a fault it cannot fix: ask_about has those."""
+        if f.severity == "info":
+            return True
+        if f.rule == "contested":  # on the way to Decide only one in doubt through a hit waits for that choice
+            return not (move == "explore" or (move == "shape" and hand_to(graph, f.rule, f.id) == move)
+                        or any(r.id in hits for r in sg.support_sets(graph, f.id)[1]))
+        return not (f.rule == KILL and move == "decide" or f.rule == "open-fault" and move in ("decide", "shape", "explore"))
+
     # Without IDs check_graph judges everything, so an empty scope must not be passed on.
     found = [f for f in (sg.check_graph(graph, asked) if asked else [])
              if here(f) and (not f.id.endswith(".md") or f.id in held_in or f.id not in all_files)]
-    seen = {(f.rule, f.id, f.message) for f in found}
+    seen, faults = {(f.rule, f.id, f.message) for f in found}, sg.open_faults(graph)
     rest = [f for f in project.found if here(f) and (f.rule, f.id, f.message) not in seen]
 
     def counts(f: sg.Finding) -> bool:
@@ -452,6 +467,8 @@ def live_check(project: Project, move: str, named: List[str], scope: Scope) -> T
             return any(e.target in scope.ids for e in graph.outbound(f.id))
         if f.rule == KILL:  # nothing rests on a Reading, so the metric it reads brings it in
             return bool(scope.ids & set(graph.linked(f.id, ("monitors",))))
+        if f.rule == "open-fault":  # nor on what a user said, so what broke brings it in
+            return bool(scope.ids & set(faults.get(f.id, ())))
         return f.rule == "unsigned-rejection" and not move and not named
 
     rest += project.ours
@@ -469,12 +486,13 @@ def live_check(project: Project, move: str, named: List[str], scope: Scope) -> T
     return found, rest
 
 
-def rank(project: Project, found: List[sg.Finding]) -> List[dict]:
+def rank(project: Project, found: List[sg.Finding], move: str = "") -> List[dict]:
     """One blocker per record: errors first, then by how many active records rest on it. Text nobody
-    could read leads its group, then a Kill Threshold that was hit. An accepted risk closes it."""
+    could read leads its group, then a Kill Threshold that was hit, then, on the way out of Build, what Build
+    left undone. An accepted risk closes it."""
     graph, links, risks = project.graph, project.links, project.risks
     by_id: Dict[str, List[sg.Finding]] = defaultdict(list)
-    for f in sorted(found, key=lambda f: (f.severity != "error", f.rule == "complete-open-boxes")):  # a test says more
+    for f in sorted(found, key=lambda f: (f.severity != "error", f.rule in ("complete-open-boxes", "unsigned-complete"))):  # a test says more
         if f.severity in ("error", "warn"):
             by_id[f.id].append(f)
     keepers = {r["rule"] for r in risks.values()}  # a rule that accepts a risk is not held up by it
@@ -489,7 +507,7 @@ def rank(project: Project, found: List[sg.Finding]) -> List[dict]:
             "hand_to": hand_to(graph, fs[0].rule, rid)})
     out.sort(key=lambda b: (b["severity"] != "error", bool(b["accepted"]) and not b["accepted"]["due"],
                             b["findings"][0]["rule"] not in UNREAD, b["findings"][0]["rule"] != KILL,
-                            -len(b["holds_up"]), b["id"]))
+                            move == "learn" and b["hand_to"] != "build", -len(b["holds_up"]), b["id"]))
     for b in out:  # many symptoms, one cause: which other flagged records does this one stand on?
         b["rests_on"] = [o["id"] for o in out if b["id"] in o["holds_up"] and o["id"] not in b["holds_up"]
                          and b["findings"][0]["rule"] != KILL]  # a hit is about the claim, not caused by it
@@ -516,9 +534,12 @@ def ceiling(graph: sg.Graph, rec: sg.Record) -> Optional[int]:
 
 
 def weakest_point(project: Project, ids: Iterable[str]) -> dict:
-    """The lowest confidence among these records: what each states, capped at what it earns or borrows."""
+    """The lowest confidence among these records: what each states, capped at what it earns or borrows. A
+    Metric with a final Reading has its answer, so how good a guess it was no longer matters."""
     graph = project.graph
-    most = {i: ceiling(graph, graph.records[i]) for i in ids}
+    read = {k for r in graph.of_type("reading") if r.value("against_target") not in (None, "Too early")
+            for k in graph.linked(r.id, ("monitors",))}
+    most = {i: ceiling(graph, graph.records[i]) for i in ids if i not in read}
     rated = {i: min(graph.records[i].confidence, m) for i, m in most.items() if m}
     low = min(rated.values()) if rated else None
     weak = sorted((i for i, w in rated.items() if w == low), key=lambda i: (-len(project.links.holds_up(i)), i))
@@ -540,10 +561,19 @@ def ask_about(project: Project, move: str, named: List[str], scope: Scope) -> Li
     over = lambda r, key: [d for d in dated(r, key) if max(dated(r, "source"), default="") < d <= day.isoformat()]
     if move == "decide":
         ask(KILL, "what happens next? This choice does not wait for the rest",
-            [f"{i} {hit}" for i, hit in sg.unanswered_hits(graph).items() if i in scope.ids])
-    if move == "explore":
+            [f"{i} {hit}" + "".join(f"; nothing new should rest on {c} until you choose" for c in graph.linked(
+                i, ("contradicts",), active=True)) for i, hit in sg.unanswered_hits(graph).items()
+             if not named or scope.ids & {i, *graph.linked(i, ("monitors",))}])
+    if move in ("explore", "shape"):
         ask("contested", "who is it true for? The evidence against it needs an answer, so start there",
-            [f.id for f in project.found if f.rule == "contested" and f.severity == "warn" and f.id in scope.ids])
+            [f.id for f in project.found if f.rule == "contested" and f.severity == "warn" and f.id in scope.ids
+             and (move == "explore" or hand_to(graph, f.rule, f.id) == move)])
+    if move in ("decide", "shape", "explore"):
+        ask("open-fault", "is it fixed yet? A user hit a fault that no test shows, and Build has it",
+            [i for i, broken in sg.open_faults(graph).items() if not named or scope.ids & {i, *broken}])
+    if move == "build":
+        ask("held-back", "read these before you start: accepted rules that limit it",
+            sorted({f"{said} on {r.id}" for r in here if r.type in ("feature", "epic") for said in sg.limits_on(graph, r.id)}))
     ask("kill-date-passed", "did we run this test? The date it set itself has passed",  # `reading-due` has the metrics
         [r.id for r in here if over(r, "kill_criteria")])
     kill = lambda i: graph.records[i].fields.get("kill_threshold")
@@ -584,7 +614,7 @@ def ask_about(project: Project, move: str, named: List[str], scope: Scope) -> Li
 
 
 def shipped(graph: sg.Graph) -> bool:
-    return bool(graph.of_type(*LEARNED)) or any(r.prefix == "EPIC" and r.status in DONE for r in graph.records.values())
+    return bool(graph.of_type(*LEARNED)) or any(r.prefix == "EPIC" and r.status == "complete" for r in graph.records.values())
 
 
 def name_of(todo: List[dict]) -> str:
@@ -601,7 +631,7 @@ def judge(project: Project, move: str = "", ids: Iterable[str] = (), look_back: 
         return dict(base, verdict=None, exit_code=NO_VERDICT)
     missing = missing_records(project, move, named, scope)
     found, outside = live_check(project, move, named, scope)
-    blockers = rank(project, found)
+    blockers = rank(project, found, move)
 
     report = read_report(graph.root, graph)  # it may add a warning, never take one away
     report["used"] = report["state"] == "current" and not named and report["score"] < REPORT_FLOOR

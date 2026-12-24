@@ -59,7 +59,7 @@ def make_sound() -> dict:
         graph[f"CFD-0{n}"] = row("Competitor", ["part-of → CFD-020", "supports → CFD-020"], Category=category,
                                  Evidence_Tier="2", Confidence="3/5 (specific)", sections={
                                      "What we saw": "Venues use it for one screen and give up when a second price changes."})
-    graph["EPIC-01"]["fields"]["State"] = "Testing"
+    graph["EPIC-01"]["fields"].update({"State": "Testing", "Completed": 'Founder, 2026-12-21: "It works."'})
     for test in ("TEST-001", "TEST-002"):
         graph[test]["fields"]["Result"] = PASSED
     return graph
@@ -247,7 +247,10 @@ def test_every_rule_has_a_fix_and_somebody_to_do_it(tmp_path):
     ("explore", ("Feedback", "Reading", "Opportunity", "Lesson"), "learn", "no feedback, reading, opportunity", "BLOCK"),
 ])
 def test_a_move_needs_what_its_verb_and_the_earlier_ones_start_from(tmp_path, move, gone, verb, words, expected):
-    data = verdict(write_graph(tmp_path, untyped(*gone)), "--to", move)
+    graph = untyped(*gone)
+    if move == "explore":  # nobody can have heard back before something is released
+        graph["EPIC-01"]["fields"]["State"] = "Complete"
+    data = verdict(write_graph(tmp_path, graph), "--to", move)
     assert data["verdict"] == expected
     assert data["missing"][0]["hand_to"] == verb and words in data["missing"][0]["what"]
 
@@ -316,13 +319,14 @@ def test_an_older_project_is_told_which_line_to_add_and_where(tmp_path):
 
 
 def test_wrong_pass_1_tests_that_never_ran(tmp_path):
-    for state, rule, fix in (("Testing", "tests-never-run", ""), ("Complete", "complete-untested", ", or reopen the epic")):
+    for state, rule, fix in (("Testing", "tests-never-run", "run the tests and record the Result"), (
+            "Complete", "complete-untested", "write any test it lacks, run them all and record the Result, or reopen the epic")):
         graph = change("TEST-001", Result="Not run", graph=change("TEST-002", Result="Not run",
                                                                   graph=change("EPIC-01", State=state)))
         root = write_graph(tmp_path / state, graph)
         data = verdict(root, "--to", "learn")
         assert data["verdict"] == "BLOCK" and rules(data) == [("EPIC-01", rule)]  # said once, not by both scripts
-        assert text(root, "--to", "learn")[2] == f"Fix first: EPIC-01: run the tests and record the Result{fix} → Build."
+        assert text(root, "--to", "learn")[2] == f"Fix first: EPIC-01: {fix} → Build."
     assert verdict(write_graph(tmp_path / "c", graph), "--all")["verdict"] == "BLOCK"  # Complete says it was tested
 
 
@@ -467,7 +471,7 @@ def against(rid, **fields) -> dict:
     ("learn", without("TEST-001"), "EPIC-01", "spec-without-test", "WARN"),
     ("learn", change("TEST-001", Status="Rejected"), "EPIC-01", "spec-without-test", "WARN"),
     ("learn", change("EPIC-02", like="EPIC-01", State="Planned", graph=change(
-        "EPIC-01", links=["implements → FEA-001, UJ-001", "depends-on → EPIC-02"])), "EPIC-01", "unfinished-below", "WARN"),
+        "EPIC-01", links=["implements → FEA-001, UJ-001", "depends-on → EPIC-02"])), "EPIC-01", "early-start", "WARN"),
     ("learn", change("FEA-002", like="FEA-001", graph=change(
         "FEA-001", links=SOUND["FEA-001"]["links"] + ["requires → FEA-002"])), "EPIC-01", "unfinished-below", "WARN"),
     ("learn", change("EPIC-01", State="Shipped", graph=change("EPIC-02", like="EPIC-01")), "EPIC-01", "invalid-value", "BLOCK"),
@@ -844,11 +848,17 @@ def test_each_blocker_names_the_verb_that_fixes_it(tmp_path, rid, bend, move, ve
     assert data["blockers"] and data["blockers"][0]["hand_to"] == verb
 
 
-def test_a_contested_claim_goes_back_to_explore(tmp_path):
-    graph = against("CFD-001")
-    graph["CFD-041"] = copy.deepcopy(graph["CFD-040"])  # evidence against the claim now matches the evidence for it
-    data = verdict(write_graph(tmp_path, graph), "--to", "decide")
-    assert rules(data)[0] == ("CFD-001", "contested") and data["blockers"][0]["hand_to"] == "explore"
+@pytest.mark.parametrize("rid, writer, asks", [
+    ("CFD-001", "explore", ("explore",)), ("CFD-013", "shape", ("shape", "explore"))])
+def test_a_contested_claim_goes_to_the_verb_that_wrote_it(tmp_path, rid, writer, asks):
+    """Ruling 109. On the way to that verb it is the reason to go, so it is a question there."""
+    graph = change("CFD-041", like="CFD-002", links=[f"contradicts → {rid}"], Confidence="3/5 (specific)", graph=against(rid))
+    root = write_graph(tmp_path, graph)
+    for move in ("decide", "shape", "build", "explore"):
+        data = verdict(root, "--to", move)
+        found = {b["id"]: b["hand_to"] for b in data["blockers"] if b["findings"][0]["rule"] == "contested"}
+        assert found == ({} if move in asks else {rid: writer})
+        assert (rid in asked(data).get("contested", [])) is (move in asks and rid in data["scope"]["ids"])
 
 
 KILLED = change("CFD-015", Against_Target="Kill threshold hit", Value="41 minutes",
@@ -872,14 +882,14 @@ def test_a_kill_threshold_that_was_hit_stops_every_move_but_one(tmp_path, move):
 def test_on_the_way_to_decide_a_hit_is_the_reason_to_go(tmp_path):
     """The other way round the check would send them where they are going, and say "not yet"."""
     alone = change("CFD-015", Against_Target="Kill threshold hit")  # it contradicts no claim
-    for name, graph, expected in (("alone", alone, "PASS"), ("claim", KILLED, "WARN")):
+    for name, graph, expected in (("alone", alone, "PASS"), ("claim", KILLED, "PASS")):
         root = write_graph(tmp_path / name, graph)
         data = verdict(root, "--to", "decide")
         assert data["verdict"] == expected and "kill-threshold-hit" not in {r for _, r in rules(data)}
         assert asked(data)["kill-threshold-hit"][0].startswith("CFD-015 hit the Kill Threshold of KPI-001")
         assert "The choice about CFD-015 cannot wait: a Kill Threshold was hit." in text(root, "--to", "decide")[0]
         assert data["elsewhere"]["warnings"] == 0  # and it is not counted as somebody else's problem
-    assert rules(data) == [("CFD-001", "contested")]  # nothing new rests on that claim until it is settled
+    assert rules(data) == [] and "nothing new should rest on CFD-001 until you choose" in asked(data)["kill-threshold-hit"][0]
     assert verdict(write_graph(tmp_path / "alone", alone), "--to", "build")["verdict"] == "WARN"  # through its metric
 
 
@@ -890,6 +900,56 @@ def test_once_the_person_chose_only_the_claim_is_left(tmp_path):
         assert rules(verdict(write_graph(tmp_path / move, graph), "--to", move)) == [("CFD-001", "contested")]
     data = verdict(write_graph(tmp_path / "explore", graph), "--to", "explore")
     assert data["verdict"] == "PASS" and asked(data)["contested"] == ["CFD-001"]  # finding out is what Explore is for
+
+
+def broken(state="Complete", said="Build", **test):
+    """A user hit a fault in what this epic built, and Learn handed it to Build."""
+    graph = change("EPIC-01", State=state, graph=change("CFD-016", Disposition=said))
+    graph["FEA-001"]["links"].append("informed-by → CFD-016")
+    return change("TEST-016", like="TEST-001", links=["verifies → FEA-001", "informed-by → CFD-016"], graph=graph, **test) \
+        if test else graph
+
+
+def test_a_users_fault_stops_build_and_learn_and_is_a_question_elsewhere(tmp_path):
+    """Ruling 112."""
+    root = write_graph(tmp_path / "open", broken())
+    for move in MOVES:
+        data = verdict(root, "--to", move)
+        stops = move in ("build", "learn")
+        assert (("CFD-016", "open-fault") in rules(data)) is stops, move
+        assert (asked(data).get("open-fault") == ["CFD-016"]) is not stops, move
+        assert not stops or [b["hand_to"] for b in data["blockers"] if b["id"] == "CFD-016"] == ["build"]
+    assert text(root, "--to", "learn")[2] == "Fix first: CFD-016: show the fault with a failing test, then fix it → Build."
+    assert ("CFD-016", "open-fault") in rules(verdict(root, "--all"))
+    other = verdict(root, "--to", "decide", "BR-001")
+    assert "open-fault" not in asked(other)  # it has nothing to do with this one rule
+    for name, graph in (("shown", broken(Result="Failing, 2027-02-01")), ("watched", broken(said="Watch"))):
+        assert ("CFD-016", "open-fault") not in rules(verdict(write_graph(tmp_path / name, graph), "--to", "learn"))
+
+
+def test_a_rule_that_limits_a_feature_is_read_out_before_build(tmp_path):
+    """Ruling 113. The script cannot tell a limit from a ban, so it never changes the verdict."""
+    graph = change("BR-004", like="BR-001", Kind="Policy", Status="Accepted", Decided_By=SIGNED, links=[
+        "informed-by → CFD-001", "constrains → FEA-001"])
+    data = verdict(write_graph(tmp_path / "held", graph), "--to", "build")
+    assert data["verdict"] == "PASS" and asked(data)["held-back"] == ["BR-004 (Title of BR-004) on FEA-001"]
+    assert "held-back" not in asked(verdict(write_graph(tmp_path / "free", SOUND), "--to", "build"))
+
+
+def test_a_metric_that_has_its_answer_is_not_the_weakest_point(tmp_path):
+    for said, weak in (("Too early (9 days to run)", True), ("Met", False)):
+        graph = change("KPI-001", Confidence="1/5 (nobody has been asked)", graph=change("CFD-015", Against_Target=said))
+        low = verdict(write_graph(tmp_path / said[:3], graph), "--to", "build")["weakest"]
+        assert ("KPI-001" in low["ids"]) is weak
+
+
+@pytest.mark.parametrize("bend, rule, fix", [
+    (dict(drop="Completed", State="Complete"), "unsigned-complete", "ask them if it is done, and write who said so, when, and in what words"),
+    (dict(State="Rejected", links=[], drop="Completed"), "unsigned-rejection", "ask who turned it down, when and why, and add their words")])
+def test_only_the_person_ends_an_epic(tmp_path, bend, rule, fix):
+    root = write_graph(tmp_path, change("EPIC-01", **bend))
+    assert ("EPIC-01", rule) in rules(verdict(root, "--all"))
+    assert verdict_module().FIXES[rule] == fix
 
 
 # ----------------------------------------------------------------------------- questions for the person
@@ -916,7 +976,9 @@ def test_a_metric_past_its_date_is_asked_about_until_a_reading_is_in(tmp_path):
     late = change("KPI-001", Kill_Threshold="Above 30 on 2027-01-10")
     on = lambda name, graph, day: asked(verdict(write_graph(tmp_path / name, graph), "--to", "explore", "--today", day))
     assert "reading-due" not in on("a", late, "2027-01-09") and on("a", late, "2027-01-11")["reading-due"] == ["KPI-001"]
-    read = change("CFD-019", like="CFD-015", Source="test, 2027-01-10", graph=late)
+    early = change("CFD-019", like="CFD-015", Source="test, 2027-01-10", graph=late)
+    assert on("early", early, "2027-01-11")["reading-due"] == ["KPI-001"]  # it says Too early, so it settles nothing
+    read = change("CFD-019", Against_Target="Met", graph=early)
     assert not {"reading-due", "kill-date-passed"} & set(on("b", read, "2027-01-11"))
     unread = on("c", {i: r for i, r in late.items() if i != "CFD-015"}, "2027-01-11")
     assert unread["reading-due"] == ["KPI-001"] and "metric-without-reading" not in unread  # one line about it, not two

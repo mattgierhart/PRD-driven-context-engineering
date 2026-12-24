@@ -30,7 +30,7 @@ not findings.
 | Decide | "What exactly goes wrong?" · "How many hours a week?" · "Easier how, and by how much?" |
 | Shape | "Who switches to us, and from what?" · "Why would they move?" |
 | Build | "How do we make money?" · "Who is it for, and how do they get to the outcome?" · "How will we know it works?" · "What are you buying or reusing?" |
-| Learn | "Which command undoes it?" · "What do we do when it breaks?" · "How will anyone find it?" · "Who reads the feedback in week one?" |
+| Learn | "Which command undoes it?" · "What do we do when it breaks?" · "How will anyone find it?" · "Who reads the feedback in week one?" · "Who could be hurt if it is wrong, and how would they know?" |
 | Explore | "Did the last thing we passed ship, and did it hold up?" |
 
 2. **"Who fixes the first item, and by when?"**
@@ -48,14 +48,16 @@ Never ask "would you pay?". Ask what they pay today.
 | **Shape** | Every rule and every claim | A Product Type rule and a Target rule; a Landscape |
 | **Build** | Every feature, metric, journey, rule, and build, buy or reuse decision | A feature, a metric and a journey |
 | **Learn** | Every epic in Testing or Complete, and the tests on its specs | An epic in Testing or Complete, with a passing test |
-| **Explore** | Every feedback, reading, opportunity, lesson and metric | A feedback, reading, opportunity or lesson record |
+| **Explore** | Every feedback, reading, opportunity, lesson and metric | Once an epic is Complete: a feedback, reading, opportunity or lesson record |
 
 - **Each move also needs what the earlier ones needed.** A missing record is a BLOCK. Only a missing
   Landscape is a WARN, and only for Decide and Shape.
 - **What those records rest on comes in too**, with the evidence against it, and always the Product Type
   and Target rules.
-- **What the move is there to settle is a question, not a finding:** a Kill Threshold that was hit, on the
-  way to Decide; a contested claim, on the way to Explore. In every other move they count.
+- **What the move is there to settle is a question, not a finding:** a Kill Threshold that was hit, and
+  the claim it contradicts, on the way to Decide; a contested claim, on the way to Explore, or to Shape if
+  Shape wrote it. In every other move they count.
+- **A user's fault no test shows** counts on the way to Build and to Learn.
 - **Errors elsewhere do not count.** Name each under "Left out". If one is about this choice, say it first.
 
 **Other counts are questions, never findings.** Ask why when there are fewer. Decide: three pains*

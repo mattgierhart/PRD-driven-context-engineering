@@ -43,7 +43,7 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   error  test-verifies-nothing  a Test has no `verifies` link
   error  reading-without-metric a Reading has no `monitors` link to a KPI
   error  complete-untested      an Epic is Complete and no test on what it builds has passed (warn when one
-                                has, and another never ran)
+                                has, and another never ran or a spec has none)
   warn   unreadable-heading     a heading names an ID but is not written as a record
   warn   unclosed-block         a code fence, comment or template section hides the rest of a file
   warn   unknown-type           the Type is not in the protocol, so no type check ran
@@ -68,7 +68,11 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   core-journey-kpi       a Core journey has no `designed-for` link to a KPI
   warn   mega-journey           a journey has 15 or more numbered steps
   warn   one-way-door           a One-way rule or decision rests on 2/5 or less
-  warn   unsigned-rejection     a rejected Rule or Decision has no Decided By
+  warn   unsigned-rejection     a rejected Rule, Decision or Epic has no Decided By
+  warn   unsigned-complete      an Epic is Complete with no Completed (who said so, when, in their words)
+  warn   early-start            an Epic is In Progress or Testing, and one it `depends-on` is not Complete
+  warn   open-fault             a user reported a fault in what a Complete Epic built, handed it to Build, and
+                                no Test is `informed-by` that Feedback
   warn   decision-serves-nothing a Decision links to no active Feature or Rule
   warn   failing-test           a Test's Result is Failing (error when a Complete epic implements
                                 the spec it verifies)
@@ -82,7 +86,7 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   still-active           an accepted record supersedes this one, but it is still active
   warn   contested              records contradict a claim (info while support outweighs them, unless one
                                 is a Reading that hit its Kill Threshold)
-  warn   kill-threshold-hit     a Reading hit its Kill Threshold, and no accepted Rule or Decision says
+  warn   kill-threshold-hit     a Reading hit its Kill Threshold, and no Rule or Decision accepted since says
                                 it is `informed-by` it; a later Reading does not clear it
   info   awaiting-review        the record is Proposed
 
@@ -293,7 +297,7 @@ _ROWS = (
                      "links to no feature or rule; name what it serves with `constrains →`, or drop it")),
     # Build
     TypeSpec("Epic", "delivery", "build", "EPIC", ("state",), ("goal", "session_state"),
-             {"state": ("Planned", "In Progress", "Testing", "Complete")},
+             {"state": ("Planned", "In Progress", "Testing", "Complete", "Rejected")},
              (LinkRule("epic-without-specs", ("implements",), ("SPEC",),
                        "no `implements →` link; name the specs in scope"),)),
     TypeSpec("Test", "delivery", "build", "TEST", ("status", "kind"), ("result", "scenario"),
@@ -344,7 +348,7 @@ RULES = {
     "expected-link": "warn", "table-stakes-p0": "warn", "scope-bloat": "warn",
     "feature-coverage": "warn", "core-journey-kpi": "warn", "mega-journey": "warn",
     "one-way-door": "warn", "unsigned-rejection": "warn", "decision-serves-nothing": "warn",
-    "failing-test": "warn", "complete-open-boxes": "warn", "undated-result": "warn",
+    "unsigned-complete": "warn", "early-start": "warn", "open-fault": "warn", "failing-test": "warn", "complete-open-boxes": "warn", "undated-result": "warn",
     "dependency-loop": "warn", "rests-on-retired": "warn", "no-target-link": "warn",
     "conflict": "warn", "still-active": "warn", "contested": "warn", "kill-threshold-hit": "warn",
     "awaiting-review": "info",
@@ -356,7 +360,7 @@ OPEN_THREADS = (
     "unresolved-link", "template-flag", "conflict", "orphan-feature", "unsigned-acceptance",
     "builder-assumes", "one-way-door", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
     "reading-without-metric", "unreadable-heading", "unclosed-block", "unknown-type", "unread-link",
-    "still-active", "decision-serves-nothing", "failing-test", "complete-untested",
+    "still-active", "decision-serves-nothing", "open-fault", "failing-test", "complete-untested", "early-start",
     "dependency-loop", "rests-on-retired")
 
 # Where each prefix lives when .claude/domain-profile.yaml is missing or does not say.
@@ -969,6 +973,8 @@ def git(root: Path, *args: str) -> str:
 
 def load_graph_at_ref(root: Path, ref: str) -> Graph:
     graph = Graph(root=root, owners=prefix_owners(root))
+    if ref == "HEAD" and not git(root, "rev-list", "-n", "1", "--all").strip():
+        return graph  # no commit yet, so everything is new
     listing = git(root, "ls-tree", "-r", "-z", "--name-only", "--", ref).split("\0")
     for rel in sorted((r for r in listing if is_graph_path(r, graph.owners)),
                       key=lambda r: reading_order(r, graph.owners)):
@@ -1065,7 +1071,9 @@ def confidence_limits(graph: Graph) -> Dict[str, Limit]:
         return False
 
     def may_count(i: str, rid: str) -> bool:
-        if i in evidence:
+        if rid in claims and i in records and hit_the_line(records[i]):
+            return False  # it failed the test agreed in advance, whatever its link says
+        if i in evidence or (i in records and answers_hit(records[rid], records[i])):
             return True
         return i in live if rid not in claims else i in live_claims and not rests_on(i, rid)
 
@@ -1082,7 +1090,7 @@ def confidence_limits(graph: Graph) -> Dict[str, Limit]:
         counted, others = [], []
         for src in (records[i] for i in sources[rid]):
             stated, known = src.confidence or 0, limits.get(src.id)
-            if src.id in evidence:
+            if src.id in evidence or src.status == "superseded":  # only answers_hit lets a replaced one in
                 counted.append((src, stated))
             elif rid not in claims:
                 others.append((src, min(stated, known.most if known else 1)))
@@ -1108,7 +1116,16 @@ def support_sets(graph: Graph, rid: str) -> Tuple[List[Record], List[Record]]:
     limit = confidence_limits(graph).get(rid)
     against = [graph.records[i] for i, says in stances(graph, rid).items()
                if says == "contradicts" and i in graph.records]
-    return ([r for r, _ in limit.counted] if limit else [], [r for r in against if r.active and r.tier != 5])
+    return ([r for r, _ in limit.counted] if limit else [],
+            [r for r in against if (stands(graph, r) if hit_the_line(r) else r.active) and r.tier != 5])
+
+
+def in_doubt(graph: Graph, rid: str) -> bool:
+    """A claim with as many records against it as strong ones for it, or one that failed the test agreed in
+    advance, which more support does not outweigh."""
+    limit, against = confidence_limits(graph).get(rid), support_sets(graph, rid)[1]
+    strong = sum(1 for _, brings in limit.counted if brings >= 3) if limit else 0
+    return bool(against) and (len(against) >= max(1, strong) or any(map(hit_the_line, against)))
 
 
 def ceiling_of(graph: Graph, rec: Record) -> Optional[Tuple[int, str]]:
@@ -1178,12 +1195,13 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
     for rid, rec in records.items():
         # A lesson tells what happened, so it may point at a choice that has since been replaced.
         in_force = rec.active and rec.prefix != "LL"
-        gone = [i for i in rec.rests_on if i in records and not records[i].active] if in_force else []
+        gone = [i for i in rec.rests_on if i in records and not records[i].active
+                and not answers_hit(rec, records[i])] if in_force else []
         if gone and any(map(in_scope, [rid] + gone)):
             add("rests-on-retired", rid, f"rests on {', '.join(retired_name(graph, i, rec) for i in gone)}; "
                 f"{REREAD} and rescore it")
         # A finished epic may have built something since retired. One still open should stop.
-        building = graph.linked(rid, ("implements",)) if rec.type == "epic" and rec.spec else []
+        building = graph.linked(rid, ("implements",)) if rec.type == "epic" and rec.spec and rec.active else []
         gone = [i for i in building if i in records and not records[i].active] if rec.status != "complete" else []
         if gone and any(map(in_scope, [rid] + gone)):
             add("rests-on-retired", rid, f"builds {', '.join(retired_name(graph, i, rec) for i in gone)}; {REREAD}")
@@ -1236,27 +1254,54 @@ def hit_the_line(rec: Record) -> bool:
     return rec.type == "reading" and rec.value("against_target") == KILL_HIT
 
 
+def answers_hit(rec: Record, reading: Record) -> bool:
+    """A choice keeps its link to the Reading that asked for it, also once a later one replaced that."""
+    return rec.kind == "decision" and reading.status == "superseded" and hit_the_line(reading)
+
+
+def repeated(graph: Graph, rec: Record) -> bool:
+    """A Reading replaced by one that hit the line too, which asks the same question. A rejected one asks nothing."""
+    newer = [graph.records.get(e.source) for e in graph.inbound(rec.id, typed_only=True) if e.predicate == "supersedes"]
+    return any(n and n is not rec and n.status != "rejected" and hit_the_line(n)
+               and n.id not in graph.linked(rec.id, ("supersedes",)) for n in newer)
+
+
+def stands(graph: Graph, rec: Record) -> bool:
+    """Whether a Reading at its Kill Threshold still counts. A later Reading does not clear it."""
+    dropped = rec.status == "rejected" and bool(rec.fields.get("decided_by"))  # a miscount, in the person's words
+    return hit_the_line(rec) and not dropped and not repeated(graph, rec)
+
+
+def came_after(choice: Record, reading: Record) -> bool:
+    """Whether the person can have known this Reading when they chose. With no dates, take their word."""
+    said, read = (r.dates(date.max, (key,)) for r, key in ((choice, "decided_by"), (reading, "source")))
+    return not said or not read or max(said) >= min(read)
+
+
 def unanswered_hits(graph: Graph) -> Dict[str, str]:
     """Readings at their Kill Threshold that nobody has decided on, and what to say about each.
 
     Only an accepted Rule or Decision that names the Reading answers it. A proposal does not, nor does a
     link written on the Reading, or an agent could clear the warning alone. A later Reading does not
-    either, unless it hit the line too and so asks the same question. A miscount is Rejected."""
+    either, unless it hit the line too and so asks the same question. A miscount is Rejected. A choice made before
+    the Reading cannot have answered it, and one that a later accepted choice replaced still did."""
     out: Dict[str, str] = {}
-    readings = [r for r in graph.records.values() if r.spec and hit_the_line(r)]
-    choices = [r for r in graph.records.values() if r.kind == "decision" and r.active]
+    readings = [r for r in graph.records.values() if r.spec and stands(graph, r)]
+    made = lambda c: c.status == "accepted" or (c.status == "superseded" and c.fields.get("decided_by") and any(
+        n.kind == "decision" and n.status == "accepted" for n in pointing_at(graph, c.id, "supersedes")))
+    choices = [r for r in graph.records.values() if r.kind == "decision" and (r.active or made(r))]
     for r in sorted(readings, key=lambda r: r.id):
         newer = pointing_at(graph, r.id, "supersedes")
         answers = [c for c in choices if r.id in c.rests_on]
-        if not (r.active or r.status == "superseded") or any(map(hit_the_line, newer)) \
-                or any(c.status == "accepted" for c in answers):
+        if any(made(c) and came_after(c, r) for c in answers):
             continue
         lines = {i: graph.records[i].fields.get("kill_threshold", "") if i in graph.records else ""
                  for i in graph.linked(r.id, ("monitors",), ("KPI",))}
         named = ", ".join(f"{i} ({line})" if line else i for i, line in lines.items())
         out[r.id] = "hit the Kill Threshold" + (f" of {named}" if named else "")
+        out[r.id] += "" if r.status != "rejected" else ", it is Rejected with no **Decided By:** to say it is a miscount"
         out[r.id] += "".join(f", {n.id} only replaced it" for n in newer)
-        out[r.id] += "".join(f", {c.id} is only proposed" for c in answers)
+        out[r.id] += "".join(f", {c.id} {'was decided before it' if made(c) else 'is only proposed'}" for c in answers)
     return out
 
 
@@ -1272,7 +1317,8 @@ def reasons(graph: Graph, rid: str, predicates: Tuple[str, ...], prefixes: Tuple
     `designed-for`, and the Target rule whatever the link."""
     why = graph.linked(rid, tuple(p for p in predicates if p != "designed-for"), prefixes, active)
     why += graph.linked(rid, ("designed-for",), tuple(p for p in prefixes if p != "BR"), active)
-    return [i for i in dict.fromkeys(why) if i not in graph.records or not graph.records[i].is_target]
+    return [i for i in dict.fromkeys(why) if i not in graph.records or not (
+        graph.records[i].is_target or only_about(graph, i, graph.records[rid]))]
 
 
 def needed_by(graph: Graph, rec: Record) -> List[Record]:
@@ -1317,6 +1363,8 @@ def check_type(graph: Graph, rec: Record, add) -> None:
             reach = reasons if link.rule == "orphan-feature" else Graph.linked
             if not reach(graph, rid, link.predicates, link.targets, active=rec.status != "complete"):
                 gone = reach(graph, rid, link.predicates, link.targets)
+                if any(i in graph.records and answers_hit(rec, graph.records[i]) for i in gone):
+                    continue
                 add(link.rule, rid, link.message
                     + (f" (missing or no longer active: {', '.join(gone)})" if gone else ""))
     if spec.kind == "evidence":
@@ -1326,7 +1374,7 @@ def check_type(graph: Graph, rec: Record, add) -> None:
             add("speculation", rid, "tier 5 is speculation; it cannot be accepted as evidence")
         if rec.active and not graph.linked(rid):
             add("orphan-evidence", rid, "links to nothing; say which claim it supports or contradicts")
-    if spec.kind == "decision" and not rec.fields.get("decided_by"):
+    if (spec.kind == "decision" or rec.type == "epic") and not rec.fields.get("decided_by"):
         if rec.status == "accepted":
             add("unsigned-acceptance", rid, "accepted with no **Decided By:** (role, date, and their words)")
         elif rec.status == "rejected":
@@ -1404,12 +1452,11 @@ def check_confidence(graph: Graph, rec: Record, add) -> None:
         if over:
             add("over-claimed", rid, f"states {conf}/5 but its linked evidence earns {most}/5 ({why})")
         if contradicting:
-            strong = sum(1 for _, brings in limit.counted if brings >= 3)
             hits = [r.id for r in contradicting if hit_the_line(r)]  # agreed in advance, so not one vote of many
             add("contested", rid, f"{len(contradicting)} record(s) contradict it "
                 f"({', '.join(r.id for r in contradicting)}) vs {len(limit.counted)} supporting"
                 + (f"; {', '.join(hits)} hit the Kill Threshold, and more support does not outweigh that" if hits else ""),
-                "warn" if hits or len(contradicting) >= max(1, strong) else "info")
+                "warn" if in_doubt(graph, rid) else "info")
         return
     if over:
         add("over-claimed", rid, f"states {conf}/5 but can borrow only {most}/5 ({why})")
@@ -1453,28 +1500,48 @@ def open_boxes(epic: Record) -> int:
     return sum(1 for box in found if box and not box.group(1).strip())
 
 
+def untestable(rec: Optional[Record]) -> bool:
+    """No code enforces a build-or-buy choice or a rule about who the product is for. A Policy it may."""
+    return bool(rec and (rec.type == "decision" or (rec.type == "rule" and rec.value("kind") not in (None, "Policy"))))
+
+
 def check_delivery(graph: Graph, in_scope, add) -> None:
+    records = graph.records
     epics = [(e, set(graph.linked(e.id, ("implements",)))) for e in graph.of_type("epic")]
     tests = graph.of_type("test")
     for epic, specs in epics:
+        waits = [i for i in graph.linked(epic.id, ("depends-on",), ("EPIC",), active=True)
+                 if records[i].status and records[i].status != "complete"]
+        if waits and epic.status in ("in progress", "testing") and in_scope(epic.id):
+            add("early-start", epic.id, f"it has started, but {', '.join(waits)}, which it `depends-on`, is not Complete; "
+                "finish that first, or take the link out if it is not true")
         if epic.status != "complete" or not in_scope(epic.id):
             continue
-        on_it = [t for t in tests if specs & set(graph.linked(t.id, ("verifies",)))]
-        waiting = [t for t in on_it if t.value("result") not in ("Passing", "Failing")]  # failing-test has the rest
+        on_it = {t.id: t for t in tests if specs & set(graph.linked(t.id, ("verifies",)))}
+        waiting = [t for t in on_it.values() if t.value("result") not in ("Passing", "Failing")]  # failing-test has the rest
+        tested = {i for t in on_it.values() for i in graph.linked(t.id, ("verifies",))}
+        bare = sorted(i for i in specs - tested if i in records and records[i].active and not untestable(records[i]))
         if waiting:
             names = ", ".join(t.id for t in waiting)
             unread = any(t.fields.get("result") and not t.value("result") for t in waiting)  # "Passed", say
             add("complete-untested", epic.id, "it is Complete, but "
                 + (f"the Result of {names} says neither Passing nor Failing" if unread else f"{names} never ran")
-                + f"; run {'them' if waiting[1:] else 'it'}, or reopen the epic",
-                "warn" if any(t.value("result") == "Passing" for t in on_it) else None)
+                + (f", and no test checks {', '.join(bare)}" if bare else "")
+                + f"; run {'them' if waiting[1:] else 'it'}{', write what is missing' if bare else ''}, or reopen the epic",
+                "warn" if any(t.value("result") == "Passing" for t in on_it.values()) else None)
         elif not on_it:
             add("complete-untested", epic.id, "it is Complete, and no test checks what it built; write one and run "
                 "it, or reopen the epic")
+        elif bare:
+            add("complete-untested", epic.id, f"it is Complete, but no test checks {', '.join(bare)}; write one and run it, "
+                "or reopen the epic", "warn")
         boxes = open_boxes(epic)
         if boxes:
             add("complete-open-boxes", epic.id, f"it is Complete, with {boxes} of its boxes not ticked; finish them, "
                 "or move what was cut to Out of Scope")
+        if not epic.fields.get("completed"):
+            add("unsigned-complete", epic.id, "it is Complete with no **Completed:** (role, date, and their words); only the "
+                "person says it is done")
     for test in tests:
         if in_scope(test.id) and test.value("result") in ("Passing", "Failing") \
                 and not ISO_DATE_RE.search(test.fields["result"]):
@@ -1488,10 +1555,38 @@ def check_delivery(graph: Graph, in_scope, add) -> None:
             add("failing-test", test.id, "its **Result:** is Failing, but the work is marked done: "
                 f"{', '.join(done)} is Complete; fix it or reopen the epic" if done else
                 "its **Result:** is Failing; fix what it checks, or the test", "error" if done else None)
+    for said, broken in open_faults(graph).items():
+        if any(map(in_scope, [said] + broken)):
+            add("open-fault", said, f"a user says {', '.join(broken)} broke, that work is marked done, and no test shows the "
+                "fault yet; write that test first, or change the Disposition if it is no fault")
     for loop in dependency_loops(graph):
         if any(map(in_scope, loop)):
             add("dependency-loop", loop[0], f"{' → '.join(loop + loop[:1])} is a loop of `requires` or "
-                "`depends-on` links, so nothing in it can come first; cut one link")
+                "`depends-on` links, so nothing in it can come first; move what both need into one that comes first, or take "
+                "out a link that is not true")
+
+
+def shown_by(graph: Graph, *results: str) -> Dict[str, Record]:
+    """Each user message or other record that a Test with one of these Results is `informed-by`, and that Test."""
+    return {i: t for t in graph.of_type("test") if t.value("result") in results for i in graph.linked(t.id, ("informed-by",))}
+
+
+def open_faults(graph: Graph) -> Dict[str, List[str]]:
+    """Feedback handed to Build about something a Complete epic built, until a test shows the fault."""
+    built = {i for e in graph.of_type("epic") if e.status == "complete" for i in graph.linked(e.id, ("implements",))}
+    shown = shown_by(graph, "Passing", "Failing")
+    out: Dict[str, List[str]] = {}
+    for said in graph.of_type("feedback"):
+        broken = sorted(i for i in built if said.id in graph.linked(i, ("informed-by",)))
+        if broken and said.value("disposition") == "Build" and said.id not in shown:
+            out[said.id] = broken
+    return out
+
+
+def limits_on(graph: Graph, rid: str) -> List[str]:
+    """Accepted rules that `constrains` this record, less those that say who or what the product is: they limit all."""
+    return [f"{r.id} ({r.title})" for r in pointing_at(graph, rid, "constrains")
+            if r.status == "accepted" and r.type == "rule" and r.value("kind") not in ("Product Type", "Target")]
 
 
 def dependency_loops(graph: Graph) -> List[List[str]]:
@@ -1588,10 +1683,14 @@ def reading_due(graph: Graph, metric: Record, today: date) -> Optional[date]:
     """The last day a Metric set itself, at the end of its Window or in its Kill Threshold, that has
     passed with no Reading dated on or after it. A date up to its own Source date is history."""
     written = max(metric.dates(today, ("source",)), default=date.min)
-    days = sorted(metric.dates(date.max, ("window",)))[-1:] + metric.dates(date.max, ("kill_threshold",))
+    window = metric.dates(date.max, ("window",))
+    said = lambda words: re.search(rf"\b(?:{words})\b", metric.fields["window"], re.I)
+    if len(window) == 1 and said("from|for|since|starts?|starting|after") and not said("to|until|till|by|ends?|ending"):
+        window = []  # "30 days from 2027-01-02" says when it starts
+    days = sorted(window)[-1:] + metric.dates(date.max, ("kill_threshold",))
     due = max((d for d in days if written < d < today), default=None)
     for r in pointing_at(graph, metric.id, "monitors") if due else []:
-        if any(d >= due for d in r.dates(today, ("source", "date", "captured")) or r.dates(today, ("window",))):
+        if r.value("against_target") != "Too early" and any(d >= due for d in r.dates(today, ("source", "date", "captured")) or r.dates(today, ("window",))):
             return None
     return due
 
@@ -1607,6 +1706,15 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
     def pointed_at(sources: Iterable[Record], predicates: Tuple[str, ...]) -> Set[str]:
         return {i for r in sources for i in graph.linked(r.id, predicates)}
 
+    fixed = shown_by(graph, "Passing")
+    if verb.capitalize() in STILL_OPEN:  # a session sees files, so what Learn handed on must show here
+        mine = [r for r in graph.of_type("feedback") if r.value("disposition") == verb.capitalize() and r.id not in fixed]
+        mine.sort(key=lambda r: not r.fields.get("severity", "").lower().startswith("critical"))
+        gap("feedback-for-you", "What users said, handed to you by Learn; answer it first", mine,
+            {r.id: f"{r.title}. " + (f"{r.fields['severity']}. " if r.fields.get("severity") else "")
+                   + r.fields["disposition"] for r in mine})
+        lessons = [r for r in graph.of_type("lesson") if r.status == "accepted"]
+        gap("lessons", "Lessons to work by", lessons, {r.id: r.fields.get("rule") or r.title for r in lessons})
     if verb == "explore":
         # Nobody has asked yet whether these people have the problem.
         untested = {r.id: r.title for r in graph.of_type("rule") if r.is_target and not any(
@@ -1626,11 +1734,16 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
             [r for r in graph.of_type("problem", "pattern", "opportunity") if r.id not in answered])
         gap("no-metric", "No Metric yet to judge these by",
             graph.of_type("value", "feature") if not graph.of_type("metric") else [])
+        parked = {e.id: " / ".join(re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line).strip() for line in e.lines_under("out of scope")
+                                   if re.search(r"\bfor shape\b", line, re.I)) for e in graph.of_type("epic")}
+        parked = {i: said for i, said in parked.items() if said}
+        gap("parked-ideas", "Ideas that came up while building, parked for you", parked, parked)
         gap("value-without-feature", "Values no Feature serves",
             [r for r in graph.of_type("value")
              if not graph.linked(r.id, prefixes=("FEA",), active=True)])
+        used = journey_features(graph)
         gap("feature-without-journey", "Features no Journey uses",
-            [r for r in graph.of_type("feature") if r.id not in journey_features(graph)])
+            [r for r in graph.of_type("feature") if r.id not in used])
         gap("metric-without-kill-threshold", "Metrics with no Kill Threshold",
             [r for r in graph.of_type("metric") if not r.fields.get("kill_threshold")])
         kinds = {r.value("kind") for r in graph.of_type("rule")}
@@ -1662,43 +1775,53 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         gap("no-target", "A Landscape but no Target rule",
             graph.of_type("landscape") if "Target" not in kinds else [])
     elif verb == "build":
-        epics = [r for r in graph.records.values() if r.prefix == "EPIC"]
+        epics = [r for r in graph.records.values() if r.prefix == "EPIC" and r.active]
         scoped = {i for e in epics if e.spec for i in graph.linked(e.id, ("implements",), active=True)}
         mentioned = {e.target for e in graph.edges for o in [graph.records.get(e.source)]
                      if o and o.prefix == "EPIC" and not o.spec}
         tested = pointed_at(graph.of_type("test"), ("verifies",))
-        going = [e for e in graph.of_type("epic") if e.status != "complete"]
+        going = [e for e in sorted(epics, key=lambda e: e.id) if (e.spec or e.status) and e.status != "complete"]
         going.sort(key=lambda e: {"in progress": 0, "testing": 1}.get(e.status, 2))
         steps = {e.id: next_step(e) for e in going}
+        held = {e.id: ", ".join(dict.fromkeys(said for i in [e.id] + graph.linked(e.id, ("implements",), active=True)
+                                              for said in limits_on(graph, i))) for e in going}
+        held = {i: said for i, said in held.items() if said}
+        gap("held-back", "Epics that an accepted rule limits; read the rule before you start", held, held)
         gap("open-epic", "Epics not Complete, and what comes next", going,
             {e.id: f"{e.value('state') or e.fields.get('state') or 'no State'}. "
                    + (f"Next: {steps[e.id]}" if steps[e.id] else "No Next Steps written") for e in going})
         waiting = [graph.records[i] for i in {i for e in going for i in graph.linked(e.id, ("implements",))}
                    if i in graph.records and graph.records[i].spec and graph.records[i].status == "proposed"]
+        gap("no-feature", "No active Feature yet, so nothing to build from",
+            [] if any(r.prefix == "FEA" and r.active for r in graph.records.values()) else ["take it to Shape"])
         waiting.sort(key=lambda r: (r.confidence or 0, r.id))
         gap("spec-not-accepted", "Specs in an epic that is not Complete, still waiting for the person's yes", waiting,
             {r.id: "Proposed" + (f", {r.confidence}/5" if r.confidence else "") for r in waiting})
-        gap("feature-without-epic", "Accepted, P0 or P1 features in no epic",
+        gap("feature-without-epic", "Features in no epic (accepted, or P0 or P1)",
             [r for r in graph.of_type("feature") if r.id not in scoped | mentioned
              and (r.status == "accepted" or r.value("priority") in ("P0", "P1"))])
-        # No code enforces a build-or-buy choice or a rule about who the product is for. A Policy it may.
-        untestable = {r.id for r in graph.of_type("rule", "decision")
-                      if r.type == "decision" or r.value("kind") not in (None, "Policy")}
-        gap("spec-without-test", "Specs in an epic that no Test verifies", sorted(scoped - tested - untestable))
+        gap("spec-without-test", "Specs in an epic that no Test verifies",
+            sorted(i for i in scoped - tested if not untestable(graph.records.get(i))))
     elif verb == "learn":
-        read = pointed_at(graph.of_type("reading"), ("monitors",))
+        hits = unanswered_hits(graph)
+        gap("kill-threshold-hit", "Kill thresholds that were hit, waiting for a choice in Decide", hits, hits)
+        # An early number is not the last word: the metric still waits for its final one.
+        read = pointed_at([r for r in graph.of_type("reading") if r.value("against_target") != "Too early"], ("monitors",))
+        gap("no-metric", "No Metric yet, so no number can be called good or bad",
+            [] if any(r.prefix == "KPI" and r.active for r in graph.records.values()) else ["take it to Shape"])
         taught = {i for r in graph.records.values() if r.prefix == "LL" and r.active
                   for i in graph.linked(r.id)}
         due = {r.id: d for r in graph.of_type("metric") for d in [reading_due(graph, r, today)] if d}
         gap("reading-due", "Metrics whose date has passed with no Reading since", due, {
             i: f"was due {d}. Kill Threshold: {graph.records[i].fields.get('kill_threshold') or 'none'}" for i, d in due.items()})
-        gap("metric-without-reading", "Metrics with no Reading",
+        gap("metric-without-reading", "Metrics with no final Reading",
             [r for r in graph.of_type("metric") if r.id not in read])
         gap("feedback-without-disposition", "Feedback with no Disposition",
             [r for r in graph.of_type("feedback") if not r.fields.get("disposition")])
         still_open = [r for r in graph.of_type("feedback") if r.value("disposition") in STILL_OPEN]
         gap("feedback-open", "Feedback still open; someone may be waiting for an answer", still_open,
-            {r.id: r.fields["disposition"] for r in still_open})
+            {r.id: r.fields["disposition"] + (f". Fixed, {fixed[r.id].id} is Passing: tell them, then close it"
+                                              if r.id in fixed else "") for r in still_open})
         old = {}
         for r in graph.of_type("lesson"):
             held = max(r.dates(today, ("verified",)), default=None)
@@ -1726,7 +1849,7 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
     for r in graph.of_type(*CLAIM_TYPES):
         most, why = ceiling_of(graph, r)
         contradicting = support_sets(graph, r.id)[1]
-        if r.confidence and most > r.confidence and not any(map(hit_the_line, contradicting)):
+        if r.confidence and most > r.confidence and not in_doubt(graph, r.id):
             against = ", ".join(x.id for x in contradicting)
             ready[r.id] = (f"states {r.confidence}/5, earned {most}/5 ({why})"
                            + (f"; contradicted by {against}" if against else ""))
@@ -1772,7 +1895,8 @@ def cmd_orient(graph: Graph, args) -> int:
         return 0
     print(f"PRD-CE graph: {len(graph.records)} records in {len(graph.files)} files ({graph.root.name})")
     if not graph.records:
-        print("  Empty graph. Start with problem-framing: there is nothing to relate to yet.")
+        print("  Empty graph. Start with problem-framing: there is nothing to relate to yet."
+              + (" If people already use the product, log what they say first." if args.verb == "learn" else ""))
         return 0
     print("  By prefix: " + " · ".join(f"{k} {v}" for k, v in sorted(by_prefix.items())))
     print("  By status: " + " · ".join(f"{k} {v}" for k, v in sorted(by_status.items())))
@@ -1804,13 +1928,16 @@ def cmd_orient(graph: Graph, args) -> int:
             for rid in noted[: args.limit]:
                 print(f"      {rid}: {gap.notes[rid]}")
             cut(noted, args.limit, "      ")
+        untyped = sum(1 for r in graph.records.values() if r.active and not r.spec)
         if not any(g.ids for g in gaps):
             print("  No gaps this script can see.")
+        if untyped:
+            print(f"  Not looked at: {untyped} record(s) with no Type from the protocol. Read them yourself.")
     return 0
 
 
 def search_terms(query: str) -> List[str]:
-    words = re.findall(r"[a-z0-9][a-z0-9'-]*", query.lower())
+    words = re.findall(r"[^\W_][\w'-]*", query.lower())
     return [w for w in words if len(w) >= 3 and w not in STOPWORDS] or words
 
 
@@ -2075,7 +2202,9 @@ def cmd_delta(graph: Graph, args) -> int:
         print(f"  ~ {r.id}: " + "; ".join(f"{a} {x} → {y}" for a, x, y in diffs))
     for word, rows in moved.items():
         for rid, a, b in rows:
-            print(f"  {'↑' if b > a else '↓'} {rid}: {word} confidence {a}/5 → {b}/5")
+            against = len(support_sets(graph, rid)[1]) if word == "earned" and b > a else 0
+            print(f"  {'↑' if b > a else '↓'} {rid}: {word} confidence {a}/5 → {b}/5"
+                  + (f", with {against} record(s) against it" if against else ""))
     if new_edges:
         print("  Links added:")
         for s, p, t in new_edges:

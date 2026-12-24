@@ -281,8 +281,9 @@ def result_of(test: sg.Record) -> str:
 
 def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:
     """What Learn has to trust about each epic: it was tested, and what it needs is built. For a Complete
-    epic, sot_graph.py names the tests that failed or never ran and the open boxes. It reads only the first
-    word of a Result, so a test that partly passed is named here."""
+    epic, sot_graph.py names the tests that failed or never ran, the untested specs and the open boxes, and for
+    one in Testing, an epic it started before. It reads only the first word of a Result, so a test that partly
+    passed is named here."""
     out: List[sg.Finding] = []
     built = {e.target for r in graph.records.values() if r.prefix == "EPIC" and r.status in DONE
              for e in graph.outbound(r.id)}
@@ -303,11 +304,12 @@ def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:
                 + (f": {some(words, 3)}" if states else "; it has no test at all"))
         elif any(state != "failed" for state in owed.values()):
             add("warn", "tests-not-run", f"not every test on it has passed: {some(words, 3)}")
-        bare = [i for i in alive(specs) if i[:2] in ("FE", "UJ") and not any(i in checks for checks in tests.values())]
+        bare = [] if done else [i for i in alive(specs) if i[:2] in ("FE", "UJ")
+                                and not any(i in checks for checks in tests.values())]
         if bare and states:
             add("warn", "spec-without-test", f"no test checks {some(bare)}")
         waits = [f"{i} is {graph.records[i].fields.get('state', 'not finished')}"
-                 for i in alive(graph.linked(epic.id, ("depends-on",))) if graph.records[i].status not in DONE]
+                 for i in alive(graph.linked(epic.id, ("depends-on",))) if done and graph.records[i].status not in DONE]
         if not done:  # once it is out, its journeys may grow by a feature for a later epic
             waits += [f"{i} is in no finished epic" for spec in alive(specs)
                       for i in alive(graph.linked(spec, ("requires",), ("FEA",))) if i not in built]

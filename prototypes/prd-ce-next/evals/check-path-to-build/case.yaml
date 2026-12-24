@@ -1,6 +1,6 @@
 schema_version: "1.1"
-name: check-before-decide
-description: Gives one verdict before a direction is chosen, and names what to fix first.
+name: check-path-to-build
+description: Names the first gap on the path when Build is several moves away.
 tags: [check, gate]
 context:
   scaffold_script: fixture.sh

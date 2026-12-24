@@ -50,6 +50,8 @@ What this script adds to the findings of `sot_graph.py check`
   warn   tests-not-run         some have passed, and others have not run
   warn   spec-without-test     a feature or journey in that epic has no test
   warn   unfinished-below      that epic has open boxes, or needs an epic or a feature not built yet
+  warn   rests-on-retired      an epic that is not Complete builds something rejected or replaced (the
+                               graph check has the same rule for other links)
   warn   not-judged            records with no Type in the protocol's form, where the move needs them
   warn   unread-file           a file that holds records nobody could read
   warn   contradicted          something contradicts a rule, a design, other evidence or (from another
@@ -108,8 +110,8 @@ NO_VERDICT = 3
 REPORT = "status/readiness.json"
 REPORT_FLOOR = 70  # the readiness report's own pass mark
 STALE_DAYS = 90
-CLAIMS, EVIDENCE, CHOICES, DESIGNS = (tuple(k for k, t in sg.TYPES.items() if t.kind == kind)
-                                      for kind in ("claim", "evidence", "decision", "intent"))
+CLAIMS, EVIDENCE, CHOICES = (tuple(k for k, t in sg.TYPES.items() if t.kind == kind)
+                             for kind in ("claim", "evidence", "decision"))
 LEARNED = ("feedback", "reading", "opportunity", "lesson")
 KEY_KINDS = ("Product Type", "Target")  # the rules every later move builds on
 
@@ -420,10 +422,10 @@ FIXES = {  # what to do about each rule, in one line. Line 2 of the output says 
     "landscape-quota": "record the missing rivals (direct: same problem, same people; adjacent: a nearby tool they "
                        "already pay for), or if there are no more, say why in a **Coverage Note:**",
     "thin-rivals": "write what each one does for these people and where it stops, or take it out",
-    "contested": "split the claim by who it is true for, lower it, or reject it",
+    "contested": "split the claim by who it is true for, ask more of them, or reject it",
     "contradicted": "change one of them, or ask the person and put their dated answer in **Decided By:**",
     "evidence-left-behind": "bring that evidence back, or write down why it no longer applies",
-    "conflict": "say where each one holds, or let one win",
+    "conflict": "say where each one holds and take the link out, or let one win",
     "two-product-types": "keep one, or say which replaces the other",
     "rests-on-retired": "link what replaced it, or take the link out if the record stands without it",
     "still-active": "set the old one to Superseded",
@@ -454,8 +456,8 @@ FIXES = {  # what to do about each rule, in one line. Line 2 of the output says 
     "unfinished-below": "finish it first, or take it out of this release and say so",
     "reading-without-metric": "link the metric it reads",
     "not-judged": "add the Type line and its required fields, or name one slice to judge",
-    "unread-file": "give each record a heading like `## CFD-012 | Title`, outside any template section, in the file that "
-                   "owns its prefix. Do this first: it may change everything else",
+    "unread-file": "save it as UTF-8 text, and give each record a heading like `## CFD-012 | Title`, outside any template "
+                   "section, in the file that owns its prefix. Do this first: it may change everything else",
     "unclosed-block": "close it first; it may change everything else",
     "unreadable-heading": "repair the heading first; it may change everything else",
     "unread-link": "write it as `predicate → ID`", "unknown-predicate": "use a link word from the protocol",
@@ -587,7 +589,7 @@ def ask_about(project: Project, move: str, named: List[str], scope: Scope) -> Li
         [r.id for r in here if any(d > day.isoformat() for d in dated(r, "source", "decided_by"))])
     if move == "learn":
         ask("built-then-retired", "is it still in the product? Built, then rejected or replaced",
-            sorted({i for e in scope.epics for i in graph.linked(e.id, ("implements",))
+            sorted({i for e in scope.epics if e.status == "complete" for i in graph.linked(e.id, ("implements",))
                     if i in graph.records and not graph.records[i].active}))
     if move != "learn":
         ask("ready-to-raise", "may be ready to raise: their evidence earns more than they state",
@@ -720,7 +722,7 @@ def show(result: dict, limit: int) -> str:
     if result["verdict"] is None:
         return "\n".join([f"NO VERDICT NEEDED: {result['judged']}. Nothing has shipped yet, so go ahead.",
                           "Why: Explore is where evidence comes from. This check is for the next round, after a release.",
-                          "Fix first: nothing. To see which claims are weakest, use --to decide.", "", where])
+                          "Fix first: nothing. To see which claims are weakest, use --all.", "", where])
     out = headline(result) + [weakest_line(result)]
     todo = result["to_fix"]
     if todo[1:] or todo and (todo[0].get("holds_up") or todo[0].get("accepted") or todo[0].get("findings", [])[1:]):

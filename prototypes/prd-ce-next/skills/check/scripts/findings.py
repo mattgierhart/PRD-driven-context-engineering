@@ -30,10 +30,10 @@ PLACEHOLDER = re.compile(r"[\W_]*(?:\d+[.)]\s*)?(?:tb[acd]|todo|fixme|fill (?:th
                          r"|[\s?.…-]*(?:none|nothing|n/?a|not applicable)?(?: yet| so far)?[\s?.…-]*$", re.I)
 # "Passing, 2 of 9" and "Complete, except payments" are not what their first word says.
 PARTLY = re.compile(r"\b(\d+)\s*(?:of|out of|/(?=\d+\s+(?:test|pass|case|check)))\s*(\d+)\b", re.I)
-NO_TROUBLE = re.compile(r"\b(?:0|no|none|nothing|zero|without)\s+(?:\w+\s+)?(?:fail|skip|error|flak|block)\w*", re.I)
+NO_TROUBLE = re.compile(r"\b(?:0|no|none|not|nothing|zero|without)\s+(?:\w+\s+)?(?:fail|skip|error|flak|block)\w*", re.I)
 TROUBLE = re.compile(r"\?|\b(?:except|not|only|partly|partially|mostly|almost|minus|without|locally"
-                     r"|should|expected|planned|probably|hopefully|in theory"
-                     r"|(?:\d+\s+)?(?:fail|skip|flak|block)\w*)\b[^,;.)]*", re.I)
+                     r"|should|expected|planned|probably|hopefully|in theory|failing|flaky"
+                     r"|(?:\d+|one|two|some|still)\s+(?:\w+\s+)?(?:fail|skip|block)\w*)\b[^,;.)]*", re.I)
 CROSSED_OUT = re.compile(r"~~|\b(?:REJECTED|SUPERSEDED|DEPRECATED|WITHDRAWN|OBSOLETE)\b"
                          r"|[\[(](?i:rejected|superseded|deprecated|withdrawn|obsolete)[\])]")
 UNSURE = re.compile(r"\?|\b(?:undecided|unsure|not sure|tb[acd])\b", re.I)
@@ -165,7 +165,7 @@ def weak_records(graph: sg.Graph, links: Links) -> List[sg.Finding]:
         signed = rec.fields.get("decided_by", "")
         if rec.kind == "decision" and rec.status == "accepted" and signed:
             lacks = (["date"] if not sg.ISO_DATE_RE.search(signed) else []) \
-                + (["words of theirs"] if not re.search(r"[\"“”«]", signed) else [])
+                + (["words of theirs"] if not re.search(r"[\"“”«‘]|:\s*'", signed) else [])
             if PLACEHOLDER.match(signed):
                 warn("placeholder", rid, f"accepted, but **Decided By:** still says `{signed.strip()}`", "error")
             elif NOT_A_PERSON.match(signed):
@@ -177,6 +177,11 @@ def weak_records(graph: sg.Graph, links: Links) -> List[sg.Finding]:
                 and (rec.confidence or 0) >= 4 and (rec.tier or 0) >= 3:
             warn("evidence-overrated", rid, f"states {rec.confidence}/5 at tier {rec.tier}; 4/5 needs money "
                  "spent, a person hired or a script built, which is tier 1 or 2")
+
+        if rec.type == "epic" and rec.status != "complete":  # a finished one may have built something since retired
+            gone = [i for i in graph.linked(rid, ("implements",)) if i in graph.records and not graph.records[i].active]
+            if gone:
+                warn("rests-on-retired", rid, "builds " + some([f"{i} ({graph.records[i].status})" for i in gone]))
 
         # Evidence against a claim is `contested` in the graph check, which weighs it. Nothing there
         # weighs what stands against a choice, a design or other evidence, or one claim against another.
@@ -321,16 +326,16 @@ def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:
         bare = [i for i in alive(specs) if i[:2] in ("FE", "UJ") and not any(i in checks for checks in tests.values())]
         if bare and states:
             add("warn", "spec-without-test", f"no test checks {some(bare)}")
-        but = hedge(epic.fields.get("state", ""))
-        if but:
+        if epic.status == "complete" and hedge(epic.fields.get("state", "")):  # Testing does not claim to be done
             add("warn", "unfinished-below", f"its State reads `{epic.fields['state']}`")
         still_open = sum(bool(re.match(r"\s*[-*]\s+\[ \]", line)) for line in epic.prose)
         if still_open:
             add("warn", "unfinished-below", f"{still_open} of its boxes {'are' if still_open > 1 else 'is'} not ticked")
         waits = [f"{i} is {graph.records[i].fields.get('state', 'not finished')}"
                  for i in alive(graph.linked(epic.id, ("depends-on",))) if graph.records[i].status not in DONE]
-        waits += [f"{i} is in no finished epic" for spec in alive(specs)
-                  for i in alive(graph.linked(spec, ("requires",), ("FEA",))) if i not in built]
+        if epic.status != "complete":  # once it is out, its journeys may grow by a feature for a later epic
+            waits += [f"{i} is in no finished epic" for spec in alive(specs)
+                      for i in alive(graph.linked(spec, ("requires",), ("FEA",))) if i not in built]
         if waits:
             add("warn", "unfinished-below", f"it needs something unfinished: {some(dict.fromkeys(waits), 3)}")
     return out

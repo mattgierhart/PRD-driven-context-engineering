@@ -38,12 +38,12 @@ do we take" to Decide. Check runs when someone asks for it; do not interrupt wor
 
    `python3 "${CLAUDE_SKILL_DIR}/scripts/verdict.py" --to <verb>`
 
-   Add record IDs to judge one slice (`--to learn EPIC-01`). For a health check use `--all`;
-   for the research alone, `--to decide`.
+   Add record IDs to judge one slice (`--to learn EPIC-01`). For a health check use `--all`: its
+   fourth line also names the weakest research.
 2. **Pick.** Choose the playbook and the depth. **Quick**, when they are short of time: the first four
    lines, and say you skipped the rest. **Standard** (default): also the questions no script can answer.
    **Deep**: also graph-health, and every record the weakest point rests on.
-3. **Work.** Give the first four lines at once. Then run `related <ID>` on the top items and open each
+3. **Work.** Tell them the first four lines at once. Then run `related <ID>` on the top items and open each
    record at the file and line it prints; the links are not the record. Ask one or two questions. If a
    record already answers one, read that back instead.
 4. **Give the words, not the edit.** For each fix, name the record, the action and the verb. When the
@@ -82,7 +82,7 @@ Leave out a line of the second half that has nothing in it, but never the last.
 - **No printed verdict, no verdict.** If the script fails, report the error and stop. An earlier verdict
   or an old readiness report is no substitute.
 - **PASS is not permission.** They decide. New records start `Proposed`; they become `Accepted` or
-  `Rejected` only on the person's word, and the verb that owns the record writes it.
+  `Rejected` only on the person's word, and another verb writes that.
 - **WARN means not yet.** They fix it, or accept the named risk in their own words. It stays WARN.
 - **Never edit a record to clear a finding.** Name only a fix that would be right without a check: a true
   link, the score the evidence earns. Never a made-up link, a copy, or vaguer wording.

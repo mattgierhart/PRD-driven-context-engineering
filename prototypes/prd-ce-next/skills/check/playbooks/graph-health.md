@@ -1,8 +1,8 @@
 # Playbook: graph health
 
 Find what is broken, weak or out of date in the records, what to fix first, and who fixes it. An invented
-4/5 is worse than an honest 1/5, because later choices read it and believe it. Use this between moves or
-after a burst of new records. Numbers marked * are working numbers, uncalibrated.
+4/5 is worse than an honest 1/5, because later choices read it and believe it. Use it between moves or
+after many new records. Numbers marked * are working numbers, uncalibrated.
 
 ## Contents
 
@@ -55,7 +55,7 @@ If the last column names no verb, it is the one that writes the record. The scri
 | Text no script could read: a file in a subfolder, an odd heading, a block that never closes | A record nobody can see | Repair it first; it may change every other finding |
 | Broken link, or one ID used twice | A typo, or two people numbering at once | Correct the link; give the newer record the next free ID |
 | Unknown link word | An older link word | `driven-by` is now `informed-by` or `constrains`; `uses` is `requires` or `depends-on`; `validated-by` is `verifies`, written from the test |
-| Orphan | Newly added, or nobody needed it | New ones may stand for now. Otherwise link it, say why it stands alone, or reject it |
+| Orphan | Newly added, or nobody needed it | New ones may stand for now. Otherwise link it, or reject it |
 | Feature with no reason | Someone wanted it | Link the claim behind it, or cut it. Shape |
 | Over-claimed | A hope written as evidence | Find better evidence, or lower the number |
 | No Source or Next Target | Confidence with no path | "What would move this up one?" |
@@ -66,12 +66,12 @@ If the last column names no verb, it is the one that writes the record. The scri
 | Rests on a retired record | The ground moved, the record did not | Link what replaced it, or drop the link |
 | Conflict | Two records, no stated scope | See section 5. Decide |
 | Replaced, but still active | The new record is accepted and the old one is still active | Set the old one to Superseded. If the new one is only Proposed, leave both |
-| Contested | More evidence against than for | Split the claim by who it is true for, lower it, or reject it. Explore |
+| Contested | More evidence against than for | Split the claim by who it is true for, ask more of them, or reject it. Explore |
 | Stale Next Target | The work never happened | Do the work, change the target, or drop the claim |
 | Next Target already met | Good news nobody wrote down | Ask whether to raise it |
 
-**An orphan is a question, not a defect.** It is linked after all; or exempt, such as a rule about the
-team's own setup; or unexplained. Only the third needs work.
+**Ask about an orphan before you call it a defect.** Its link may be missing, or it may stand alone for a
+reason, such as a rule about the team's own setup. The warning stays; say so once.
 
 **Changing a record is not rewriting it.** When the substance changes, its verb opens a new record that
 supersedes the old one. Nobody deletes a record to clear a finding, or uses its ID again.
@@ -98,8 +98,8 @@ The script reads links and numbers, not meaning. What you notice is a question.
 | One wins: supersede the other | One is simply out of date |
 | Merge: one new rule replaces both | They are halves of one idea |
 
-Write the reason in the record that stays. Until it is settled, the two link with `conflicts-with`, and
-the finding stays.
+Write the reason in the record that stays, and take the `conflicts-with` link out. Until then the finding
+stays.
 
 | Last dated | Treat it as |
 |------------|-------------|

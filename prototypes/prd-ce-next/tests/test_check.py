@@ -424,6 +424,7 @@ def against(rid, **fields) -> dict:
     ("learn", change("TEST-001", Result="Passing locally"), "EPIC-01", "tests-not-run", "WARN"),
     ("learn", change("TEST-001", Result="Passing (expected)"), "EPIC-01", "tests-not-run", "WARN"),
     ("learn", change("TEST-001", Result="Passing, 3 failed"), "EPIC-01", "tests-not-run", "WARN"),
+    ("learn", change("TEST-001", Result="Passing, one test skipped"), "EPIC-01", "tests-not-run", "WARN"),
     ("learn", change("EPIC-01", State="Complete, except payments"), "EPIC-01", "unfinished-below", "WARN"),
     ("learn", without("TEST-002"), "EPIC-01", "spec-without-test", "WARN"),
     ("learn", without("TEST-001"), "EPIC-01", "spec-without-test", "WARN"),
@@ -591,8 +592,15 @@ def test_an_unclosed_fence_can_hide_the_record_that_matters(tmp_path):
     change("CFD-001", Why_Now="None of the venues has staff for it"),
     change("CFD-002", Confidence="4/5 (they hired someone)", Evidence_Tier="1"),
     change("FEA-002", like="FEA-001", Status="Rejected"),
+    change("TEST-001", Result="Passing, 2026-12-20 (a blocked number shows in red)"),
+    change("EPIC-01", State="Testing, planned release 2027-01-20"),
+    change("FEA-002", like="FEA-001", graph=change("EPIC-01", State="Complete", graph=change("UJ-001", links=[
+        "designed-for → PER-001, KPI-001", "requires → FEA-001, FEA-002", "derived-from → CFD-013"]))),
+    change("BR-001", Status="Accepted", Decided_By="Founder, 2026-12-15: 'Yes, this one.'"),
 ], ids=["the person answered the evidence", "a guess against it", "a full signature", "a proposed replacement",
-        "every test passed", "a sentence that starts with None", "money behind the score", "a cut feature"])
+        "every test passed", "a sentence that starts with None", "money behind the score", "a cut feature",
+        "a result that says what it checks", "a release date in the State", "a released journey that grew later",
+        "single quotes"])
 def test_no_false_alarm(tmp_path, graph):
     root = write_graph(tmp_path, graph)
     assert {m: verdict(root, "--to", m)["verdict"] for m in MOVES} == dict.fromkeys(MOVES, "PASS")
@@ -756,9 +764,14 @@ def test_every_feature_first_is_a_question_and_so_is_a_pain_nobody_answers(tmp_p
 
 
 def test_what_was_built_and_then_retired_is_a_question(tmp_path):
-    graph = change("FEA-002", like="FEA-001", Status="Rejected", graph=change(
-        "EPIC-01", links=["implements → FEA-001, UJ-001, FEA-002"]))
-    assert asked(verdict(write_graph(tmp_path, graph), "--to", "learn"))["built-then-retired"] == ["FEA-002"]
+    """Once the epic is Complete. Until then it is building something the person turned down."""
+    for state, expected in (("Complete", "PASS"), ("Testing", "WARN"), ("In Progress", "WARN")):
+        graph = change("FEA-002", like="FEA-001", Status="Rejected", graph=change(
+            "EPIC-01", State=state, links=["implements → FEA-001, UJ-001, FEA-002"]))
+        data = verdict(write_graph(tmp_path / state, graph), "--all" if state == "In Progress" else "--to=learn")
+        assert data["verdict"] == expected and (("EPIC-01", "rests-on-retired") in rules(data)) == (expected == "WARN")
+        if state == "Complete":
+            assert asked(data)["built-then-retired"] == ["FEA-002"]
 
 
 def test_old_claims_are_a_question_on_the_day_asked(tmp_path):

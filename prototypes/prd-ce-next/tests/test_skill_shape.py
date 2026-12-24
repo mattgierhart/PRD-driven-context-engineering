@@ -103,7 +103,7 @@ def test_explore_answers_the_question_before_it_names_a_record():
 
 def test_no_home_paths():
     files = [p for p in PLUGIN.rglob("*") if p.suffix in {".md", ".py", ".json", ".yaml", ".sh"}
-             and "tests" not in p.relative_to(PLUGIN).parts]
+             and not {"tests", "results"} & set(p.relative_to(PLUGIN).parts)]  # results: what an eval run leaves
     assert [p.relative_to(PLUGIN).as_posix() for p in files if HOME_PATH.search(read(p))] == []
 
 

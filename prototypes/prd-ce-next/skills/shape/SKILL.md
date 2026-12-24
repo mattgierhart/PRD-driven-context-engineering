@@ -50,7 +50,7 @@ name the verb that owns it.
 3. **Work.** Follow the playbook. Ask its questions in order, one or two at a time, and only those the
    graph cannot answer. For a short set of answers, use the app's choice prompt (`AskUserQuestion` in Claude
    Code), or one line of options. If they cannot answer now, never wait: go on, mark what you assumed, and
-   put the question in the report.
+   put one question in the report.
 4. **Write.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    Reconcile each item with existing records, get IDs from `next-id` (`CFD`, `KPI`, `FEA`, `PER` or
    `UJ`), and write `Proposed` records with typed links. **On every record you write, link
@@ -58,7 +58,7 @@ name the verb that owns it.
    `Next Target`. The rest are choices: `related <ID>` prints the evidence behind each. Say it; never write it
    down.
 5. **Check, report, ask.** Run `check` on the records you touched and fix every error. Then run
-   `delta --since HEAD` (outside git, `--against <folder>`) and report, without the lines that do not apply:
+   `delta --since HEAD` (outside git, `--against <folder>`) and report, without lines that do not apply:
 
 ```
 Shaped: <goal>, from <pain or value IDs>
@@ -68,7 +68,7 @@ Scope: P0 <IDs> · P1 <IDs>
 Left out: <who or what, and why>
 We stop if: <metric ID, number, date>
 Not enough evidence to say: <one line each>
-Awaiting your review: <ID, title, the evidence behind it>
+Awaiting your review: <ID, title, evidence behind it, what it assumes>
 Next: <one concrete action>
 Hand-offs: <questions for Explore, choices for Decide>
 ```

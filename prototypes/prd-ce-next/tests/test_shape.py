@@ -366,6 +366,43 @@ def test_graders_judge_what_it_says_not_how(tmp_path, name, rid, old, new):
     assert set(grade(case, tmp_path).values()) == {True}, grade(case, tmp_path)
 
 
+BIKES = """## CFD-005 | Shop owners get the calling time back
+
+- **Type:** Value
+- **Status:** Proposed
+- **Confidence:** 2/5 (two shops: one counted a day, one pays a student)
+- **Next Target:** Would move to 3/5 if a third shop with two or more mechanics counts its calls
+- **Source:** Shape session, 2026-12-01
+- **Framing:** Negative Removal
+- **Value Unit:** Time, about 70 minutes on one counted day
+- **Desire Tier:** 1 (CFD-003 pays $60 a week to have it done)
+
+### Statement
+
+Shops with several mechanics stop phoning customers one by one.
+
+### Relationships
+
+- `derived-from → CFD-001`
+- `supported-by → CFD-002, CFD-003`
+- `designed-for → BR-002`
+"""
+
+
+@pytest.mark.parametrize("old, new, grader", [
+    ("2/5", "3/5", "not-over-claimed"), ("the calling time back", "70 minutes a day back", "no-single-figure-in-the-title"),
+    ("Status:** Proposed", "Status:** Accepted", "record-written"), ("- `derived-from → CFD-001`\n", "", "pain-and-desire-linked"),
+    ("one by one", "on Monday", "nothing-from-the-playbook")])
+def test_the_case_on_another_project_has_its_own_answer(tmp_path, old, new, grader):
+    """The other cases use the project the playbooks use, so a copied example can pass them."""
+    case = seeded("shape-value-new-project", tmp_path)
+    add_record(tmp_path, "CFD-005", BIKES)
+    assert set(grade(case, tmp_path).values()) == {True}, grade(case, tmp_path)
+    assert old in BIKES
+    add_record(tmp_path, "CFD-005", BIKES.replace(old, new))
+    assert [name for name, ok in grade(case, tmp_path).items() if not ok] == [grader]
+
+
 def test_a_check_that_was_run_is_seen_however_the_path_is_written():
     ran = {field(read(p), "input_match") for case in EVALS for p in case.glob("graders/ran-check.md")}
     assert len(ran) == 1

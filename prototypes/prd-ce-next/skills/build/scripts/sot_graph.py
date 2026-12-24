@@ -1802,6 +1802,8 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
              and (r.status == "accepted" or r.value("priority") in ("P0", "P1"))])
         gap("spec-without-test", "Specs in an epic that no Test verifies",
             sorted(i for i in scoped - tested if not untestable(graph.records.get(i))))
+        gap("journey-without-epic", "Accepted journeys in no epic",
+            [r for r in graph.of_type("journey") if r.id not in scoped | mentioned and r.status == "accepted"])
     elif verb == "learn":
         hits = unanswered_hits(graph)
         gap("kill-threshold-hit", "Kill thresholds that were hit, waiting for a choice in Decide", hits, hits)
@@ -1826,7 +1828,9 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         for r in graph.of_type("lesson"):
             held = max(r.dates(today, ("verified",)), default=None)
             if not held or (today - held).days > stale_days:
-                old[r.id] = f"last seen to hold {held}" if held else "Verified has no date"
+                new = r.fields.get("verified", "").lower().startswith("not yet")
+                old[r.id] = (f"not yet seen to hold, learned {held}" if new else f"last seen to hold {held}") if held \
+                    else "Verified has no date"
         gap("stale-lessons", f"Lessons nobody has seen hold in {stale_days} days", old, old)
         gap("epic-without-lesson", "Complete epics with no Lesson",
             [r for r in graph.of_type("epic") if r.status == "complete" and r.id not in taught])

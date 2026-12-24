@@ -126,7 +126,7 @@ Desire Tier.
 ## 6. What to write
 
 - **One `Value` record per gain.** `Value Unit` holds the unit and the amount. Link `derived-from →`
-  the pain and `supported-by →` the records that show they want it.
+  the pain and `supported-by →` the records that show the loss or the wish.
 - **Nothing to write** at Desire Tier 5. Put the question in the report for Explore.
 - **Next:** [feature-value-mapping](feature-value-mapping.md), for a Value past the gate: its numbers, then
   its features.
@@ -165,7 +165,7 @@ An owner with two cafés and six screens stops walking 90 minutes every Monday. 
 
 - **Type:** Value
 - **Status:** Proposed
-- **Confidence:** 2/5 (two interviews: two wrong prices, and one owner who pays to avoid it)
+- **Confidence:** 2/5 (two interviews: two wrong prices, and one owner who pays for right class times)
 - **Next Target:** Would move to 3/5 if a third owner describes a wrong screen and what it cost
 - **Source:** Shape session, 2026-12-16
 - **Framing:** Negative Removal

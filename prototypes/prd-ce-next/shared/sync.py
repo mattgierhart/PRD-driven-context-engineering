@@ -29,9 +29,9 @@ def generated(plugin: Path, rel: str) -> str:
     return f"{shebang}\n# {note}\n{rest}"
 
 
-def copies(plugin: Path) -> List[Tuple[Path, str]]:
-    """Every copy there should be, with the text it should hold."""
-    texts = {rel: generated(plugin, rel) for rel in SHARED}
+def copies(plugin: Path) -> List[Tuple[Path, bytes]]:
+    """Every copy there should be, with the bytes it should hold (always LF line ends)."""
+    texts = {rel: generated(plugin, rel).encode("utf-8") for rel in SHARED}
     skills = sorted(p.parent for p in (plugin / "skills").glob("*/SKILL.md"))
     return [(skill / rel, texts[rel]) for skill in skills for rel in SHARED]
 
@@ -41,7 +41,7 @@ def drifted(plugin: Path) -> List[str]:
     for path, text in copies(plugin):
         if not path.is_file():
             out.append(f"missing: {path.relative_to(plugin).as_posix()}")
-        elif path.read_text(encoding="utf-8") != text:
+        elif path.is_symlink() or path.read_bytes() != text:  # a link would not survive shipping
             out.append(f"drifted: {path.relative_to(plugin).as_posix()}")
     return out
 
@@ -53,12 +53,17 @@ def main(argv: Optional[List[str]] = None) -> int:
                         help="plugin folder (default: the one this script is in)")
     args = parser.parse_args(argv)
     stale = drifted(args.plugin)
+    if not copies(args.plugin):
+        print(f"error: no skills/*/SKILL.md in {args.plugin}", file=sys.stderr)
+        return 2
     if args.check:
         print("\n".join(stale) if stale else f"In sync: {len(copies(args.plugin))} copies")
         return 1 if stale else 0
     for path, text in copies(args.plugin):
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        if path.is_symlink():
+            path.unlink()  # writing through it would change the source
+        path.write_bytes(text)
     print("\n".join(line.replace("drifted", "updated").replace("missing", "created") for line in stale)
           or "Nothing to do: every copy was in sync")
     return 0

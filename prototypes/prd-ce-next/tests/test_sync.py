@@ -66,3 +66,22 @@ def test_the_marker_keeps_the_shebang_first(plugin):
     lines = script.read_text(encoding="utf-8").splitlines()
     assert lines[0] == "#!/usr/bin/env python3" and "Generated from shared/scripts/sot_graph.py" in lines[1]
     assert subprocess.run([sys.executable, str(script), "--help"], capture_output=True).returncode == 0
+
+
+def test_a_linked_or_reformatted_copy_has_drifted_and_the_source_is_never_touched(plugin):
+    sync(plugin)
+    source = plugin / "shared" / "graph-protocol.md"
+    before = source.read_bytes()
+    linked, windows = plugin / "skills/shape/graph-protocol.md", plugin / "skills/explore/scripts/sot_graph.py"
+    linked.unlink()
+    linked.symlink_to(source)
+    windows.write_bytes(windows.read_bytes().replace(b"\n", b"\r\n"))
+    assert sync(plugin, "--check").stdout.count("drifted") == 2
+    assert sync(plugin).returncode == 0 and sync(plugin, "--check").returncode == 0
+    assert source.read_bytes() == before and not linked.is_symlink()
+
+
+def test_a_folder_with_no_skills_is_not_in_sync(tmp_path):
+    shutil.copytree(PLUGIN / "shared", tmp_path / "shared")
+    out = sync(tmp_path, "--check")
+    assert out.returncode == 2 and "no skills" in out.stderr

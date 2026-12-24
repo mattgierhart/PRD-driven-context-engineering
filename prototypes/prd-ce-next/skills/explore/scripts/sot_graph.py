@@ -82,8 +82,8 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   still-active           an accepted record supersedes this one, but it is still active
   warn   contested              records contradict a claim (info while support outweighs them, unless one
                                 is a Reading that hit its Kill Threshold)
-  warn   kill-threshold-hit     a Reading hit its Kill Threshold, and no active Rule or Decision is
-                                `informed-by` it yet
+  warn   kill-threshold-hit     a Reading hit its Kill Threshold, and no accepted Rule or Decision says
+                                it is `informed-by` it; a later Reading does not clear it
   info   awaiting-review        the record is Proposed
 
 A list cut at --limit says so. A reader that stops early (`| head`) changes nothing.
@@ -1014,6 +1014,13 @@ def stances(graph: Graph, claim: str) -> Dict[str, str]:
     return out
 
 
+def only_about(graph: Graph, rid: str, design: Record) -> bool:
+    """A record from after release that names this design, when the design does not name it back. A complaint
+    `informs` the feature that failed; it is no reason to trust that feature more."""
+    rec = graph.records.get(rid)
+    return bool(rec and rec.type in ("feedback", "reading") and rid not in design.rests_on)
+
+
 def confidence_limits(graph: Graph) -> Dict[str, Limit]:
     """The most each claim, choice (Rule, Decision) and design (Feature, Journey, Metric, Persona)
     may state, and why. Only active records count, each once.
@@ -1027,7 +1034,8 @@ def confidence_limits(graph: Graph) -> Dict[str, Limit]:
         (a) the strongest claim, choice or design, at what that record states and has itself
             earned or borrowed
         (b) what the linked evidence would earn a claim, so one 4/5 interview lends 1/5, not 4/5
-      and 1/5 with neither.
+      and 1/5 with neither. What users said or a metric read after release is `only_about` a design
+      until the design itself names it.
     Limits start at nothing and rise until they settle, so a circle of choices stays at 1/5."""
     if graph.limits is not None:
         return graph.limits
@@ -1040,7 +1048,7 @@ def confidence_limits(graph: Graph) -> Dict[str, Limit]:
             linked[rid] = [i for i, says in stances(graph, rid).items() if says == "supports"]
             claims.add(rid)
         elif rec.kind in BORROWS:
-            linked[rid] = graph.linked(rid, SOURCE_LINKS)
+            linked[rid] = [i for i in graph.linked(rid, SOURCE_LINKS) if not only_about(graph, i, rec)]
         if rid in linked and rec.active:
             live.add(rid)
     live_claims = claims & live
@@ -1207,8 +1215,8 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
     check_delivery(graph, in_scope, add)
     for rid, hit in unanswered_hits(graph).items():
         if in_scope(rid):
-            add("kill-threshold-hit", rid, f"{hit} and nobody has decided what happens next; take it to Decide, "
-                "then link that record `informed-by →` this one")
+            add("kill-threshold-hit", rid, f"{hit}. Nobody has decided what happens next: take it to Decide, "
+                "where the accepted choice links `informed-by →` this Reading")
     for a, b in open_conflicts(graph):
         if in_scope(a) or in_scope(b):
             add("conflict", a, f"`conflicts-with → {b}` and both are active; ask the person which holds")
@@ -1229,14 +1237,28 @@ def hit_the_line(rec: Record) -> bool:
 
 
 def unanswered_hits(graph: Graph) -> Dict[str, str]:
-    """Readings at their Kill Threshold that no active Rule or Decision is `informed-by`, and what each hit."""
+    """Readings at their Kill Threshold that nobody has decided on, and what to say about each.
+
+    Only an accepted Rule or Decision that names the Reading answers it. A proposal does not, nor does a
+    link written on the Reading, or an agent could clear the warning alone. A later Reading does not
+    either, unless it hit the line too and so asks the same question. A miscount is Rejected."""
     out: Dict[str, str] = {}
-    for r in graph.of_type("reading"):
-        if hit_the_line(r) and not any(c.kind == "decision" for c in pointing_at(graph, r.id, "informed-by")):
-            lines = {i: graph.records[i].fields.get("kill_threshold", "") if i in graph.records else ""
-                     for i in graph.linked(r.id, ("monitors",), ("KPI",))}
-            named = ", ".join(f"{i} ({line})" if line else i for i, line in lines.items())
-            out[r.id] = "hit the Kill Threshold" + (f" of {named}" if named else "")
+    readings = [r for r in graph.records.values() if r.spec and hit_the_line(r)]
+    choices = [r for r in graph.records.values() if r.kind == "decision" and r.active]
+    for r in sorted(readings, key=lambda r: r.id):
+        newer = pointing_at(graph, r.id, "supersedes")
+        answers = [c for c in choices if r.id in c.rests_on]
+        if not (r.active or r.status == "superseded") or any(map(hit_the_line, newer)) \
+                or any(c.status == "accepted" for c in answers):
+            continue
+        lines = {i: graph.records[i].fields.get("kill_threshold", "") if i in graph.records else ""
+                 for i in graph.linked(r.id, ("monitors",), ("KPI",))}
+        named = ", ".join(f"{i} ({line})" if line else i for i, line in lines.items())
+        out[r.id] = "hit the Kill Threshold" + (f" of {named}" if named else "")
+        if newer:
+            out[r.id] += f"; {', '.join(n.id for n in newer)} replaced it, which does not settle it"
+        if answers:
+            out[r.id] += f"; {', '.join(c.id for c in answers)} is still a proposal"
     return out
 
 

@@ -373,6 +373,9 @@ def test_an_open_epic_stops_when_its_spec_is_retired(tmp_path):
 # ----------------------------------------------------------------------------- readings and feedback
 
 
+SAID_YES = dict(Status="Accepted", Decided_By='Founder, 2027-02-24: "Your words."')
+
+
 def killed(**more):
     """Four strong records support CFD-001, and the pilot's Reading says its stop was reached."""
     graph = bend("CFD-015", links=["monitors → KPI-001", "contradicts → CFD-001"], Against_Target="Kill threshold hit (2 of 10)")
@@ -391,9 +394,10 @@ def test_a_kill_threshold_waits_for_a_choice_and_then_goes_quiet(tmp_path):
 
     def after(name, rid, link="informed-by → CFD-015", **change):
         graph = killed()
-        graph[rid] = bend("BR-001", links=[link], Kind="Policy", **change)["BR-001"] if rid == "BR-009" else graph[rid]
+        graph[rid] = bend("BR-001", links=[link], Kind="Policy", **{**SAID_YES, **change})["BR-001"] if rid == "BR-009" else graph[rid]
         if rid != "BR-009":
             graph[rid]["links"].append(link)
+            graph[rid]["fields"].update(Status="Accepted")
         root = write_graph(tmp_path / name, graph)
         return bool(found(root, "kill-threshold-hit")), "kill-threshold-hit" in gaps(root, "decide")[1]
 
@@ -404,9 +408,52 @@ def test_a_kill_threshold_waits_for_a_choice_and_then_goes_quiet(tmp_path):
     assert after("no-choice", "FEA-001") == (True, True)   # a feature decides nothing
     for name, said in (("met", "Met"), ("short", "Short"), ("early", "Too early")):
         assert not found(write_graph(tmp_path / name, bend("CFD-015", Against_Target=said)), "kill-threshold-hit")
-    replaced = killed()
-    replaced["CFD-015"]["fields"]["Status"] = "Superseded"
-    assert not found(write_graph(tmp_path / "replaced", replaced), "kill-threshold-hit")
+
+
+def test_only_the_person_settles_a_kill_threshold(tmp_path):
+    """Nothing an agent may write alone clears the warning."""
+    def said(name, change):
+        graph = killed()
+        change(graph)
+        return [f.message for f in found(write_graph(tmp_path / name, graph), "kill-threshold-hit", "CFD-015")]
+
+    def choice(status):
+        return lambda g: g.update({"BR-009": bend("BR-001", links=["informed-by → CFD-015"], Kind="Policy", Status=status)["BR-001"]})
+
+    assert not said("accepted", choice("Accepted"))
+    assert "BR-009 is still a proposal" in said("proposed", choice("Proposed"))[0]
+    # A link on the Reading says what it bears on, not that anybody decided.
+    assert said("from-the-reading", lambda g: g["CFD-015"]["links"].append("informs → BR-001"))
+
+    def later(result, **old):
+        def change(graph):
+            graph["CFD-015"]["fields"].update(Status="Superseded", **old)
+            graph["CFD-020"] = bend("CFD-015", links=["monitors → KPI-001", "supersedes → CFD-015"],
+                                    Against_Target=result)["CFD-015"]
+        return change
+
+    assert "CFD-020 replaced it, which does not settle it" in said("longer-window", later("Met"))[0]
+    assert not said("hit-again", later("Kill threshold hit"))  # the newer one asks the same question
+    assert not said("miscounted", lambda g: g["CFD-015"]["fields"].update(Status="Rejected (miscounted)"))
+
+
+def test_a_complaint_does_not_lend_a_feature_confidence(tmp_path):
+    """Feedback that `informs` a feature is about it. Only what the feature itself names may raise it."""
+    def most(name, rid, links, own=()):
+        graph = {**HEALTHY, "CFD-020": bend("CFD-016", links=links)["CFD-016"], "CFD-021": bend("CFD-016", links=links)["CFD-016"],
+                 rid: {**HEALTHY[rid], "links": list(own)}}
+        graph = sg.load_graph(write_graph(tmp_path / name, graph))
+        return sg.confidence_limits(graph)[rid].most, sorted(r.id for r, _ in sg.confidence_limits(graph)[rid].counted)
+
+    complaints = ["supports → CFD-013", "informs → FEA-001"]
+    assert most("about-it", "FEA-001", complaints) == (1, [])
+    assert most("named-back", "FEA-001", complaints, ["informed-by → CFD-020, CFD-021"]) == (2, ["CFD-020", "CFD-021"])
+    root = tmp_path / "about-it"
+    assert "CFD-020" in run("--repo", str(root), "related", "FEA-001").stdout  # still in view
+    # What Explore found before the feature existed lends as before, whichever side writes the link.
+    before = {**HEALTHY, "CFD-004": bend("CFD-002", links=["informs → FEA-001"])["CFD-002"],
+              "CFD-005": bend("CFD-002", links=["informs → FEA-001"])["CFD-002"], "FEA-001": {**HEALTHY["FEA-001"], "links": []}}
+    assert sg.confidence_limits(sg.load_graph(write_graph(tmp_path / "before", before)))["FEA-001"].most == 2
 
 
 def test_support_does_not_outweigh_a_stop_agreed_in_advance(tmp_path):
@@ -433,6 +480,7 @@ def test_two_pilots_of_one_metric_stay_two(tmp_path):
     assert "CFD-020" in [r.id for r in sg.support_sets(sg.load_graph(root), "CFD-013")[0]]
     graph["CFD-020"]["fields"]["Against Target"] = "Kill threshold hit"
     graph["BR-001"]["links"].append("informed-by → CFD-015")
+    graph["BR-001"]["fields"]["Status"] = "Accepted"
     assert [f.id for f in found(write_graph(tmp_path / "both", graph), "kill-threshold-hit")] == ["CFD-020"]
 
 

@@ -884,7 +884,8 @@ def test_on_the_way_to_decide_a_hit_is_the_reason_to_go(tmp_path):
 
 
 def test_once_the_person_chose_only_the_claim_is_left(tmp_path):
-    graph = change("BR-003", like="BR-001", Kind="Policy", links=["informed-by → CFD-015"], Confidence="1/5 (one reading)", graph=KILLED)
+    graph = change("BR-003", like="BR-001", Kind="Policy", links=["informed-by → CFD-015"], Confidence="1/5 (one reading)", graph=KILLED,
+                   Status="Accepted", Decided_By='Founder, 2027-02-24: "One more month, then we stop."')
     for move in ("shape", "build"):
         assert rules(verdict(write_graph(tmp_path / move, graph), "--to", move)) == [("CFD-001", "contested")]
     data = verdict(write_graph(tmp_path / "explore", graph), "--to", "explore")

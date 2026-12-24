@@ -1,6 +1,6 @@
 # Playbook: product type
 
-Settle which of six known approaches this product takes, and what that commits you to. Run it once a
+Settle which of six approaches this product takes, and what that commits you to. Run it once a
 Landscape exists, before anyone lists features. It ends in one Product Type rule, or in a question for
 Explore.
 
@@ -71,11 +71,11 @@ The bar rises from Clone and Unbundle, through Undercut, Slice, and Wrapper, to 
 missing proof after `missing:` in Confidence, and advise getting it before they accept; the Next Target
 stays what would raise the score. When most are missing, go back to Explore first. For Innovation, advise
 against accepting while any is missing: if nobody spends money on this today, the market may not exist.
-Job ads with a budget prove a market.
+Job ads with a budget suggest one does.
 
 **The Undercut test.** 60%† is the bar. Below it, ask the Clone question; with an edge and a gap over
 50%†, record the pair. The strong form is "Can you deliver 80%† of the value at 30%† of the price?" Then:
-"Is the 20% you cut unused by this niche?" If not, it is risky: say so. Do the sum for the niche's
+"Is the 20% you cut unused by this niche?" If not, say it is risky. Do the sum for the niche's
 smallest and largest customer, against the leader and against what they pay today.
 
 ## 4. What the type commits you to
@@ -122,8 +122,8 @@ Good looks like: a reason specific enough to argue with, and one for each type y
 
 ## 7. Worked example
 
-Fictional. At SignStack's $20 a screen with no minimum, the gap is 70% for 3 screens, 50% for 5, and
-nothing for 10. Only a flat price holds across the niche.
+Fictional. If we charged SignStack's $20 a screen with no minimum, the gap would be 70% for 3 screens,
+50% for 5, and nothing for 10. Only a flat price holds across the niche.
 
 ```markdown
 ## BR-001 | We undercut SignStack for venues with 3 to 10 screens
@@ -139,7 +139,7 @@ nothing for 10. Only a flat price holds across the niche.
 
 ### Statement
 
-We are building an Undercut because SignStack bills every venue for ten screens, $200 a month
+We are building an Undercut because SignStack bills every venue for at least ten screens, $200 a month
 (CFD-007). A flat $80 or less is at least 60% lower at every size from 3 to 10.
 
 - **Channel:** direct and self-serve; no field sales at this price
@@ -157,5 +157,5 @@ We are building an Undercut because SignStack bills every venue for ten screens,
 
 ### Relationships
 
-- `informed-by → CFD-012, CFD-007, CFD-010`
+- `informed-by → CFD-012, CFD-007, CFD-008, CFD-010`
 ```

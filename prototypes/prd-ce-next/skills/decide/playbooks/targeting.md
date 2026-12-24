@@ -30,8 +30,6 @@ compete, avoid, or wedge.
 
 ## 2. Questions, in order
 
-Ask who to turn away near the end.
-
 1. **"Of the people we have heard from, who already pays or works around this? Who like them could you
    call this week?"** If two groups tie, say so, and recommend one to call first.
 2. **"Where is their moat weakest? Which segments do they ignore?"** Ask it per competitor, starting with
@@ -119,7 +117,7 @@ Good looks like: a call on every competitor, and a segment you could prospect to
   not. `informed-by →` the competitors and people behind it; `derived-from →` the Product Type rule.
 - **The Target rule also lists every competitor:** your call, what holds customers there, and the cost of
   leaving, or "not measured".
-- **Nothing to write** when every segment is Strong or worse and none is ignored: revisit the type.
+- **Nothing to write** when every segment is Strong or Impenetrable and none is ignored: revisit the type.
 
 ## 8. Worked example
 
@@ -147,7 +145,7 @@ untested.
 
 - **SignStack: compete.** Its minimum shuts this segment out. Cost of leaving: not measured.
 - **MenuCast: avoid.** It only serves venues on its own point-of-sale system (CFD-008).
-- **USB rounds, paid help: compete.** Nothing to cancel or move; only habit.
+- **USB rounds, paid help, slides on a stick: compete.** Nothing to cancel; only habit (CFD-009, CFD-010).
 
 ### Options
 
@@ -156,7 +154,7 @@ untested.
 
 ### Relationships
 
-- `informed-by → CFD-004, CFD-005, CFD-006, CFD-007, CFD-008, CFD-012`
+- `informed-by → CFD-004, CFD-005, CFD-006, CFD-007, CFD-008, CFD-009, CFD-010, CFD-012`
 - `derived-from → BR-001`
 
 ## BR-003 | We avoid chains above 10 screens until 20 small venues have renewed

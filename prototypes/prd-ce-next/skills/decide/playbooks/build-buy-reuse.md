@@ -23,9 +23,10 @@ Never quote one as a benchmark.
 Discover before you evaluate: the most expensive mistake is re-evaluating technology that already works.
 Run `related` on the features in scope, and read every Decision and accepted Rule, accepted risks included.
 
-- **No features yet:** still answer. Say what the Product Type and Target rules already settle ("our own
-  player, or the one they have?"). Ask questions 1, 4 and 5, recommend, and write a Decision `informed-by →`
-  that rule. Say what waits for features.
+- **No features yet** ("should we make our own player?"): still answer. Say what the Product Type and Target
+  rules already settle, ask questions 1, 4 and 5, recommend, and write a Decision `informed-by →` that rule.
+  Say what waits for features. No rule either: answer from the evidence, and settle the product type before
+  writing the Decision.
 - **Record a choice** when it moves cost by more than 20%†, touches security, breaks an accepted rule, is
   hard to undo, or reuses something a feature leans on. Leave the rest to whoever builds.
 
@@ -68,7 +69,7 @@ Buy for everything that isn't a core differentiator.
 | It covers 80%† | Reuse, and name what you will add. Never swap it for something marginally better |
 | It is wrong for this: other scale, compliance, or speed | Buy, Integrate, or Build: what it replaces and why, `supersedes →` the old record |
 | Nothing exists | Try Buy, then Build |
-| Several good options, a big commitment, no proof | Still Proposed. Kind is the default; numbers that settle it go in the Next Target, the deadline in the Review Trigger |
+| Several good options, a big commitment, no proof | Leave it Proposed. Kind names the default, Next Target the test, Review Trigger the deadline |
 
 **Before accepting a reuse,** see it work for this use, and ask its owner whether it is still maintained.
 
@@ -90,7 +91,7 @@ we run, unless search takes over 200 ms at 10 million items; decide by 2027-02-0
 
 ## 5. Score only a real contest
 
-Use this when two or more options are still standing. Score each 1 to 5, multiply, and add.
+Use this when two or more options are still standing. Score each 1 to 5, multiply by the weight, and add.
 
 | Criterion | Weight† | 5 | 3 | 1 |
 |-----------|--------|---|---|---|
@@ -121,7 +122,7 @@ Build you can defend as the reason users choose you.
   rule behind it. Options carry the alternatives and both costs. A vendor's price gets its page and the
   date you read it.
 - **What we already run** goes in `Source` and Options with the file or invoice named. It lends no
-  confidence. If that matters, hand Explore an Observation to write.
+  confidence (protocol, section 5).
 - **Hand-off to Build:** the test or spike a Next Target names.
 - **Nothing to write** when nothing in section 1 calls for a record.
 

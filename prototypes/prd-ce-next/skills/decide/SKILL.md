@@ -41,7 +41,7 @@ These have no playbook. Use the loop:
 - **A risk to live with.** First: can we reduce it, avoid it, or pass it on? Accept only when it is
   genuinely very unlikely, a fix costs more than it is worth today, and the Review Trigger says when to look
   again. If they accept it anyway, record which part fails. A Rule, Kind Policy: "We accept the risk that…"
-- **A price, a pivot, a segment to drop, a security concern, breaking an accepted rule.** Say no method
+- **A price, a pivot, a scope change, a security concern, breaking an accepted rule.** Say no method
   ships for these yet, then use the options and evidence on record; for a price, the Product Type rule and
   what competitors charge. A Rule, Kind Policy unless another fits.
 
@@ -58,10 +58,10 @@ These have no playbook. Use the loop:
    - What are the real options, including doing nothing, and what does each give up?
    - "What must be true for this to work?" Each answer is a record to link or a gap to name.
    - "Who disagrees with you on this?" Put their option, and the best case against yours, under Options.
-   - "What's the worst-case scenario?" This sizes Reversibility.
+   - "What's the worst-case scenario?" This sets Reversibility.
    - "What would change your mind?" This becomes the Review Trigger. Say which numbers are yours.
 
-   To an opinion, ask "What makes you say that?" Then recommend one option.
+   Meet an opinion with "What makes you say that?" Then recommend one option.
 4. **Write, check, then ask.** Read [graph-protocol.md](graph-protocol.md) before the first write of a
    session. Reconcile with the rules on record, take the ID from `next-id BR` or `next-id TECH`, write it
    `Proposed`, run `check`, and fix every error. Read it back: what changes, what it rests on, what it

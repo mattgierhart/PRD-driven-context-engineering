@@ -88,6 +88,18 @@ def test_protocol_stays_small_enough_to_load():
     assert "—" not in text
 
 
+def test_the_protocol_and_the_script_give_one_fix_for_a_retired_link():
+    said = " ".join(read(PLUGIN / "shared" / "graph-protocol.md").split())
+    for words in ("against what replaced the old record", "change what no longer holds, then link the new one"):
+        assert words in said and words in read(PLUGIN / "shared" / "scripts" / "sot_graph.py")
+    assert "| **Shape** (all `designed-for →` the Target rule) |" in said
+
+
+def test_explore_answers_the_question_before_it_names_a_record():
+    report = re.search(r"```\n(.*?)```", read(PLUGIN / "skills" / "explore" / "SKILL.md"), re.S).group(1)
+    assert report.startswith("Short answer: ") and "ID" not in report.splitlines()[0].replace("no IDs", "")
+
+
 def test_no_home_paths():
     files = [p for p in PLUGIN.rglob("*") if p.suffix in {".md", ".py", ".json", ".yaml", ".sh"}
              and "tests" not in p.relative_to(PLUGIN).parts]

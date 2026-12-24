@@ -49,8 +49,14 @@ Ask one or two at a time. The order matters: each answer sharpens the next quest
 
 ## 3. Research moves by gap
 
-Run these yourself when you have web access. Every hit becomes an Observation record with its
-source link and tier.
+Run these yourself when you have web access. Every hit becomes a record with its source link and tier:
+
+- **A product that already sells the fix** is a `Competitor` record from the start, with its
+  `Category`. Link it to the claim it bears on; `part-of →` can wait for the Landscape. Tell the
+  person now: it is often the answer to "is it any good?".
+- **Anything else** is an `Observation`. So is what the person tells you somebody else said or did.
+
+Where to look:
 
 - **Who is unclear.** Search job boards for roles that do the work manually ("[task] coordinator");
   company size and salary are budget signals. Read who writes reviews of tools in the category
@@ -97,7 +103,8 @@ cause]; [trigger] makes it urgent now; today's options fail because [gap].**
 - **One `Problem` claim** with the five element fields (`Who`, `Pain`, `Cost`, `Why Now`,
   `What Is Impossible`), a one-sentence `### Statement`, and `Kill Criteria`.
 - **One `Observation` per source signal**, with the verbatim quote, link, tier, and the pain
-  dimensions it holds. Link each with `supports →` the Problem, or `contradicts →` it.
+  dimensions it holds. Link each with `supports →` the Problem, or `contradicts →` it. A product
+  that sells the fix is a `Competitor` instead (section 3).
 - Desk research alone rarely earns more than 2/5. The usual Next Target is interviews: hand off to
   the mom-test playbook with the claim ID.
 

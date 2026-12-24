@@ -143,7 +143,7 @@ rest only on each other add nothing.
 one.
 
 **Choices.** A choice is a judgment, so it can be wrong because its evidence was. Link what it is
-`informed-by`, `derived-from` or `supported-by`; other links do not count. The script then prints
+`informed-by`, `derived-from` or `supported-by`; other links do not count. The script prints
 `evidence behind it 2/5 (CFD-012)`: the strongest claim it reaches, or what its evidence would earn a
 claim. Say that when you ask for a yes; never write it down. Little behind it is no bar to a
 choice they can undo. Feedback and Readings count once the choice names them.
@@ -164,7 +164,7 @@ Write typed links under `### Relationships` as backticked `predicate → ID, ID`
 - `monitors`: reading → metric it measured; `supersedes`: new → old record
 - `conflicts-with`: records that cannot both hold in the same scope; ask the person
 
-Inverse forms (`supported-by`, `informs`) are fine. Any other needs a namespace (`explore:interviewed-at`).
+Inverse forms (`supported-by`, `constrained-by`) are fine. Any other needs a namespace (`explore:interviewed-at`).
 
 ## 7. Reconcile before you write (draft)
 
@@ -189,8 +189,8 @@ record you just showed, by ID, and no other. Silence, or a question, is not one.
 
 **Make it easy.** Show each record in a line, with the evidence behind it. Then use the app's choice
 prompt, if it has one (`AskUserQuestion` in Claude Code): Accept all · Accept some · Change something ·
-Not now. If not, end on one line with those choices. A One-way choice, or a new one with nothing or one
-voice behind it, gets its own question.
+Not now. If not, end on one line with those choices. A One-way choice, or any new choice or claim with
+nothing or one voice behind it, gets its own question.
 
 On their yes, any verb but Check changes only `Status`, and adds their role, the date, and their words
 or the option they picked. An accepted or rejected Rule or Decision, and a rejected epic, need that line:
@@ -202,8 +202,8 @@ it (wrong, miscounted, duplicate), not for being unwelcome.
 
 ## 9. Files and IDs
 
-Run `next-id <PREFIX>` for the next free ID and its file; never reuse an ID. IDs are plain
-(`BR-004`); the sub-type goes in `Kind` or `Class`. Write records below a file's template section.
+Run `next-id <PREFIX>` for a free ID and its file; never reuse one. IDs are plain
+(`BR-004`); the sub-type goes in `Kind` or `Class`. Write below a file's template section.
 
 **An epic is a whole file**, `epics/EPIC-NN-slug.md`. Keep the frontmatter, the `> **State**:` line
 and `## Context & IDs`, where links go: the readiness scorer reads them. List each `depends-on` epic

@@ -2,10 +2,10 @@
 
 Choose the few numbers that would show the product works, and agree before launch what each one is today,
 what it must reach, and where you stop. Run it once a Value exists and before anyone ranks features,
-because every P0 names the number it moves. It ends in `Metric` records.
+because a P0 names the number it moves. It ends in `Metric` records.
 
-Numbers marked † are uncalibrated: no source stands behind them. Use them to question a target, never to
-defend one.
+Numbers marked † are uncalibrated: no source stands behind them. Use them to question a target; they
+prove nothing.
 
 ## Contents
 
@@ -28,7 +28,7 @@ defend one.
 
 ## 2. Questions to ask, in order
 
-Outcome first, then the money in it. Today's number comes before the target, and the stop line comes last.
+Outcome first, then the money in it. Today's number comes before the target, the stop line after it.
 
 1. **"How will we know this works?"** To "a better experience", ask **"How would you know?"** until you
    can count it.
@@ -87,7 +87,7 @@ Write it as a move, "from 90 to under 5", with a record behind each end.
 
 ## 5. The stop line
 
-- **It has a number, a date, and what happens next.**
+- **It has a number, a date, and what happens next.** With no record behind the number, call it a bet.
 - **It sits short of the target.** In between, you fix and keep going. A fictional case: aim for 2
   issues resolved per household a month; under 1 at week 4, simplify how they are logged.
 - **It feeds one decision.** Too few paid pilots reopens the target or the product type, with Decide.
@@ -103,7 +103,7 @@ Write it as a move, "from 90 to under 5", with a record behind each end.
 | Time to first value | Minutes from sign-up to the first thing they came for | Finishing setup is not value. One slow day skews an average: use the median |
 | Churn | Customers lost in a month ÷ customers at its start | 5% a month sounds small. It is 46% in a year |
 | LTV:CAC | (Revenue per account × gross margin ÷ churn) ÷ cost to win one | With ten customers, churn is a guess, and so is this |
-| Visits | Visits over 30 seconds | 10,000 can hide that under 1% engaged |
+| Visits | Visits over 30† seconds | 10,000 can hide that under 1% engaged |
 
 With small numbers, write the count: "3 of 10 owners", not "30%".
 
@@ -118,7 +118,7 @@ Check one before you quote it. Citing it in `Source` adds no confidence until Ex
 | 14-day trial to paid† | 15% | 25% | Over 40% |
 | 30-day trial to paid† | 10% | 20% | Over 30% |
 | Months to earn back CAC, self-serve† | Over 6 | 3 to 6 | Under 3 |
-| LTV:CAC, early stage† | 1:1 | 2:1 | 3:1 |
+| LTV:CAC, early stage† | 1:1 | 2:1, healthy | 3:1 |
 
 LTV:CAC of 3:1 is a gate for scaling, not for launch.
 
@@ -144,9 +144,9 @@ happens next.
 
 ## 10. Worked example
 
-Fictional, on `examples/signage/after`. BR-001 makes this an Undercut, so conversion in the niche is the
-money metric. CFD-013 is a gain in minutes, so the early one is minutes. The founder asked for ten pilots
-out of ten, but five would not change the plan. So the target is five, as a bet.
+Fictional, on `examples/signage/after`. An Undercut (BR-001) watches conversion in its niche: here,
+paid pilots. CFD-013 is a gain in minutes, so the early metric is too. The founder wanted ten of ten, but
+five is enough to go on, so five is the target.
 
 ```markdown
 ## KPI-001 | Minutes for one full update round
@@ -160,7 +160,7 @@ out of ten, but five would not change the plan. So the target is five, as a bet.
 - **Signal:** Leading
 - **Measured By:** The founder, from the publish log, weekly
 - **Baseline:** 90, for six screens at two sites (CFD-004)
-- **Target:** Under 5 (CFD-012)
+- **Target:** Under 5, the bet in CFD-012
 - **Window:** First 30 days of the pilot, median
 - **Kill Threshold:** Over 30 on day 30, then fix publishing first. Free slides take 30 (5 minutes, CFD-006, × 6 screens)
 - **Feeds Decision:** Add dayparts, or fix publishing
@@ -178,7 +178,7 @@ out of ten, but five would not change the plan. So the target is five, as a bet.
 - **Definition:** Owners who agree to a paid pilot, out of the ten asked
 - **Metric Tier:** 1
 - **Signal:** Lagging
-- **Measured By:** The founder, from signed pilots, weekly
+- **Measured By:** The founder, from signed pilots, on 2027-01-31
 - **Baseline:** 0
 - **Target:** 5, the founder's bet
 - **Window:** 30 days, to 2027-01-31

@@ -70,8 +70,8 @@ High: buying behavior, or people we spoke to. Medium: reviews and job posts. Low
   moat, else P1.
 - In it, and neither: Table Stakes, P1.
 
-Every P0 names a metric, so Outcome would fit them all. When Delta fits too, use Delta and keep the
-KPI link.
+Nearly every P0 names a metric, so Outcome would fit them all. When Delta fits too, use Delta and keep
+the KPI link.
 
 ## 4. Priority: how much it matters
 
@@ -85,7 +85,7 @@ KPI link.
 - **A P0 is Moat, Outcome or Delta**, or Parity that blocks launch.
 - **Table Stakes alone never makes a P0.** The one way in: a P0 cannot run without it. Link `requires →`
   from that P0. It then needs no evidence of its own, and stays at 1/5.
-- **Every P0 names its metric.** A Moat P0 links the rule it defends and the number it should move.
+- **Every other P0 names its metric.** A Moat P0 links the rule it defends and the number it should move.
 - A P0 may be a 1/5 bet, as long as it says so.
 
 ## 5. The mix for your product type

@@ -46,9 +46,9 @@ the ask fits none, say so and name the verb that owns it. Do not improvise a new
 Run these five steps every time.
 
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for shape` from the
-   project root. Its gap list usually picks the playbook. Then run `related "<noun>"`, singular, on the
-   people and things in the ask. Tell the person in two or three lines what the graph already knows.
-   Outside git, copy the project to a temporary folder first: `delta` needs it.
+   project root. Its gaps and the table above pick the playbook. Then run `related "<noun>"`,
+   singular, on the people and things in the ask. Tell the person in two or three lines what the graph
+   already knows. Outside git, copy the project to a temporary folder first: `delta` needs it.
 2. **Pick.** Choose the playbook and the depth, and state the goal in one line. Depth: **quick**
    (under 15 minutes, 3 to 5 records, confidence may stay 1/5, say which steps you skipped),
    **standard** (default), **deep** (every scope item cross-checked, and a 3/5 floor where evidence

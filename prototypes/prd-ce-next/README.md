@@ -107,10 +107,12 @@ The suite has not been run yet.
 
 Prototype 0.2.0, December 2026. Explore is a preview; the shared layer is groundwork for the other
 five verbs. Draft rules that need the author's judgment are marked "draft" in
-`shared/graph-protocol.md`: the record types, who writes what, the tier scale's direction, earned and
-borrowed confidence, facts about your own systems, who accepts a record, accepted risks, the checks
-on values, features and journeys, and the one-way-door warning. The example project is fictional:
-every person, company, and number in it is invented to show the format.
+`shared/graph-protocol.md`: the record types, who writes what, one evidence record per source, the tier
+scale's direction, how a measured reading is rated, earned and borrowed confidence (including what
+counts as support), facts about your own systems, reconciling with older records and retiring accepted
+ones, who accepts a record, who starts an epic, accepted risks, the checks on values, features and
+journeys, and the one-way-door warning. The example project is fictional: every person, company, and
+number in it is invented to show the format.
 
 ## License
 

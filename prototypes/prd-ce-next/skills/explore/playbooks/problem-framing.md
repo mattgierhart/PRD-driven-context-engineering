@@ -25,8 +25,10 @@ Before drafting anything, fill this table from `orient`, `related`, and what the
 | Why now? | | |
 | What is impossible today? | | |
 
-- Two or more elements must be **Validated** before you draft the problem statement.
-- Three or more **Missing** means research first (section 3). Say so; do not draft around holes.
+- **Fewer than two Validated:** save the idea anyway, as one `Problem` at 1/5 in the person's words, with
+  `Missing` in each empty field. Say it is untested. Interviews need a claim to test.
+- **Three or more Missing:** the next step is research (section 3), not a better sentence. Never fill a hole
+  with a guess, in the record or in your reply.
 - "Validated" means an evidence record backs it. The person's conviction is a hypothesis.
 
 ## 2. Questions to ask, in order
@@ -45,12 +47,18 @@ Ask one or two at a time. The order matters: each answer sharpens the next quest
    the category, a shift in buyer behavior. "It has always been bad" means no urgency.
 6. **"What can't they do because of this?"** The opportunity cost often carries the value story
    (flash promotions they cannot run, audits they cannot pass in time).
-7. **"What would tell us we are wrong?"** Write the answer down as a kill signal on the claim.
+7. **"What would tell us we are wrong?"** Write the answer down as the claim's `Kill Criteria`.
 
 ## 3. Research moves by gap
 
-Run these yourself when you have web access. Every hit becomes an Observation record with its
-source link and tier.
+Run these yourself when you have web access. Every hit becomes a record with its source link and tier:
+
+- **A product that already sells the fix** is a `Competitor` record from the start, with its
+  `Category`. Link it to the claim it bears on; `part-of →` can wait for the Landscape. Tell the
+  person now: it is often the answer to "is it any good?".
+- **Anything else** is an `Observation`. So is what the person tells you somebody else said or did.
+
+Where to look:
 
 - **Who is unclear.** Search job boards for roles that do the work manually ("[task] coordinator");
   company size and salary are budget signals. Read who writes reviews of tools in the category
@@ -95,9 +103,10 @@ cause]; [trigger] makes it urgent now; today's options fail because [gap].**
 ## 6. What to write
 
 - **One `Problem` claim** with the five element fields (`Who`, `Pain`, `Cost`, `Why Now`,
-  `What Is Impossible`), a one-sentence statement, and a kill signal in `Next Target` or prose.
+  `What Is Impossible`), a one-sentence `### Statement`, and `Kill Criteria`.
 - **One `Observation` per source signal**, with the verbatim quote, link, tier, and the pain
-  dimensions it holds. Link each with `supports →` the Problem, or `contradicts →` it.
+  dimensions it holds. Link each with `supports →` the Problem, or `contradicts →` it. A product
+  that sells the fix is a `Competitor` instead (section 3).
 - Desk research alone rarely earns more than 2/5. The usual Next Target is interviews: hand off to
   the mom-test playbook with the claim ID.
 
@@ -113,17 +122,23 @@ research moves, the graph gains:
 - **Status:** Proposed
 - **Confidence:** 2/5 (two public observations, no interviews yet)
 - **Next Target:** Would move to 3/5 if three in-segment owners describe a specific recent update
-- **Source:** Desk research, December 2026 (CFD-002, CFD-003)
+- **Source:** Desk research, 2026-12-02 (CFD-002, CFD-003)
 - **Who:** Cafés, gyms, and shops with 1 to 10 screens and no IT staff
 - **Pain:** Updates mean walking USB sticks to each screen; no scheduling; no central control
 - **Cost:** 15–30 minutes per update cycle per site (CFD-002), before missed promotions
-- **Why Now:** $30 streaming sticks make cheap screens common; owners now run more of them
+- **Why Now:** Missing: nobody has said what changed
+- **Kill Criteria:** Three of five in-segment owners recall no recent update that cost them time or sales
 - **What Is Impossible:** Daypart menus and same-day promotions
+
+### Statement
+
+Small venues that run a few screens update them by hand, one screen at a time, which costs time every
+week and rules out time-sensitive content.
 
 ### Relationships
 
 - `supported-by → CFD-002, CFD-003`
 ```
 
-The report then says what the graph still lacks (no interviews, no money signal) and proposes the
+The report then says what the graph still lacks (no interviews, no money signal, no why now) and proposes the
 mom-test playbook to test CFD-001 with three owners.

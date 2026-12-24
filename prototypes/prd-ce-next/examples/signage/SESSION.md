@@ -16,7 +16,7 @@ The person pastes notes from three 20 to 30 minute calls.
 
 ```
 Claims, weakest first:
-  CFD-001 · Problem · accepted · 2/5 (earned 2) — Small venues with 1–10 screens lose time and
+  CFD-001 · Problem · accepted · 2/5 (earned 2) | Small venues with 1–10 screens lose time and
       sales updating signage by hand
       evidence: 2 supporting, 0 contradicting
       next: Would move to 3/5 if three in-segment owners describe a specific recent update
@@ -52,14 +52,18 @@ three.
 **Report.**
 
 ```
+Short answer: mixed. Two owners lose time or money to screen updates; the one-screen shop is fine as it is.
 Explored: test CFD-001 with three in-segment owners (mom-test, standard)
 Graph delta: +3 records, +4 links; CFD-001 earned confidence 2/5 → 2/5
 Strengthened: CFD-001 (CFD-004, CFD-005) · Contradicted: CFD-001 (CFD-006)
 New questions: is the pain real for single-screen shops, or only from about three screens up?
 Awaiting your review: CFD-004, CFD-005, CFD-006
+Out of date: CFD-001 still says "no interviews yet". May I write "two public observations and two interviews;
+a third owner disagrees"?
 Next: one more interview with an owner who runs 3+ screens, asking about their last missed update
 Hand-offs: none yet. If you agree, I will write a narrower claim ("venues with 3 to 10 screens")
 that supersedes CFD-001; changing an accepted claim's meaning needs your OK.
+Accept all · Accept some · Change something · Not now
 ```
 
 ## Run 2: "Who do we compete with?" (quick)
@@ -72,12 +76,12 @@ rounds, paid help, or slides on a streaming stick.
 
 **Write.** Four Competitor records and two claims:
 
-- CFD-007 SignStack (direct): ten-screen minimum; seven of eleven low-star reviews cite it.
-- CFD-008 MenuCast (direct): only works with its own point-of-sale system.
+- CFD-007 Chainboard (direct): ten-screen minimum; seven of eleven low-star reviews cite it or the setup time.
+- CFD-008 Tillboard (direct): only works with its own point-of-sale system.
 - CFD-009 Slides on a streaming stick (workaround): `derived-from → CFD-006`.
 - CFD-010 Doing nothing (do-nothing): 90 minutes a week or $100 a month, from CFD-004 and CFD-005.
 - CFD-011 Landscape: multi-screen small venues fall between free DIY and chain-priced tools.
-- CFD-012 Hypothesis: beat SignStack on time to update for venues with 3 to 10 screens; kill if
+- CFD-012 Hypothesis: beat Chainboard on time to update for venues with 3 to 10 screens; kill if
   fewer than 3 of 10 owners take a paid pilot within 30 days.
 
 **Check** flags the landscape as incomplete, which quick depth accepted on purpose:
@@ -85,7 +89,7 @@ rounds, paid help, or slides on a streaming stick.
 ```
 Check: 13 records · 0 error(s) · 1 warning(s)
   [warn] CFD-011 landscape-quota: below the discovery minimum: direct 2/3, adjacent 0/2
-         (or note why fewer exist)
+         (or say why fewer exist in a **Coverage Note:** field)
 ```
 
 **Delta for both runs** (`delta --against before`):

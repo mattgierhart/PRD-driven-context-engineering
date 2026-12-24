@@ -2,3 +2,11 @@
 id_prefixes:
   CFD:  { file: "SoT/SoT.customer_feedback.md",     description: "Customer feedback" }
   PER:  { file: "SoT/SoT.USER_JOURNEYS.md",         description: "Personas" }
+  UJ:   { file: "SoT/SoT.USER_JOURNEYS.md",         description: "User journeys" }
+  BR:   { file: "SoT/SoT.BUSINESS_RULES.md",        description: "Rules" }
+  TECH: { file: "SoT/SoT.TECHNICAL_DECISIONS.md",   description: "Build, buy and reuse decisions" }
+  TEST: { file: "SoT/SoT.TESTING.md",               description: "Tests" }
+  LL:   { file: "SoT/SoT.LESSONS_LEARNED.md",       description: "Lessons learned" }
+  FEA:  { file: "PRD.md",                           description: "Features" }
+  KPI:  { file: "README.md",                        description: "Metrics" }
+  EPIC: { file: "epics/",                           description: "Epics, one file each" }

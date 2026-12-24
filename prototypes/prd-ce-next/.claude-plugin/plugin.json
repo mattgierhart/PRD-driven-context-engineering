@@ -1,8 +1,8 @@
 {
   "name": "prd-ce-next",
   "displayName": "PRD-CE Next (lean preview)",
-  "version": "0.1.0",
-  "description": "Preview of the lean PRD-CE core: one front-door skill per product verb, starting with Explore. It records what you learn as linked evidence in your Source-of-Truth graph and checks it against what you already know.",
+  "version": "0.2.0",
+  "description": "Preview of the lean PRD-CE core: one front-door skill per product verb. It records what you learn as linked evidence in your Source-of-Truth graph and checks it against what you already know.",
   "author": {
     "name": "Matt Gierhart"
   },

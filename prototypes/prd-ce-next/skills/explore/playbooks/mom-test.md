@@ -45,7 +45,7 @@ Rewrite every hypothetical into a past-behavior question:
 | "How do you feel about X?" | "Tell me about the last time X came up at work." |
 
 Pick interviewees inside the target segment. Out-of-segment conversations are useful context but
-weigh less; note `in segment: no` on the record.
+weigh less. On the record, note `in segment:` yes, no, or which part nobody asked about.
 
 ## 3. Run: what to do in the room
 
@@ -70,16 +70,21 @@ person hands you a transcript or notes, write the record from them; never fill g
 imagination. Capture: verbatim quotes, each specific past instance with when, what, and cost, the
 workarounds and what they spend on them, and the bad data inventory (even when empty).
 
+If facts are missing, or all they bring is "they love it", ask now for the one or two that could move the
+claim's score, and for no more in the whole reply: the last time it happened, then whether they are in the
+segment. Note the rest as not captured.
+
 ## 5. Score each interview
 
-Confidence for one interview's data, on the P4 scale:
+Confidence for one interview's data, on the protocol's scale for evidence (section 4):
 
-| Score | What you heard |
-|-------|----------------|
-| 2/5 | Generic statements: "I sometimes have this problem" |
-| 3/5 | A specific past instance: "Last Tuesday I spent two hours doing X" |
-| 4/5 | A specific instance plus money spent, a person hired, or a script built: "I pay $30 a month for a tool that almost does this" |
-| 5/5 | Repeated specific instances and ongoing investment in a better way (commitment beats talk) |
+| Score | Sounds like |
+|-------|-------------|
+| 2/5 | "I sometimes have this problem" |
+| 3/5 | "Last Tuesday I spent two hours doing X" |
+| 4/5 | "I pay $30 a month for a tool that almost does this" |
+
+5/5 takes more than a quote: commitment beats talk.
 
 Tier follows the strongest signal: money is tier 1, a workaround tier 2, a costed complaint tier 3.
 
@@ -106,7 +111,8 @@ and who to talk to next.
 
 Before writing each Interview record, confirm: the goal was stated first, questions were past
 behavior, you talked under 30%, at least one specifics probe happened, the bad data inventory
-exists, and the write-up is within four hours.
+exists, and the write-up is within four hours. If one of these did not happen, still write the record,
+and say in it which one: "the founder talked for half the call".
 
 ## 8. What to write
 
@@ -114,6 +120,10 @@ exists, and the write-up is within four hours.
   use a first name or a code, never contact details), `Evidence Tier`, `Confidence` with basis,
   `Next Target`, a `### Statement` of the specific past instances, `### Evidence` with quotes,
   `### Bad Data` (compliments, fluff, ideas with the job underneath), and relationships:
-  `supports →` or `contradicts →` the claim under test, `informs →` the persona if one exists.
+  `supports →` or `contradicts →` the claim under test, and `informs →` a persona only when this person
+  fits it. If they do not, say so.
+- **When the graph already holds this story second-hand,** say from the founder on the day before, the
+  Interview `supersedes →` that record (protocol section 7, case 5).
 - **A `Pattern` claim** when three or more interviews share a specific behavior.
-- **Do not raise the claim under test** past what `check` says its evidence earns.
+- **Do not raise the claim under test** past what `check` says its evidence earns. If the claim's own words
+  are now out of date ("no interviews yet"), quote the line and offer the new one.

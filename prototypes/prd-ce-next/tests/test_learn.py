@@ -510,7 +510,7 @@ def test_nothing_the_lead_ruled_out_came_back():
     everything = " ".join([flat(read(FRONT))] + [play(p.stem) for p in PLAYBOOKS])
     assert not re.search(r"NPS\s*(?:[><≥]|of|target of)\s*\d", everything)
     assert not re.search(r"\bgrade [A-F]\b|BR-09[567]|CFD-092|CFD-10[123]", everything)
-    assert "No name, phone number, email or account ID. In a quote `[name]` replaces them" in everything
+    assert "No name, phone number, email or account ID. In a quote `[name]` or `[phone]` replaces them" in everything
     assert "have no target here" in play("feedback-loop")
     assert not re.search(r"\b\d{3}-\d{4}\b(?!-)|\S@\S+\.\w", everything)
 
@@ -527,16 +527,16 @@ def test_the_front_door_looks_for_harm_and_then_bad_news_first():
     assert "## 3. How bad, and how fast" in read(LEARN / "feedback-loop.md")
     assert "hurt" in column(read(LEARN / "harvest.md"), "The notes hold")[0]
     assert front.index("Look at these before anything else") < front.index("## The loop")
-    report = re.search(r"```\n(Learned:.*?)```", front, re.S).group(1)
+    report = re.search(r"```\n(Harm:.*?)```", front, re.S).group(1)
     names = re.findall(r"(?:^|· )([A-Z][a-z][A-Za-z -]+):", report, re.M)
-    assert names[:2] == ["Learned", "Against target"] and "Waiting for an answer" in names
-    assert "bad news first" in report.splitlines()[0]
+    assert names[:3] == ["Harm", "Learned", "Against target"] and "Waiting for an answer" in names
+    assert "bad news first" in report.splitlines()[1]
     for word in sg.TYPES["reading"].values["against_target"]:
-        assert word in report.splitlines()[1]
+        assert word in report.splitlines()[2]
 
 
 @pytest.mark.parametrize("words", [
-    "It opens with harm to a person, then a kill threshold that was hit.", "**A cause is a guess**",
+    "Harm: <stop it now, whom to warn, words to send> Learned: <", "It opens with a kill threshold that was hit.", "**A cause is a guess**",
     "five in a sitting", "Nobody there, or no answer? Log what you have, list the questions.",
     "An investor or a happy update gets it first too, never left out;",
     "**Bad news first, unsoftened.**", "**Nobody moves the line afterwards,**", "**One voice is one voice,**",

@@ -56,6 +56,7 @@ so and name the verb that owns it.
    HEAD` (`--against <the copy>` outside git) and report in this shape:
 
 ```
+Harm: <stop it now, whom to warn, words to send>
 Learned: <the answer to what they asked, one to three plain sentences, bad news first, no IDs>
 Against target: <metric ID>: <count>, <Met | Short | Kill threshold hit | Too early>
 Graph delta: +N records, +M links
@@ -68,9 +69,8 @@ Next: <one concrete action, with a date>
 Hand-offs: <what Explore should find out, Shape change, Decide settle, Build fix>
 ```
 
-Leave out empty lines, never the first. It opens with harm to a person, then a kill threshold that was
-hit. Harm steps and warnings precede the target; other drafts below. If records await review, end with the app's choice
-prompt (protocol section 8); any yes counts. If they cannot answer now, leave the question in the report.
+Leave out empty lines, never `Learned`. It opens with a kill threshold that was hit. Other drafts go below. If
+records await review, end with the app's choice prompt (protocol section 8); any yes counts. If they cannot answer now, leave the question in the report.
 
 ## Ground rules
 
@@ -90,7 +90,7 @@ prompt (protocol section 8); any yes counts. If they cannot answer now, leave th
 - **Stay in your lane.** Moving a target, price or stop line goes to Decide; a new target, a feature or a
   metric's definition to Shape; a defect to Build; an interview to Explore.
 - **No personal details.** Write role, kind of business, ticket number. No name, phone number, email or
-  account ID. In a quote `[name]` replaces them, the only edit allowed.
+  account ID. In a quote `[name]` or `[phone]` replaces them, the only edit allowed.
 - **The graph, not a document.** No monthly report or retrospective file.
 - **Never pad.** No link, record or score to clear a warning.
 

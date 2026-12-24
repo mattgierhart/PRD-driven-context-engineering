@@ -69,7 +69,8 @@ A need is solved when a Reading shows the number moved, not when the feature shi
 - **Let them tap.** Show two or three needs in a line each, with how many people showed you each one, and ask with
   the app's choice prompt (protocol section 8): your pick first, then the others. No prompt, or they cannot answer?
   Go on with your pick, say it is yours and why, and leave the question in the report.
-- **Never multiply the three answers of question 4 into a score.** Say in one sentence why this one.
+- **Never multiply the three answers of question 4 into a score.** Tell them in one sentence why this one, and
+  which metric it would move, or that none fits.
 - **Three different people**† before a need gets the week. Three tickets from one person are one person. `check`
   cannot see that, so read who is behind each link.
 - **Too few users to reach three?** Say "2 of our 4 owners", make a third the week's goal, and call it a guess.

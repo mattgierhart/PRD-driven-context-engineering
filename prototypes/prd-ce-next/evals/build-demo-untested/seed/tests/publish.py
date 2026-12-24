@@ -20,9 +20,9 @@ class PublishTest(unittest.TestCase):
     def test_one_change_shows_on_six_screens(self):
         first = [Player(f"first café {n}", Wifi(), "old") for n in range(1, 5)]
         second = [Player(f"second café {n}", Wifi(drops=2), "old") for n in range(1, 3)]
-        log = publish(Server(), first + second, "new")
+        log = publish(Server(), first + second, "new", clock=lambda: 1000)
         self.assertEqual([p.showing for p in first + second], ["new"] * 6)
-        self.assertEqual([event for event, _ in log], ["started", "last screen changed"])
+        self.assertEqual(log, [("started", 1000), ("last screen changed", 1120)])  # two minutes later
 
     # @verifies FEA-001 (TEST-003)
     def test_the_phone_names_the_screen_without_the_change(self):

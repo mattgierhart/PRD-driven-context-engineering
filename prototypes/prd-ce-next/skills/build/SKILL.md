@@ -12,8 +12,8 @@ metadata:
 
 # Build
 
-Build is the PRD-CE verb for turning agreed features into working, tested code, slice after slice until the
-epic is done. It never adds scope or writes a rule.
+Build is the PRD-CE verb for turning agreed features into working, tested code. It never adds scope or
+writes a rule.
 
 ## Pick a playbook
 
@@ -90,7 +90,8 @@ Hand-offs: <what, for whom, and the record that holds it>
 
 - **Never guess a spec.** A missing number, message or format is a gap to ask about.
 - **A Result comes from a run** in this session, or from what a person says they did. A skipped test is
-  `Not run`. "It works" proves nothing: name the TEST IDs.
+  `Not run`. "It works" proves nothing: name the TEST IDs. Tell no user they have it before
+  `Complete`.
 - **Build what a test asks for,** nothing beside it.
 - **One epic In Progress per person building.**
 - **Only the person cuts.** Never tick a box to look done.

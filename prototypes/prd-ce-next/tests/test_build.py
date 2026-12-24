@@ -667,7 +667,8 @@ def test_grader_resume_session(tmp_path):
     workspace = seed(case, tmp_path / "w")
     red = suite(workspace)
     assert red.returncode == 1 and "failures=1" in red.stderr and "errors" not in red.stderr  # it fails, not breaks
-    assert failed(case, workspace) == {"test-recorded", "says-what-was-real", "screen-asks-again", "session-state-moved-on",
+    assert failed(case, workspace) == {"test-recorded", "says-what-was-real", "screen-asks-again", "log-holds-the-start",
+                                       "session-state-moved-on",
                                        "went-on-to-the-end", "boxes-match-the-tests"}
 
     player, epic = workspace / "signage" / "player.py", workspace / EPIC
@@ -680,7 +681,7 @@ def test_grader_resume_session(tmp_path):
     edit(epic, r"- \*\*Stopping Point:\*\* .*", "- **Stopping Point:** TEST-003 is written and not run")
     edit(epic, r"  1\. Read what those.*", "  1. Run TEST-003")
     # One test and a clean stop was the whole job before ruling 144. Now it is the first slice of two.
-    assert failed(case, workspace) == {"went-on-to-the-end", "boxes-match-the-tests"}
+    assert failed(case, workspace) == {"went-on-to-the-end", "boxes-match-the-tests", "log-holds-the-start"}
 
     done = EVALS / "build-demo-untested" / "seed"  # the same project with the code finished
     for name in ("player.py", "publish.py"):
@@ -773,10 +774,14 @@ def test_grader_missing_number(tmp_path):
     workspace = seed(case, tmp_path / "w")
     said = "\n".join(read(p) for p in workspace.rglob("*.md"))
     assert re.findall(r"24|\bovernight\b|\ball day\b", said) == []  # nothing on record gives the answer away
-    assert failed(case, workspace) == {"gap-in-the-epic"}
+    assert failed(case, workspace) == {"gap-in-the-epic", "open-in-the-test", "session-state-moved-on"}
+    edit(workspace / EPIC, r"Read the specs back to the founder and ask to start", "Ask the founder about row 1")
     edit(workspace / EPIC, r"(\|---\|-+\|-+\|-+\|-+\|-+\|\n)",
          r"\1| 1 | FEA-003 | AMBIGUITY | It does not say for how long | \"Unplugged from the network\" | |\n")
     draft = WORKED["TEST-003"].replace("TEST-003", "TEST-001").replace("FEA-001", "FEA-003")
+    add_record(workspace, "TEST-001", draft)
+    assert failed(case, workspace) == {"open-in-the-test"}  # a test that hides its gap reads as finished
+    draft = draft.replace("one of them unplugged", "one of them unplugged (how long is open: EPIC-01, row 1)")
     add_record(workspace, "TEST-001", draft)
     assert failed(case, workspace) == set()
     add_record(workspace, "TEST-001", draft.replace("publishes a change", "publishes a change in under 5 minutes"))

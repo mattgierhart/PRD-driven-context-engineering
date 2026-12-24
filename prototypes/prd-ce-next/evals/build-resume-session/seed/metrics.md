@@ -27,7 +27,7 @@
 - **Type:** Metric
 - **Status:** Proposed
 - **Source:** Shape session, 2026-12-16
-- **Definition:** Owners who agree to a paid pilot, out of the ten asked
+- **Definition:** Owners who take a paid pilot, out of the ten asked
 - **Metric Tier:** 1
 - **Signal:** Lagging
 - **Measured By:** The founder, from signed pilots, on 2027-01-31

@@ -85,6 +85,11 @@ BROKEN = [
     ("expected-link", "CFD-018", dict(links=["supported-by → CFD-016, CFD-002"])),
     ("expected-link", "LL-001", dict(links=[])),
     ("one-way-door", "TECH-001", dict(Reversibility="One-way")),
+    ("decision-serves-nothing", "TECH-001", dict(links=["informed-by → CFD-002, CFD-003"])),
+    ("unsigned-rejection", "BR-001", dict(Status="Rejected")),
+    ("unsigned-rejection", "TECH-001", dict(Status="Rejected (withdrawn)")),
+    ("invalid-value", "TEST-001", dict(Result="Failed, 2027-01-20")),  # never a quiet miss of failing-test
+    ("failing-test", "TEST-001", dict(Result="Failing, 2027-01-20")),
 ]
 
 
@@ -191,10 +196,77 @@ def test_accepted_with_decided_by_passes_even_at_two_of_five(tmp_path):
 
 
 def test_one_way_door_passes_on_strong_evidence(tmp_path):
-    graph = bend("TECH-001", links=["informed-by → CFD-002, CFD-003, CFD-005"], Reversibility="One-way",
-                 Confidence="3/5 (x)")
+    graph = bend("TECH-001", links=["informed-by → CFD-002, CFD-003, CFD-005", "constrains → FEA-001"],
+                 Reversibility="One-way", Confidence="3/5 (x)")
     graph["CFD-005"] = HEALTHY["CFD-002"]
     assert not [f for f in check(write_graph(tmp_path, graph), "TECH-001") if f.severity != "info"]
+
+
+def test_a_signed_rejection_passes(tmp_path):
+    for rid in ("BR-002", "TECH-001"):
+        graph = bend(rid, Status="Rejected", Decided_By='Owner, 2026-12-15: "Not worth the wait."')
+        assert not [f for f in check(write_graph(tmp_path / rid, graph), rid) if f.severity != "info"]
+    assert not found(write_graph(tmp_path / "value", bend("CFD-013", Status="Rejected")), "unsigned-rejection")
+
+
+def test_a_decision_serves_a_live_feature_or_rule(tmp_path):
+    basis = "informed-by → CFD-002, CFD-003"
+    rule = bend("TECH-001", links=[basis, "derived-from → BR-001"])
+    assert not found(write_graph(tmp_path / "rule", rule), "decision-serves-nothing")
+    needed = bend("TECH-001", links=[basis])
+    needed["FEA-001"]["links"].append("requires → TECH-001")
+    assert not found(write_graph(tmp_path / "needed", needed), "decision-serves-nothing")
+    needed["FEA-001"]["fields"]["Status"] = "Rejected"
+    assert "no longer active: FEA-001" in found(write_graph(tmp_path / "cut", needed), "decision-serves-nothing")[0].message
+
+
+@pytest.mark.parametrize("priority,fires", [("P0", True), ("P1", True), ("P2", False), ("P3", False)])
+def test_only_p0_and_p1_features_need_a_metric(tmp_path, priority, fires):
+    root = write_graph(tmp_path, bend("FEA-001", links=["derived-from → CFD-013"], Priority=priority))
+    assert bool(found(root, "expected-link", "FEA-001")) is fires
+
+
+def test_a_failing_test_is_an_error_once_its_epic_is_complete(tmp_path):
+    def failing(name, state, result="Failing (2027-01-20)", verifies="FEA-001", *ids):
+        graph = bend("EPIC-01", State=state)
+        graph["TEST-001"].update(links=[f"verifies → {verifies}"])
+        graph["TEST-001"]["fields"]["Result"] = result
+        return [(f.id, f.severity) for f in found(write_graph(tmp_path / name, graph), "failing-test", *ids)]
+
+    assert failing("open", "Testing") == [("TEST-001", "warn")]
+    assert failing("done", "Complete") == [("TEST-001", "error")]
+    assert failing("elsewhere", "Complete", verifies="BR-001") == [("TEST-001", "warn")]  # not in that epic
+    assert failing("from-the-epic", "Complete", "Failing", "FEA-001", "EPIC-01") == [("TEST-001", "error")]
+    for n, result in enumerate(("Passing, 2027-01-20", "Not run")):
+        assert failing(f"quiet-{n}", "Complete", result) == []
+
+
+def test_a_field_with_allowed_values_cannot_hide_in_a_section(tmp_path):
+    graph = bend("TEST-001", drop="Result")
+    graph["TEST-001"]["sections"]["Result"] = "Failing since Monday."
+    assert "Result" in found(write_graph(tmp_path, graph), "expected-field", "TEST-001")[0].message
+
+
+def loops(root, *ids):
+    return [f.message.split(" is a loop")[0] for f in found(root, "dependency-loop", *ids)]
+
+
+def test_a_loop_of_prerequisites(tmp_path):
+    graph = bend("FEA-001")
+    for n, needs in ((2, "FEA-003, FEA-004"), (3, "FEA-004"), (4, "KPI-001")):  # two ways down is no loop
+        graph[f"FEA-00{n}"] = bend("FEA-001", links=[*HEALTHY["FEA-001"]["links"], f"requires → {needs}"])["FEA-001"]
+    graph["EPIC-02"] = bend("EPIC-01", links=["implements → FEA-002", "depends-on → EPIC-01"])["EPIC-01"]
+    assert loops(write_graph(tmp_path / "none", graph)) == []
+    graph["FEA-004"]["links"][-1] = "depends-on → FEA-002"  # the two predicates mean the same here
+    graph["EPIC-01"]["links"].append("depends-on → EPIC-03")
+    graph["EPIC-03"] = bend("EPIC-01", links=["implements → FEA-003", "depends-on → EPIC-02"])["EPIC-01"]
+    graph["TECH-001"]["links"].append("requires → TECH-001")
+    root = write_graph(tmp_path / "three", graph)
+    epics, features = "EPIC-01 → EPIC-03 → EPIC-02 → EPIC-01", "FEA-002 → FEA-004 → FEA-002"
+    assert loops(root) == [epics, features, "FEA-003 → FEA-004 → FEA-002 → FEA-003", "TECH-001 → TECH-001"]
+    assert loops(root, "EPIC-02") == [epics] and loops(root, "FEA-001") == []  # named through any member
+    graph["FEA-004"]["fields"]["Status"] = "Rejected"
+    assert loops(write_graph(tmp_path / "cut", graph)) == [epics, "TECH-001 → TECH-001"]
 
 
 def test_table_stakes_at_p0(tmp_path):
@@ -202,6 +274,8 @@ def test_table_stakes_at_p0(tmp_path):
     assert found(write_graph(tmp_path / "alone", alone), "table-stakes-p0")
     metric = bend("FEA-001", Class="Table Stakes")
     assert not found(write_graph(tmp_path / "metric", metric), "table-stakes-p0")
+    metric["KPI-001"]["fields"]["Status"] = "Rejected"
+    assert found(write_graph(tmp_path / "dropped-metric", metric), "table-stakes-p0")
     needed = bend("FEA-001", links=["derived-from → CFD-013"], Class="Table Stakes")
     needed["FEA-002"] = dict(HEALTHY["FEA-001"], links=["designed-for → KPI-001", "requires → FEA-001"])
     assert not found(write_graph(tmp_path / "needed", needed), "table-stakes-p0")
@@ -252,6 +326,8 @@ def test_only_core_journeys_need_a_metric(tmp_path):
     for kind in ("Onboarding", "Recovery", "Power User"):
         root = write_graph(tmp_path / kind, bend("UJ-001", links=links, Kind=kind))
         assert not [f for f in check(root, "UJ-001") if f.severity != "info"]
+    dropped = write_graph(tmp_path / "dropped", bend("KPI-001", Status="Rejected"))
+    assert found(dropped, "core-journey-kpi", "UJ-001")
 
 
 def test_mega_journey(tmp_path):
@@ -435,6 +511,18 @@ def test_orient_for_shape(tmp_path):
     assert gaps(write_graph(tmp_path / "gaps", graph), "shape")[1] == {
         "pain-without-value": ["CFD-020"], "value-without-feature": ["CFD-014"],
         "feature-without-journey": ["FEA-002"], "metric-without-kill-threshold": ["KPI-001"]}
+    dropped = bend("FEA-001", Status="Rejected")
+    assert gaps(write_graph(tmp_path / "dropped", dropped), "shape")[1] == {"value-without-feature": ["CFD-013"]}
+
+
+def test_shape_hears_which_rules_are_missing(tmp_path):
+    graph = bend("BR-002", Status="Rejected")  # no Target left; one Problem in the graph
+    assert gaps(write_graph(tmp_path / "target", graph), "shape")[1] == {"no-target": ["CFD-001"]}
+    graph["BR-001"]["fields"]["Kind"] = "Policy"
+    root = write_graph(tmp_path / "both", graph)
+    assert gaps(root, "shape")[1] == {"no-product-type": ["CFD-001"], "no-target": ["CFD-001"]}
+    text = run("--repo", str(root), "orient", "--for", "shape").stdout
+    assert "No Target rule from Decide yet to shape these by: CFD-001" in text
 
 
 def test_a_value_built_on_an_interview_answers_the_problem_it_supports(tmp_path):
@@ -461,6 +549,8 @@ def test_orient_for_build(tmp_path):
     graph["FEA-004"] = bend("FEA-001", Priority="P1", Status="Accepted")["FEA-001"]
     assert gaps(write_graph(tmp_path, graph), "build")[1] == {
         "feature-without-epic": ["FEA-002", "FEA-004"], "spec-without-test": ["UJ-001"]}
+    graph["UJ-001"]["fields"]["Status"] = "Rejected"  # nothing left to test
+    assert "spec-without-test" not in gaps(write_graph(tmp_path / "dropped", graph), "build")[1]
 
 
 def test_orient_for_learn(tmp_path):

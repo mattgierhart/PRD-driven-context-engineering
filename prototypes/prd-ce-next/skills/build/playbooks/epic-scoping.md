@@ -64,7 +64,7 @@ records, show them with the plan, and ask only what is still missing.
   case": an unneeded epic costs more than a slightly larger one that still fits.
 
 **When an item fits two epics,** do not file it in whichever you met first. Put it where needed first, tell the
-person, and write: "FEA-003 placed here because [reason]; alternative was EPIC-02". Shape splits a journey that
+person, and write: "FEA-012 placed here because [reason]; alternative was EPIC-04". Shape splits a journey that
 needs both.
 
 <!-- MATT: do 3 to 7 epics, with one or two journeys each, still match your builds now that agents write the code? -->
@@ -173,8 +173,8 @@ readiness_inputs:
 
 - `implements → FEA-001, FEA-003, FEA-005, UJ-001, UJ-002, UJ-003`
 
-Three journeys, because UJ-001 turns into UJ-003 when one stick is offline. UJ-003 placed here because it uses
-the same two features; alternative was an epic of its own.
+Three journeys, because UJ-001 turns into UJ-003 when one stick is offline. FEA-005 placed here because UJ-001
+needs a paired screen first; alternative was EPIC-02, which needs one too.
 ```
 
 ```markdown

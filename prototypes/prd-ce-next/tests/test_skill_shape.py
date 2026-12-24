@@ -136,3 +136,14 @@ def test_git_ignores_no_skill_file():
     out = subprocess.run(["git", "check-ignore", "--no-index", "--stdin"], cwd=PLUGIN, input="\n".join(names),
                          capture_output=True, text=True).stdout
     assert out == ""
+
+
+@pytest.mark.parametrize("path", sorted((PLUGIN / "evals").glob("*/graders/*.md")) + sorted((PLUGIN / "evals").glob("*/prompt.md")),
+                         ids=lambda p: "/".join(p.parts[-3:]))
+def test_the_eval_runner_can_read_every_file(path):
+    """It ends the header at the first `---` it meets, even inside a pattern, and then the whole case fails to load."""
+    text = path.read_text(encoding="utf-8")
+    assert text.startswith("---\n")
+    header = text[4:].split("---", 1)[0]
+    assert header.endswith("\n"), "a `---` inside the header; write it as -{3}"
+    assert "\ntype: " in "\n" + header or path.name == "prompt.md"

@@ -58,9 +58,12 @@ Graph delta: +3 records, +4 links; CFD-001 earned confidence 2/5 → 2/5
 Strengthened: CFD-001 (CFD-004, CFD-005) · Contradicted: CFD-001 (CFD-006)
 New questions: is the pain real for single-screen shops, or only from about three screens up?
 Awaiting your review: CFD-004, CFD-005, CFD-006
+Out of date: CFD-001 still says "no interviews yet". May I write "two public observations and two interviews;
+a third owner disagrees"?
 Next: one more interview with an owner who runs 3+ screens, asking about their last missed update
 Hand-offs: none yet. If you agree, I will write a narrower claim ("venues with 3 to 10 screens")
 that supersedes CFD-001; changing an accepted claim's meaning needs your OK.
+Accept all · Accept some · Change something · Not now
 ```
 
 ## Run 2: "Who do we compete with?" (quick)
@@ -73,7 +76,7 @@ rounds, paid help, or slides on a streaming stick.
 
 **Write.** Four Competitor records and two claims:
 
-- CFD-007 Chainboard (direct): ten-screen minimum; seven of eleven low-star reviews cite it.
+- CFD-007 Chainboard (direct): ten-screen minimum; seven of eleven low-star reviews cite it or the setup time.
 - CFD-008 Tillboard (direct): only works with its own point-of-sale system.
 - CFD-009 Slides on a streaming stick (workaround): `derived-from → CFD-006`.
 - CFD-010 Doing nothing (do-nothing): 90 minutes a week or $100 a month, from CFD-004 and CFD-005.

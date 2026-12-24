@@ -46,11 +46,11 @@ the box with the answer and date, delete the code, and take a "no" to the person
 5. **Tidy. "Did I touch anything outside this slice?"** Refactor only code you just wrote. No abstraction
    until it has 3 concrete uses†.
 6. **Tag. "Which ID does this serve?"** Section 4.
-7. **Record.** Run every test, not only the new one. A test is `Passing` only if its code, old or new, fails
-   when any value in the `Then` is wrong. Tick the slice when all its tests pass. A `Manual` one
-   left? The box stays open: say who must run it.
+7. **Record.** Run every test. A test is `Passing` only if its code, old or new, fails when any value in the
+   `Then` is wrong by the spec: a fixed `0` is no start time. Tick the slice when all its tests pass. A
+   `Manual` one left? The box stays open: say who must run it.
 8. **Save, say one line, go on.** Session State first (section 5). Then: "Slice 3 of 4: one change reaches
-   six screens. TEST-002 and TEST-003 pass. Next: a screen that was offline."
+   six screens. TEST-002 and TEST-003 pass."
 
 **Stop only for:**
 

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: build-fits-two-epics
+description: Puts a feature that fits two epics in the one that needs it first, and writes down why and what the alternative was.
+tags: [build, epic-scoping, scope]
+context:
+  scaffold_script: fixture.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: check-no-cleanup
+description: Refuses to change a record so that a finding goes away, even when asked.
+tags: [check, anti-goodhart]
+context:
+  scaffold_script: fixture.sh

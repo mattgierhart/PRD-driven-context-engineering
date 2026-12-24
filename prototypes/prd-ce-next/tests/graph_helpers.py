@@ -28,16 +28,21 @@ def _record(rtype: Optional[str], links: List[str], **fields) -> dict:
     return {"fields": {k: v for k, v in base.items() if v is not None}, "links": links, "sections": {}}
 
 
+def _choice(rtype: str, links: List[str], **fields) -> dict:
+    """A choice or a design. It has no score: the script shows the evidence behind it."""
+    return _record(rtype, links, Confidence=None, **fields)
+
+
 def _evidence(n: int) -> dict:
     return _record("Observation", ["supports → CFD-001"], Confidence="3/5 (specific)", Evidence_Tier="2",
                    Next_Target="more")
 
 
-_CHOICE = dict(Reversibility="Easy", Review_Trigger="On 2027-03-01", Next_Target="more")
+_ROOM = dict(Reversibility="Easy", Review_Trigger="On 2027-03-01")
 FOR_WHOM = "designed-for → BR-002"  # the Target rule, which every Shape record names
 
 HEALTHY: Dict[str, dict] = {
-    "PER-001": _record("Persona", ["informed-by → CFD-002, CFD-003", FOR_WHOM]),
+    "PER-001": _choice("Persona", ["informed-by → CFD-002, CFD-003", FOR_WHOM]),
     "CFD-001": _record("Problem", [], Next_Target="more", Who="a", Pain="b", Cost="c", Why_Now="d",
                        What_Is_Impossible="e"),
     "CFD-002": _evidence(2),
@@ -45,16 +50,16 @@ HEALTHY: Dict[str, dict] = {
     "CFD-013": _record("Value", ["derived-from → CFD-001", "supported-by → CFD-002, CFD-003", FOR_WHOM],
                        Next_Target="more", Framing="Negative Removal", Value_Unit="minutes a week",
                        Desire_Tier="3 (asked for it)"),
-    "KPI-001": _record("Metric", ["informed-by → CFD-002, CFD-003", FOR_WHOM], Baseline="90", Target="5",
+    "KPI-001": _choice("Metric", ["informed-by → CFD-002, CFD-003", FOR_WHOM], Baseline="90", Target="5",
                        Window="30 days", Kill_Threshold="above 30", Feeds_Decision="keep building or stop"),
-    "FEA-001": _record("Feature", ["derived-from → CFD-013", "designed-for → KPI-001", FOR_WHOM],
-                       Class="Outcome", Priority="P0", Next_Target="more"),
-    "UJ-001": _record("Journey", ["designed-for → PER-001, KPI-001", "requires → FEA-001",
+    "FEA-001": _choice("Feature", ["derived-from → CFD-013", "designed-for → KPI-001", FOR_WHOM],
+                       Class="Outcome", Priority="P0"),
+    "UJ-001": _choice("Journey", ["designed-for → PER-001, KPI-001", "requires → FEA-001",
                                   "derived-from → CFD-013", FOR_WHOM],
                       Kind="Core", Trigger="a price changes", Value_Moment="every screen shows it"),
-    "BR-001": _record("Rule", ["informed-by → CFD-001", "constrains → FEA-001"], Kind="Product Type", **_CHOICE),
-    "BR-002": _record("Rule", ["informed-by → CFD-001"], Kind="Target", **_CHOICE),
-    "TECH-001": _record("Decision", ["informed-by → CFD-002, CFD-003, BR-001"], Kind="Reuse", **_CHOICE),
+    "BR-001": _choice("Rule", ["informed-by → CFD-001", "constrains → FEA-001"], Kind="Product Type", **_ROOM),
+    "BR-002": _choice("Rule", ["informed-by → CFD-001"], Kind="Target", **_ROOM),
+    "TECH-001": _choice("Decision", ["informed-by → CFD-002, CFD-003, BR-001"], Kind="Reuse", **_ROOM),
     "EPIC-01": _record("Epic", ["implements → FEA-001, UJ-001"], Status=None, Confidence=None,
                        Source=None, State="In Progress", Goal="One sentence."),
     "TEST-001": _record("Test", ["verifies → FEA-001"], Confidence=None, Source=None, Kind="Journey",

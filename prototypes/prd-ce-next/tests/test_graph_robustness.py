@@ -50,7 +50,7 @@ def next_id(root, prefix):
 
 def ceiling(root, rid):
     graph = sg.load_graph(root)
-    return sg.ceiling_of(graph, graph.records[rid])
+    return sg.earned(graph, graph.records[rid])
 
 
 SUPPORT_1 = ["`supports → CFD-001`"]
@@ -72,9 +72,9 @@ def test_only_evidence_and_grounded_claims_support_a_claim(tmp_path):
     body += rec("CFD-006", "Hypothesis", "5/5", links=SUPPORT_1)   # rests on nothing
     features = "".join(rec(f"FEA-00{i}", "Feature", "5/5", links=SUPPORT_1) for i in (1, 2, 3))
     graph = sg.load_graph(project(tmp_path, FEEDBACK=body, more={"PRD.md": features}))
-    counted = sg.confidence_limits(graph)["CFD-001"].counted
+    counted = sg.weigh(graph)["CFD-001"].counted
     assert [(r.id, brings) for r, brings in counted] == [("CFD-005", 3)]
-    assert "not counted: CFD-006, FEA-001, FEA-002, FEA-003" in sg.ceiling_of(graph, graph.records["CFD-001"])[1]
+    assert "not counted: CFD-006, FEA-001, FEA-002, FEA-003" in sg.earned(graph, graph.records["CFD-001"])[1]
 
 
 def test_a_claim_does_not_support_itself(tmp_path):
@@ -89,8 +89,8 @@ def test_speculation_counts_for_nothing(tmp_path):
     graph = bend("BR-001", links=["informed-by → CFD-030, CFD-031"])
     for rid in ("CFD-030", "CFD-031"):
         graph[rid] = bend("CFD-002", Evidence_Tier="5")["CFD-002"]
-    assert "borrow only 1/5" in [f for f in check(write_graph(tmp_path / "rule", graph), "BR-001")
-                                 if f.rule == "over-claimed"][0].message
+    loaded = sg.load_graph(write_graph(tmp_path / "rule", graph))
+    assert sg.behind_words(loaded, loaded.records["BR-001"]) == "no evidence behind it"
 
 
 @pytest.mark.parametrize("tiers,earned", [((4, 4, 4, 4, 4), 3), ((2, 4, 4, 4, 4), 3), ((2, 1, 4, 4, 4), 5)])

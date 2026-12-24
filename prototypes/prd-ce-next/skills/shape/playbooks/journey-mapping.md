@@ -1,14 +1,13 @@
 # Playbook: journey mapping
 
-Follow one person from the event that sends them to the product to the moment it pays off, then use
-that path to test the scope. A step with no feature, or a feature with no step, is a finding. It ends
-in `Journey` records, a short `Persona` when none exists, and sometimes a feature to add or cut. The
-15 steps† in section 5 are a working number, uncalibrated.
+Follow one person from the event that sends them to the product to the moment it pays off, then test
+the scope against that path. A step with no feature, or a feature with no step, is a finding. The 15
+steps† in section 5 are a working number, uncalibrated.
 
 ## Contents
 
 1. Read first
-2. Questions to ask, in order
+2. Questions, in order
 3. The smallest useful persona
 4. Four kinds, in this order
 5. Test the scope against the path
@@ -18,13 +17,11 @@ in `Journey` records, a short `Persona` when none exists, and sometimes a featur
 
 ## 1. Read first
 
-- The active P0 and P1 features, and the metric they serve. None? Run
-  [feature-value-mapping](feature-value-mapping.md) first.
-- The Value it should deliver, and the interviews behind it: they often hold the trigger and today's
-  steps.
+- The active P0 and P1 features, and the metric they serve.
+- The Value, and the interviews behind it, which often hold the trigger and today's steps.
 - The `Persona`, `Target` and `Avoid` records. Never map a journey for someone an Avoid rule excludes.
 
-## 2. Questions to ask, in order
+## 2. Questions, in order
 
 Trigger before steps, or the steps turn into a feature list. Payoff before friction, because trouble is
 easier to spot once you know what they are trying to reach.
@@ -33,36 +30,38 @@ easier to spot once you know what they are trying to reach.
 2. **"What makes them start?"** You want an event: "a supplier emails new prices". "They open the
    app" is a step: ask what happened before it. If no record shows the event, mark it "(assumed)" and
    pass the question to Explore.
-3. **"What do they do today when that happens, and what do they work from?"** Use the Interview record
-   if there is one.
+3. **"What do they do today when that happens, and what do they work from?"** Try the interviews first.
 4. **"What do they do first? And then?"** One action per step, in their words. No feature names yet.
 5. **"When do they get the payoff?"** Something they see or have, with their own real data in it. "Saved"
    is not one.
-6. **"Where might they get confused, frustrated or blocked?"** Take it step by step, and write a
-   design hint next to each answer: "the sign-up email is slow, so use a magic link".
-7. **"What must already be true before step 1?"** Each answer is another journey this one waits for.
+6. **"Where might they get confused, frustrated or blocked?"** Go step by step, with a design
+   hint next to each answer: "the sign-up email is slow, so use a magic link".
+7. **"What must already be true before step 1?"** A paired screen, a connected account: each answer is
+   another journey this one waits for.
 8. **"How would we know it worked: how long, and for how many of them?"** Take both from the metric, or
    write "No baseline yet".
-9. When all journeys are drawn: **"Which features are in no journey? Which steps have no feature?"**
+9. When all are drawn: **"Which features are in no journey? Which steps have no feature?"**
 
 <!-- MATT: your follow-up when they insist the journey starts with "they open the app" -->
 <!-- MATT: how you find friction by watching people, instead of guessing it at a desk -->
 
 ## 3. The smallest useful persona
 
-Write one only when a journey needs it and none exists. Three lines are enough:
+Write one only when a journey needs it and none exists. Three lines, each citing a record or marked
+"assumed":
 
 - **What they do today:** how often, with what. The trigger and the first step come from here.
 - **Uses it, pays for it, or both.** Eight job titles can be two people: one who uses it every day
   and one who approves the purchase.
 - **What they are comfortable with** technically. That decides where the friction is.
 
-Each line cites a record or says "assumed". Split two personas only when they behave differently, never
-by age or title; most products need one or two.
+Split two personas only when they behave differently, never by age or title. Most products need one or
+two.
 
 ## 4. Four kinds, in this order
 
-Draw the one they asked for, and any it cannot start without. Name the rest in the report.
+Draw the one they asked for, any it cannot start without, and the Recovery for its worst failure. Name
+the rest in the report.
 
 | Kind | It is this when | Map it |
 |---|---|---|
@@ -71,16 +70,17 @@ Draw the one they asked for, and any it cannot start without. Name the rest in t
 | Recovery | Something broke, or they are locked out | For the failure most likely to lose the user. It starts from any state, never "after" something |
 | Power User | It goes beyond the main value | Last, once the main value has arrived |
 
-IDs are not the order. `depends-on → UJ` links are, and Build sequences its work by them. They come from
-the state a step assumes: a paired screen, a connected account.
+The order is in the `depends-on → UJ` links from question 7, not in the IDs. Build sequences its work by
+them.
 
 ## 5. Test the scope against the path
 
 | You find | Then |
 |---|---|
-| A step no feature enables | Drop the step, or add the feature. If a P0 cannot run without it: Table Stakes, P0, 1/5, and `requires →` from that P0. If not, it needs [evidence like any other](feature-value-mapping.md) |
-| A step that needs a P2 or P3 feature | Ask the person: raise the feature, or change the step |
-| A P0 or P1 feature in no journey | You missed a use, so map it, or the feature is not needed, so cut it |
+| A step that happens outside the product | Mark it "(outside the product)". It needs no feature |
+| Any other step no feature enables | Drop the step, or add the feature. If a P0 cannot run without it: Table Stakes, P0, 1/5, and `requires →` from that P0. If not, it needs [evidence like any other](feature-value-mapping.md) |
+| A step that needs a P2 or P3 feature | Ask: raise the feature, or change the step |
+| A P0 or P1 feature in no journey | You missed a use, often a Recovery, so map it. Or nobody needs the feature, so cut it |
 | A P2 feature in no journey | A good reason to cut it |
 | 15 steps or more† | Split where the goal changes: set up, first result, invite others, upgrade. Place or cut every step: splits lose some |
 
@@ -96,28 +96,25 @@ the state a step assumes: a paired screen, a connected account.
 
 <!-- MATT: what you do when the person doing the steps changes halfway through -->
 
-Good looks like:
-
-- You can fill in one sentence: "How does **[persona]** go from **[trigger]** to **[value moment]** using
-  **[features]**?"
-- It has a time and a share: "in under 5 minutes, for at least half the rounds".
+Good looks like one sentence you can fill in: "How does **[persona]** go from **[trigger]** to **[value
+moment]** using **[features]**, in under 5 minutes, for at least half the rounds?"
 
 ## 7. What to write
 
 - **`Journey`:** `Kind`, `Trigger`, `Value Moment`, `Success Measure`, `### Steps` with the feature ID in
-  brackets, `### Friction`. Link `derived-from →` the Value it delivers, `designed-for →` its
-  persona and, for Core, its KPI, `requires →` its features, `depends-on →` earlier journeys. Only
-  `derived-from` and `informed-by` lend confidence.
+  brackets, `### Friction`. Link `derived-from →` the Value it delivers, `designed-for →` its persona
+  and, for Core, its KPI, `requires →` its features, `depends-on →` earlier journeys.
 - **`Persona`:** the three lines, `informed-by →` the records they cite.
 - **`Feature`:** only for a gap this playbook found.
 - **Nothing to write** when every feature already has a journey and nobody's path changed.
-- **Hand-offs:** guessed friction goes to Explore as a question; the journey order goes to Build.
+- **Hand-offs:** guessed friction goes to Explore as a question.
 
 ## 8. Worked example
 
 Fictional, on `examples/signage/after`. PER-001 said who she is, not what she does, so it gains three
-lines. No feature paired a screen, and nothing publishes to an unpaired one. So mapping UJ-002 added
-FEA-005, and FEA-001 gained `requires → FEA-005`.
+lines. Drawing UJ-002, pair a new screen (not shown), found a step with no feature. That added FEA-005,
+pair a screen with a code, and FEA-001 gained `requires → FEA-005`. FEA-003 was a feature with no step:
+its use is the Recovery in UJ-003.
 
 ```markdown
 ## PER-001 | Multi-site café owner
@@ -139,32 +136,7 @@ three and ten screens across sites.
 ### Relationships
 
 - `informed-by → CFD-004`
-
-## UJ-002 | Pair a new screen
-
-- **Type:** Journey
-- **Kind:** Onboarding
-- **Status:** Proposed
-- **Confidence:** 1/5 (assumed: nobody has described setting up a screen)
-- **Source:** Shape session, 2026-12-17
-- **Trigger:** She buys a stick for a new screen (assumed)
-- **Value Moment:** That screen shows today's menu
-- **Success Measure:** No baseline yet
-
-### Steps
-
-1. She plugs in the stick and joins the wifi. The screen shows a code (FEA-005).
-2. She types the code on her phone and names the screen (FEA-005).
-3. She publishes the menu and sees it appear (FEA-001).
-
-### Friction (guessed, not observed)
-
-- Step 1: she does not have the café's wifi password to hand. Ask for it before the code appears.
-
-### Relationships
-
-- `designed-for → PER-001`
-- `requires → FEA-005, FEA-001`
+- `designed-for → BR-002`
 
 ## UJ-001 | Change a price on every screen before opening
 
@@ -185,39 +157,45 @@ three and ten screens across sites.
 
 ### Friction (guessed, not observed)
 
-- Step 3: one stick is offline and still shows the old price. Her phone must name that screen (FEA-001).
+- Step 3: one stick is offline and still shows the old price. Her phone must name that screen, and
+  UJ-003 starts.
 
 ### Relationships
 
 - `derived-from → CFD-013, CFD-014`
 - `informed-by → CFD-004, CFD-012`
-- `designed-for → PER-001, KPI-001`
+- `designed-for → PER-001, KPI-001, BR-002`
 - `requires → FEA-001`
 - `depends-on → UJ-002`
 
-## FEA-005 | Pair a screen with a code
+## UJ-003 | Bring an offline screen up to date
 
-- **Type:** Feature
-- **Class:** Table Stakes
-- **Priority:** P0
+- **Type:** Journey
+- **Kind:** Recovery
 - **Status:** Proposed
-- **Confidence:** 1/5 (no evidence of its own)
-- **Next Target:** Would move to 2/5 if two owners pair a screen without help
+- **Confidence:** 1/5 (assumed: nobody has described a screen dropping out)
 - **Source:** Shape session, 2026-12-17
+- **Trigger:** A stick loses the wifi (assumed)
+- **Value Moment:** Her phone shows no screen behind
+- **Success Measure:** No baseline yet
 
-### Statement
+### Steps
 
-She types the code a screen shows, and that screen joins her account. FEA-001 cannot run without it, so
-no pilot can start.
+1. She keeps serving: the screen still shows its last menu (FEA-003).
+2. She sees on her phone which screen is behind (FEA-001).
+3. She puts the stick back on the wifi (outside the product).
+4. She publishes again and sees the screen catch up (FEA-001).
 
-### Done When
+### Friction (guessed, not observed)
 
-- An owner pairs a first screen with nobody helping
+- Step 3: she cannot tell six sticks apart. Show the name she gave the screen.
 
 ### Relationships
 
-- `designed-for → KPI-002`
+- `derived-from → CFD-014`
+- `designed-for → PER-001, BR-002`
+- `requires → FEA-003, FEA-001`
 ```
 
-The report names what is open. FEA-003 (offline, P1) waits for a Recovery journey nobody has drawn.
-FEA-002 (dayparts, P1) needs a journey or a cut. FEA-004 (sites, P2) could go.
+FEA-002 (dayparts, P1) and FEA-004 (sites, P2) are still in no journey, and `check` warns until each is
+mapped or cut. The report puts both to the founder.

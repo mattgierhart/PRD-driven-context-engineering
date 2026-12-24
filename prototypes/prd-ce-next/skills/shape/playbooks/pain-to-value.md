@@ -1,68 +1,65 @@
 # Playbook: pain to value
 
 Turn a pain the graph can prove into one sentence that says what someone gains, in the pain's own
-unit, with proof that they want it. Run it before any feature is named. It ends in one `Value`
-record per gain, or in a plain "nobody has shown they want this yet". The ten seconds† in question 6 is
-a working number, uncalibrated.
+unit, with proof that they want it. It ends in one `Value` record per gain, or in a plain "nobody has
+shown they want this yet". The ten seconds† in question 6 is a working number, uncalibrated.
 
 ## Contents
 
 1. Read first
-2. Questions to ask, in order
+2. Questions, in order
 3. From pain to value
 4. Prove they want it
-5. Tripwires
-6. What good looks like
-7. What to write
-8. Worked example
+5. Tripwires, and what good looks like
+6. What to write
+7. Worked example
 
 ## 1. Read first
 
 - `orient --for shape` lists the pains no Value answers. Run `related <ID> --depth 2` on the one you
   pick and read the evidence behind it, not only the claim.
-- Read the `Target` rule if there is one: the value is for those people.
+- The `Target` rule says whose value it is.
 - **Contested pain?** Write the value for the people whose evidence holds, and say who is left out.
-- **No pain with evidence behind it?** Stop, and hand off to Explore (problem-framing).
 
-## 2. Questions to ask, in order
+## 2. Questions, in order
 
 Settle the unit, then the sum, then the wording. Ask for proof once there is a claim to prove. Look up
-questions 1 and 5 in the graph before you ask them.
+1 and 5 in the graph before you ask.
 
-1. **"Which of these pains are we answering, and which are we leaving?"** Read them out from the
-   graph. Every pain gets an answer or is named as left out. No filler values.
-2. **"Is it time, money, risk, or something they can't do at all?"** One unit per value. If they
-   say two, start with the one that has a number in the evidence. If both do, keep the hours as the unit
-   and show the money beside them.
+1. **"Which of these pains are we answering, and which are we leaving?"** Read them out. Every pain
+   gets an answer or is named as left out.
+2. **"Is it time, money, risk, or something they can't do at all?"** One unit per value. With two, start
+   with the one that has a number in the evidence. If both do, keep the hours as the unit and show the
+   money beside them.
 3. **"How often does it happen, and what does it add up to in a month?"** Do the sum together, from
    the records.
 4. **"What would they do with it back?"** "Save time" is half an answer. If no record says, leave
-   the gap open and pass the question to Explore.
+   the gap open and ask Explore.
 5. **"What proof do we have that they want this outcome?"** Go down the ladder in section 4 and stop
    at the first yes.
 6. **"Can you say it to a prospect in under ten seconds†? Would it work as a headline?"** Have them
    say it aloud. If a product noun comes out, it is still a feature.
 7. **"Who cares most about this? Who pays first?"** If the `Target` rule names someone else, or there
-   is none, hand it to Decide with who pays today.
+   is none, tell Decide who pays today.
 
 <!-- MATT: the question you ask when the person states the value as a feature ("it lets them update from a phone") -->
 
 ## 3. From pain to value
 
-**Match the unit.** Minutes lost are answered in minutes, dollars in dollars. A possible fine is
-answered by the exposure removed, not by hours saved.
+**Match the unit.** Answer minutes in minutes, dollars in dollars, and a possible fine with the
+exposure removed, not with hours saved.
 
 **Show the sum, then claim the low end.** Add small costs up until the number is one somebody would
 act on. If the records said 15 to 30 minutes, 2 to 4 times a week, that would be 30 to 120 minutes a
 week, or about 2 to 9 hours a month: claim "2 hours or more". One measurement has no low end: give the
 sum and say whose it is.
 
-**Put the money beside the hours** when a record gives a rate: 5 hours a week is about 250 hours a year,
-or $12,500 at $50 an hour. Name the record the rate comes from. Never supply one yourself.
+**Put the money beside the hours** when a record gives a rate, and name the record: 5 hours a week is
+about 250 hours a year, or $12,500 at $50 an hour. Never supply a rate yourself.
 
 <!-- MATT: how much you take off a saving when people report it themselves -->
 
-**Take the framing from the words in the evidence**, not from the tone you like:
+**Take the framing from the words in the evidence:**
 
 | Framing | Use when | Listen for |
 |---------|----------|------------|
@@ -88,8 +85,8 @@ or $12,500 at $50 an hour. Name the record the rate comes from. Never supply one
 
 ## 4. Prove they want it
 
-`Desire Tier` measures wanting; the evidence tier measures pain. People can hurt and still not want
-your answer, so never copy one scale into the other.
+People can hurt and still not want your answer. The evidence tier measures the pain, `Desire Tier` the
+wanting: never copy one into the other.
 
 | Tier | Ask | Weight |
 |------|-----|--------|
@@ -110,7 +107,7 @@ record. Below the gate, name the tier you need and hand Explore the search:
 | 3 | "I wish I could [outcome]"; reviews that say "I wish it would"; feature-request threads, by upvotes. Drop answers to a survey |
 | A firm number | "[task] time study" or "benchmark"; case studies that show their method; "saves me [n] hours" |
 
-## 5. Tripwires
+## 5. Tripwires, and what good looks like
 
 | Trap | Signal | Fix |
 |------|--------|-----|
@@ -118,25 +115,20 @@ record. Below the gate, name the tier you need and hand Explore the search:
 | Solution creep | It says how: "from your phone" | Keep the what: "without going to each screen" |
 | Unmeasurable | "Better", "easier", no number | Add the number: "right the same day, not a week later" |
 | Round inflation | "Save 10 hours", no sum | Show the calculation or drop the number |
-| Pain passed off as desire | Strong pain record, nobody wants the outcome yet | Lower the Desire Tier and say so |
 
-## 6. What good looks like
-
-- One sentence with no product noun in it, that you could test as a headline on strangers.
-- The pain's own unit, with the sum in view.
-- One Desire Tier, with a record ID next to it.
+Good looks like: a headline you could test on strangers, with the sum in view and a record ID beside the
+Desire Tier.
 
 <!-- MATT: how you tell a time saving people will pay for from one they only nod at -->
 
-## 7. What to write
+## 6. What to write
 
 - **One `Value` record per gain.** `Value Unit` holds the unit and the amount. Link `derived-from →`
-  the pain and `supported-by →` the records that show they want it. `derived-from` alone earns 1/5.
+  the pain and `supported-by →` the records that show they want it.
 - **Nothing to write** at Desire Tier 5. Put the question in the report for Explore.
-- **Next:** a Value at Desire Tier 1 to 3 is ready for
-  [outcome-metrics](outcome-metrics.md).
+- **Next:** [outcome-metrics](outcome-metrics.md), for a Value past the gate.
 
-## 8. Worked example
+## 7. Worked example
 
 Fictional, on `examples/signage/after`. The café owner said "Make it work from my phone" (CFD-004). That
 is a how. The job under it is changing prices without being on site, and her record holds two gains in
@@ -164,6 +156,7 @@ An owner with two cafés and six screens stops walking 90 minutes every Monday. 
 
 - `derived-from → CFD-004`
 - `supported-by → CFD-004, CFD-005`
+- `designed-for → BR-002`
 
 ## CFD-014 | Prices are right on every screen as soon as they change
 
@@ -185,6 +178,7 @@ week (CFD-004); what that cost is not recorded.
 
 - `derived-from → CFD-004`
 - `supported-by → CFD-004, CFD-005`
+- `designed-for → BR-002`
 ```
 
 The gym owner's record supports both: he pays to have the round done, and his words say why. The report

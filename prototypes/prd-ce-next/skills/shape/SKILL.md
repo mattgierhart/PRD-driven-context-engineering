@@ -14,12 +14,9 @@ metadata:
 
 Shape is the PRD-CE verb for turning evidence into an offer. It works with the person to say what
 someone would gain, which numbers would prove it, which few features would deliver it, and how they
-would use them, then writes each as a linked record. It proposes; it never decides. It works only from
-evidence that exists, and says so when there is not enough.
+would use them, then writes each as a linked record. It proposes; it never decides.
 
 ## Pick a playbook
-
-Read only the one you need.
 
 | The person wants to… | Playbook | Writes |
 |----------------------|----------|--------|
@@ -28,22 +25,19 @@ Read only the one you need.
 | Rank features, scope a version, or cut a list down | [feature-value-mapping](playbooks/feature-value-mapping.md) | Features |
 | Walk through how someone uses it, and test the scope | [journey-mapping](playbooks/journey-mapping.md) | Journeys, a short Persona |
 
-They run in that order: a metric needs a value, a feature needs a metric, a journey needs features. If
-the ask fits none, say so and name the verb that owns it. Do not improvise a new method.
+Read only the one you need. They run in that order: a metric needs a value, a feature needs a metric and
+a value people want (Desire Tier 1 to 3), a journey needs features. Run what is missing first. If the
+ask fits none, say so and name the verb that owns it.
 
 **Is there enough to shape from?**
 
 | The graph has | Do this |
 |---------------|---------|
 | No Problem or Pattern with evidence that bears on this ask | Stop. Offer Explore, with the one question it should answer first |
-| No Value at Desire Tier 1 to 3 | Run pain-to-value first |
 | No Product Type or Target rule | Go on with pain-to-value. Before metrics or features, offer Decide, and say that Check blocks this move until both rules exist. If they would rather go on, name the assumption in `Source` |
 | No Landscape | Go on, and say Parity and Delta are guesses without one |
-| No Metric | Run outcome-metrics before ranking features |
 
 ## The loop
-
-Run these five steps every time.
 
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for shape` from the
    project root. Its gaps and the table above pick the playbook. Then run `related "<noun>"`,
@@ -57,9 +51,12 @@ Run these five steps every time.
    and only those the graph cannot answer.
 4. **Write.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    Reconcile each item with existing records, get IDs from `next-id` (`CFD`, `KPI`, `FEA`, `PER` or
-   `UJ`), and write records with typed links. You write `Proposed`. Only the person's explicit word
-   changes that, as protocol section 8 says. When they accept one, name what it rests on that is
-   still `Proposed`.
+   `UJ`), and write records with typed links.
+   **Link every record you write `designed-for →` the active Target rule** (one, if there are several),
+   whatever else its playbook asks for. It says who the record is for, so a new target shows what to
+   reread. It lends no confidence and is no reason to build a feature.
+   You write `Proposed`. Only the person's explicit word changes that, as protocol section 8 says. When
+   they accept one, name what it rests on that is still `Proposed`.
 5. **Check and report.** Run `check` on the records you touched and fix every error. Then run
    `delta` and report in this shape:
 
@@ -83,22 +80,19 @@ Leave out lines that do not apply.
 - **A request is not a reason.** "A customer asked", "a competitor has it" and "users will love it"
   put nothing in scope. Find the job underneath and the record that shows it. If there is none, write
   no feature: say what is missing and hand the question to Explore. If they still want it, that is a
-  choice for Decide. One exception: what a P0 cannot run without goes in, at 1/5, with `requires →`
-  from that P0.
+  choice for Decide. One exception: what a P0 cannot run without.
 - **Never invent evidence:** no made-up needs, baselines, benchmarks or targets. "No baseline yet" is
   an answer; a plausible number is not.
 - **No P0 without a reason on record:** the number it moves, the moat rule it serves, or the P0
-  feature that breaks without it. No feature is surer than what it rests on; a 2/5 bet is fine when it
-  says so.
-- **The graph, not a document.** No MVP document, feature matrix or persona sheet. The scope is the P0
-  and P1 records.
+  feature that breaks without it. A weak bet is fine when it says so.
+- **The graph, not a document.** No MVP document, feature matrix or persona sheet.
 - **Stay in your lane.** Product type, target, price, and build or buy go to Decide; evidence to
   Explore; epics, tests and code to Build.
 - **Never pad.** No filler values, no metrics nobody will act on, no links to clear a warning.
 
 ## Tools
 
-`scripts/sot_graph.py` never writes. It needs only Python 3.
+`scripts/sot_graph.py` never writes and needs only Python 3.
 
 | Command | Use |
 |---------|-----|

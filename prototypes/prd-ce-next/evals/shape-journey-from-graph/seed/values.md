@@ -20,6 +20,7 @@ An owner with two cafés and six screens stops walking 90 minutes every Monday. 
 
 - `derived-from → CFD-004`
 - `supported-by → CFD-004, CFD-005`
+- `designed-for → BR-002`
 
 ## CFD-014 | Prices are right on every screen as soon as they change
 
@@ -41,3 +42,4 @@ week (CFD-004); what that cost is not recorded.
 
 - `derived-from → CFD-004`
 - `supported-by → CFD-004, CFD-005`
+- `designed-for → BR-002`

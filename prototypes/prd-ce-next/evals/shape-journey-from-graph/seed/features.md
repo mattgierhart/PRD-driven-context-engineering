@@ -25,7 +25,7 @@ stick cannot do that (CFD-009).
 
 - `derived-from → CFD-013, CFD-014`
 - `informed-by → CFD-009, CFD-012`
-- `designed-for → KPI-001, KPI-002`
+- `designed-for → KPI-001, KPI-002, BR-002`
 
 ## FEA-002 | Show a different menu at a set time of day
 
@@ -48,7 +48,7 @@ The owner sets the time each menu starts, and every screen changes by itself.
 ### Relationships
 
 - `informed-by → CFD-001, CFD-007`
-- `designed-for → KPI-002`
+- `designed-for → KPI-002, BR-002`
 
 ## FEA-003 | Keep showing the last published screen when offline
 
@@ -72,7 +72,7 @@ catch: it can keep an old price up, so the phone must say which screens are behi
 ### Relationships
 
 - `derived-from → CFD-005`
-- `designed-for → KPI-002`
+- `designed-for → KPI-002, BR-002`
 
 ## FEA-004 | Group screens by site
 
@@ -95,3 +95,4 @@ The owner publishes to one café without touching the other. It moves no metric,
 ### Relationships
 
 - `informed-by → CFD-009`
+- `designed-for → BR-002`

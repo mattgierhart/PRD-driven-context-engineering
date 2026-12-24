@@ -1,20 +1,19 @@
 # Playbook: outcome metrics
 
 Choose the few numbers that would show the product works, and agree before launch what each one is today,
-what it must reach, and where you stop. Run it once a Value exists and before anyone ranks features,
-because a P0 names the number it moves. It ends in `Metric` records.
+what it must reach, and where you stop. It ends in `Metric` records.
 
-Numbers marked † are uncalibrated: no source stands behind them. Use them to question a target; they
-prove nothing.
+Numbers marked † are uncalibrated: no source stands behind them. They question a target; they prove
+nothing.
 
 ## Contents
 
 1. Read first
-2. Questions to ask, in order
+2. Questions, in order
 3. Choose a few, by product type
 4. Baseline and target
 5. The stop line
-6. What each number tells you, and how it misleads
+6. How each number misleads
 7. Sanity ranges
 8. Tripwires, and what good looks like
 9. What to write
@@ -23,10 +22,9 @@ prove nothing.
 ## 1. Read first
 
 - **The Values.** A `Value Unit` is your first candidate: a gain in minutes is proved in minutes.
-- **The Product Type rule.** Read there what not to measure. If it names nothing, ask Decide to add it.
-- **Any `Kill Criteria`.** Often the first stop line, already agreed.
+- **The Product Type rule** says what not to measure. If it names nothing, ask Decide to add it.
 
-## 2. Questions to ask, in order
+## 2. Questions, in order
 
 Outcome first, then the money in it. Today's number comes before the target, the stop line after it.
 
@@ -53,11 +51,10 @@ Outcome first, then the money in it. Today's number comes before the target, the
 | 2 | Trial to paid, activation, time to first value | Early warning, while you can still act |
 | 3 | Sessions, feature adoption, NPS | Nice to know. Tied to no tier 1 or 2 number, it is vanity |
 
-- **Have at least one tier 1 metric.**
-- **Pair an early number with a late one.** Read leading numbers weekly, lagging ones monthly. Alone, the
-  late ones only confirm the disaster.
-- **Start with two: one money, one early.** The full set is five: revenue, conversion, time to first
-  value, churn, unit economics. Add each when there is something to read.
+- **Start with two: one money (tier 1), one early.** Read leading numbers weekly, lagging ones monthly.
+  Alone, the lagging ones only confirm the disaster.
+- **The full set is five:** revenue, conversion, time to first value, churn, unit economics. Add each when
+  there is something to read.
 
 | Product type | Measure |
 |---|---|
@@ -70,9 +67,10 @@ Outcome first, then the money in it. Today's number comes before the target, the
 
 ## 4. Baseline and target
 
-- **One person's figure is a baseline** if you say whose.
-- **"No baseline yet" is an answer.** Write it and ask Explore.
+- **One person's figure is a baseline** if you say whose. With none, write "No baseline yet" and ask
+  Explore.
 - **Same unit on both sides.** 90 minutes a week against 5 minutes a round is not a comparison.
+- **Write it as a move,** "from 90 to under 5", with a record behind each end.
 
 A target comes from one of these. Anything else is the person's bet, and the record says so.
 
@@ -83,23 +81,21 @@ A target comes from one of these. Anything else is the person's bet, and the rec
 | A limit on time | First value in under 5 minutes, for self-serve (ProductLed, no date) |
 | A dated first sale | A first paying customer by a date you can give a reason for |
 
-Write it as a move, "from 90 to under 5", with a record behind each end.
-
 ## 5. The stop line
 
 - **It has a number, a date, and what happens next.** With no record behind the number, call it a bet.
 - **It sits short of the target.** In between, you fix and keep going. A fictional case: aim for 2
   issues resolved per household a month; under 1 at week 4, simplify how they are logged.
-- **It feeds one decision.** Too few paid pilots reopens the target or the product type, with Decide.
-  Slow first value or poor trial to paid means fix the product before adding to it. High churn or low
-  LTV:CAC means do not scale.
+- **A miss points somewhere.** Too few paid pilots: reopen the target or the product type, with Decide.
+  Slow first value or poor trial to paid: fix the product before adding to it. High churn or low LTV:CAC:
+  do not scale.
 
-## 6. What each number tells you, and how it misleads
+## 6. How each number misleads
 
 | Number | Count it as | How it misleads |
 |---|---|---|
 | Paying customers | People who paid, within the window | "50,000 users" with 500 paying is 1%. Say the 500 |
-| Trial to paid | Paid ÷ trials started, once those trials have ended | Trials still running look like losses. A free plan and a 14-day trial have different normals |
+| Trial to paid | Paid ÷ trials started, once those trials have ended | Trials still running look like losses. |
 | Time to first value | Minutes from sign-up to the first thing they came for | Finishing setup is not value. One slow day skews an average: use the median |
 | Churn | Customers lost in a month ÷ customers at its start | 5% a month sounds small. It is 46% in a year |
 | LTV:CAC | (Revenue per account × gross margin ÷ churn) ÷ cost to win one | With ten customers, churn is a guess, and so is this |
@@ -109,7 +105,7 @@ With small numbers, write the count: "3 of 10 owners", not "30%".
 
 ## 7. Sanity ranges
 
-Check one before you quote it. Citing it in `Source` adds no confidence until Explore records it.
+Check one before you quote it in `Source`. It adds no confidence until Explore records it.
 
 | | Weak | Fair | Strong |
 |---|---|---|---|
@@ -120,8 +116,6 @@ Check one before you quote it. Citing it in `Source` adds no confidence until Ex
 | Months to earn back CAC, self-serve† | Over 6 | 3 to 6 | Under 3 |
 | LTV:CAC, early stage† | 1:1 | 2:1, healthy | 3:1 |
 
-LTV:CAC of 3:1 is a gate for scaling, not for launch.
-
 ## 8. Tripwires, and what good looks like
 
 | Trap | Signal | Fix |
@@ -129,8 +123,7 @@ LTV:CAC of 3:1 is a gate for scaling, not for launch.
 | Round number | "10% better", "10 out of 10" | From what, to what, on whose word? |
 | Moving the line | "Two is nearly three" | The line stands. Changing it is a choice for Decide |
 
-Good looks like: someone who was not in the room can read the number, say if it passed, and know what
-happens next.
+Good looks like: someone who was not in the room can say if the number passed, and what happens next.
 
 ## 9. What to write
 
@@ -138,15 +131,14 @@ happens next.
   `Metric Tier`, `Signal` (Leading or Lagging) and `Measured By` (who reads it, where, how often).
   `informed-by →` the records behind the baseline, the target and the stop line.
 - **Nothing to write** when no number would change a decision.
-- **Hand-offs:** a limit on later work ("no scaling under 3:1") is a rule for Decide. A missing baseline
-  goes to Explore. Learn reads the numbers after launch.
+- **Hand-offs:** a limit on later work ("no scaling under 3:1") is a rule for Decide. Learn reads the
+  numbers after launch.
 - **Next:** [feature-value-mapping](feature-value-mapping.md).
 
 ## 10. Worked example
 
 Fictional, on `examples/signage/after`. An Undercut (BR-001) watches conversion in its niche: here,
-paid pilots. CFD-013 is a gain in minutes, so the early metric is too. The founder wanted ten of ten, but
-five is enough to go on, so five is the target.
+paid pilots. The founder wanted ten of ten, but five is enough to go on, so five is the target.
 
 ```markdown
 ## KPI-001 | Minutes for one full update round
@@ -168,6 +160,7 @@ five is enough to go on, so five is the target.
 ### Relationships
 
 - `informed-by → CFD-004, CFD-006, CFD-012`
+- `designed-for → BR-002`
 
 ## KPI-002 | Paid pilots from ten reachable owners
 
@@ -188,4 +181,5 @@ five is enough to go on, so five is the target.
 ### Relationships
 
 - `informed-by → CFD-012`
+- `designed-for → BR-002`
 ```

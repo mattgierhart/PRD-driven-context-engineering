@@ -21,6 +21,7 @@
 ### Relationships
 
 - `informed-by → CFD-004, CFD-006, CFD-012`
+- `designed-for → BR-002`
 
 ## KPI-002 | Paid pilots from ten reachable owners
 
@@ -41,3 +42,4 @@
 ### Relationships
 
 - `informed-by → CFD-012`
+- `designed-for → BR-002`

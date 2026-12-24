@@ -1,8 +1,7 @@
 # Playbook: feature value mapping
 
 Take everything somebody would like to build and find the few features that earn a place: why each one
-exists, how much it matters, and what stays out. Run it once there is a Value and a metric. It ends in
-`Feature` records, and those records are the scope.
+exists, how much it matters, and what stays out. It ends in `Feature` records.
 
 Numbers marked † are working numbers, uncalibrated: no source stands behind them. Crossing one means
 "look again".
@@ -10,7 +9,7 @@ Numbers marked † are working numbers, uncalibrated: no source stands behind th
 ## Contents
 
 1. Read first
-2. Questions to ask, in order
+2. Questions, in order
 3. Class: why it exists
 4. Priority: how much it matters
 5. The mix for your product type
@@ -22,12 +21,12 @@ Numbers marked † are working numbers, uncalibrated: no source stands behind th
 ## 1. Read first
 
 - A Value at Desire Tier 1 to 3 ([pain-to-value](pain-to-value.md)) and the metrics
-  ([outcome-metrics](outcome-metrics.md)). Run those first if they are missing.
+  ([outcome-metrics](outcome-metrics.md)).
 - The `Product Type`, `Target`, `Avoid`, `Wedge` and `Focus` rules. Product Type holds the scope limit;
   Focus names the feature to lead with.
-- The `Competitor` records. They answer much of question 3 before you ask it.
+- The `Competitor` records, which answer much of question 3.
 
-## 2. Questions to ask, in order
+## 2. Questions, in order
 
 Ask what people need before you rank anything, or a competitor's feature list sets the scope.
 
@@ -40,15 +39,13 @@ Ask what people need before you rank anything, or a competitor's feature list se
 5. **"Could we launch without it?"** If so, it is not a P0.
 6. **"How does it move the number?"** No answer: no P0, unless a moat rule or another P0 needs it.
 7. When nothing on the list is better: **"Why would anyone switch to an identical product?"** No
-   answer: win on price, or reconsider the market. Either is a choice for Decide.
+   answer: win on price, or reconsider the market, with Decide.
 8. **"If we shipped only the P0s, would they get the value?"**
 
 <!-- MATT: the question you ask when an owner says every feature is P0, and the most P0s you allow -->
 <!-- MATT: how you tell a Moat from a Delta that a competitor copies in a month -->
 
 ## 3. Class: why it exists
-
-Class decides what the feature must link to, and how strong that evidence must be.
 
 | Class | Why it exists | Needs | Evidence bar |
 |---|---|---|---|
@@ -70,8 +67,7 @@ High: buying behavior, or people we spoke to. Medium: reviews and job posts. Low
   moat, else P1.
 - In it, and neither: Table Stakes, P1.
 
-Nearly every P0 names a metric, so Outcome would fit them all. When Delta fits too, use Delta and keep
-the KPI link.
+When Outcome and Delta both fit, use Delta and keep the KPI link.
 
 ## 4. Priority: how much it matters
 
@@ -82,48 +78,43 @@ the KPI link.
 | P2 | Nicer; moves no metric | A CFD or BR link, even at 1/5 |
 | P3 | Can wait until after launch | None: do not write it. If it is on record, propose rejecting it |
 
-- **A P0 is Moat, Outcome or Delta**, or Parity that blocks launch.
+- **A P0 is Moat, Outcome or Delta**, or Parity that blocks launch, and it names its metric.
 - **Table Stakes alone never makes a P0.** The one way in: a P0 cannot run without it. Link `requires →`
-  from that P0. It then needs no evidence of its own, and stays at 1/5.
-- **Every other P0 names its metric.** A Moat P0 links the rule it defends and the number it should move.
-- A P0 may be a 1/5 bet, as long as it says so.
+  from that P0.
 
 ## 5. The mix for your product type
+
+The Product Type rule sets the limit. Where it gives a number, use that one. Where it gives none:
 
 | Product type | Match the leader on | Be different in |
 |---|---|---|
 | Clone | Its critical features, one to one, and first, because people compare you with it | One or two things worth switching for |
-| Undercut, Unbundle | The 20%† of its features that carry 80%† of this niche's use | What this niche needs and the leader ignores |
+| Undercut | The 30%† of its features that give this niche 80%† of the value | What this niche needs and the leader ignores |
+| Unbundle | That one category's core workflow | Depth: 3 to 5† features the platform will not build |
+| Slice, Wrapper | Nothing. One connection is the whole scope | How well it works |
 | Innovation | As little as you can | The product itself. 60%† or more of the scope is Moat |
-
-The Product Type rule sets the limit. For a Slice or a Wrapper it is the whole answer: one connection,
-done well.
 
 ## 6. Draw the scope line
 
 - **The scope is the active P0 and P1 records.** Say it in one sentence with IDs: what moves the number,
   what is there for parity, what makes us different. Then name what is out.
-- **Over 40% at P2 or P3†: the scope is bloated.** Propose the cuts, with a reason each. A record becomes
-  `Rejected` only on the person's word.
+- **Over 40% at P2 or P3†: the scope is bloated.** Propose the cuts, with a reason each.
 - **Over 70%† marked Parity and P0: you are copying** ("they have it, so we need it"). Ask question 4
-  again, keep the features that carry the use, and hold 20%† of the scope for Delta.
+  again, keep the few that carry the use, and hold 20%† of the scope for Delta.
 - **Where a rival is stronger,** match it or position around it. Say which, for each strength.
 - **"We do not have the evidence to say if X belongs"** is a valid answer. Report it with the question
   for Explore.
-- **The person freezes the scope by accepting it.** After that, a new P0 or P1 is a choice for Decide,
-  not an edit.
+- **Accepting the scope freezes it.** After that, a new P0 or P1 is a choice for Decide, not an edit.
 
 ## 7. Tripwires, and what good looks like
 
 | Trap | Signal | Fix |
 |---|---|---|
 | Implementation as feature | "Use Redis for sessions" | Name what the user gets: "pages load in under 100 ms" |
-| Priority by opinion | "Users will love this", "marketing thinks it matters" | Find the CFD record or lower the priority |
 | Delta anyone can copy | No rule behind it | Tie it to a rule, or stop calling it an advantage |
 | Vague comparison | "Similar to others" | Name the competitor, and say match or beat |
 
-Good looks like: every feature points at the record that is its reason, a stranger could test each
-`### Done When`, and the person can say what they gave up.
+Good looks like: a stranger could test each `### Done When`, and the person can say what they gave up.
 
 ## 8. What to write
 
@@ -136,7 +127,7 @@ Good looks like: every feature points at the record that is its reason, a strang
 
 ## 9. Worked example
 
-Fictional, on `examples/signage/after`, with KPI-001 and KPI-002 already written.
+Fictional, on `examples/signage/after`.
 
 ```markdown
 ## FEA-001 | Publish one change to every screen from a phone
@@ -163,7 +154,7 @@ stick cannot do that (CFD-009).
 
 - `derived-from → CFD-013, CFD-014`
 - `informed-by → CFD-009, CFD-012`
-- `designed-for → KPI-001, KPI-002`
+- `designed-for → KPI-001, KPI-002, BR-002`
 
 ## FEA-003 | Keep showing the last published screen when offline
 
@@ -187,7 +178,7 @@ catch: it can keep an old price up, so the phone must say which screens are behi
 ### Relationships
 
 - `derived-from → CFD-005`
-- `designed-for → KPI-002`
+- `designed-for → KPI-002, BR-002`
 ```
 
 The founder wanted FEA-003 at P0. We could launch without it, so it is a P1. FEA-002 (dayparts) is a P1 on

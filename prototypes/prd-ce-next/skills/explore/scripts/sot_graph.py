@@ -158,6 +158,7 @@ TIER_RE = re.compile(r"\W*(?:tier\s*)?([1-5])(?![\d/]|\.\d)", re.I)
 NUMBERED_RE = re.compile(r"^\s*\d+[.)]\s")
 BOX_RE = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+\[([ xX]?)\](?=\s|$)")
 ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)")
+SUGGESTED_ON_RE = re.compile(r"\bsuggested\W+(?:on\s+)?\d{4}-\d{2}-\d{2}", re.I)  # when a trigger was suggested, not when to look
 AI_SPEAKER_RE = re.compile(r"\b(?:ai|agent|assistant|claude|chatgpt|copilot|gemini)\s*,\s*\d{4}-\d\d", re.I)
 FRONTMATTER_RE = re.compile(r"---[ \t]*\n(?!\s|##|---).*?\n---[ \t]*(?:\n|\Z)", re.S)
 FENCE_RE = re.compile(r"^\s*(`{3,}(?=[^`]*$)|~{3,})")
@@ -1913,8 +1914,8 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         for r in rules:
             decided = max(ISO_DATE_RE.findall(r.fields.get("source", "") + " " + r.fields.get("decided_by", "")),
                           default="")  # a date up to then is history, not a deadline
-            for raw in sorted(d for d in ISO_DATE_RE.findall(r.fields.get("review_trigger", ""))
-                              if d > decided)[:1]:
+            trigger = SUGGESTED_ON_RE.sub("", r.fields.get("review_trigger", ""))
+            for raw in sorted(d for d in ISO_DATE_RE.findall(trigger) if d > decided)[:1]:
                 if raw <= today.isoformat():
                     due[r.id] = f"was due {raw}: {r.fields['review_trigger']}"
         hits = unanswered_hits(graph)

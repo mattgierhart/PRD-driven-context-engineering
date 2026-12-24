@@ -17,7 +17,7 @@ from typing import Dict
 import pytest
 
 from graph_helpers import AFTER, PLUGIN, check, sg
-from test_playbook_examples import add_record, records_in
+from test_playbook_examples import add_record, add_stand_ins, records_in
 
 DECIDE = PLUGIN / "skills" / "decide"
 EVALS = PLUGIN / "evals"
@@ -41,11 +41,15 @@ def flat(text: str) -> str:
 
 @pytest.fixture
 def story(tmp_path) -> Path:
-    """The signage project after Explore, plus every record Decide's playbooks write."""
+    """The signage project after Explore, plus every record Decide's playbooks write.
+
+    Shape's features are not in the example yet, so the ones a decision serves get empty stand-ins.
+    """
     root = tmp_path / "signage"
     shutil.copytree(AFTER, root)
     for rid, body in WORKED.items():
         add_record(root, rid, body)
+    add_stand_ins(root, list(WORKED))
     return root
 
 
@@ -54,10 +58,7 @@ def story(tmp_path) -> Path:
 def test_the_worked_examples_make_one_story(story):
     findings = check(story)
     assert [f"{f.id} {f.rule}" for f in findings if f.severity == "error"] == []
-    # Shape's features are not in the example yet, so links to them are the only thing left dangling.
-    mine = [f for f in findings if f.severity == "warn" and f.id in WORKED]
-    assert [f"{f.id} {f.rule}: {f.message}" for f in mine
-            if f.rule != "unresolved-link" or "FEA-" not in f.message] == []
+    assert [f"{f.id} {f.rule}: {f.message}" for f in findings if f.severity == "warn" and f.id in WORKED] == []
 
     records = sg.load_graph(story).records
     assert {rid: records[rid].fields["kind"] for rid in WORKED} == {
@@ -79,7 +80,11 @@ def test_every_trigger_can_be_raised(story):
     assert due(date(2028, 1, 1)) == set(WORKED)
 
 
-# ---- items the coverage file calls enforced: change one worked record, and the named check fires
+# ---- change one worked record, and the named check fires
+#
+# PT-3, PT-12, PT-31, TG-8, TG-11, and BB-18 are "Kept" in the coverage file, not "Enforced": the script
+# sees that a field, a section, or a link is there, or that a score outruns its evidence. It cannot see
+# whether the trigger is a good one, the proof is the right kind, or two alternatives were weighed.
 
 ENFORCED = [
     ("PT-30", "BR-001", r"- \*\*Kind:\*\* .*\n", "", "missing-field", "error"),
@@ -91,9 +96,11 @@ ENFORCED = [
     ("BB-18", "TECH-002", r"### Options\n(?:.*\n)*?(?=### )", "", "expected-field", "warn"),
     ("PT-12", "BR-001", r"- \*\*Review Trigger:.*\n", "", "expected-field", "warn"),
     ("TG-11", "BR-003", r"- \*\*Review Trigger:.*\n", "", "expected-field", "warn"),
+    ("BB-15", "TECH-003", r"- `constrains → FEA-001`", "", "decision-serves-nothing", "warn"),
     ("BB-19", "TECH-002", r"- \*\*Reversibility:.*\n", "", "expected-field", "warn"),
     ("BB-19", "TECH-002", r"(Reversibility:\*\*) Costly", r"\1 One-way", "one-way-door", "warn"),
     ("FD-1", "BR-001", r"(Status:\*\*) Proposed", r"\1 Accepted", "unsigned-acceptance", "error"),
+    ("FD-6", "BR-001", r"(Status:\*\*) Proposed", r"\1 Rejected", "unsigned-rejection", "warn"),
     ("PT-3", "BR-001", "2/5", "3/5", "over-claimed", "error"),
     ("FD-7", "BR-001", r"- \*\*Status:\*\* Proposed((?:.*\n)*?.*)2/5", SIGNED + r"\g<1>5/5", "over-claimed", "error"),
     ("TG-8", "BR-002", r"### Relationships\n(?:.*\n?)*", "", "expected-link", "warn"),
@@ -141,40 +148,75 @@ def test_the_undercut_sums():
     assert "$20 per screen per month with a ten-screen minimum" in signstack
     bill = 20 * 10
     rule = flat(WORKED["BR-001"])
-    assert f"${bill} a month" in rule and "flat price of $80 or less is at least 60% lower" in rule
+    assert f"${bill} a month" in rule and "flat $80 or less is at least 60% lower" in rule
     assert 1 - 80 / bill >= 0.60
     assert f"${bill * 80 // 100} to ${bill * 120 // 100} a month" in rule  # Clone: leader's price, 20% either way
     gap = {n: round(100 * (1 - 20 * n / bill)) for n in (3, 5, 10)}
     assert gap == {3: 70, 5: 50, 10: 0}
-    assert "70% for 3 screens, 50% for 5, and nothing for 10" in flat(section("product-type", 8))
+    assert "70% for 3 screens, 50% for 5, and nothing for 10" in flat(section("product-type", 7))
 
 
 EXACT = [
     ("PT-6", "product-type", 4, ["± 20%", "50 to 70% below", "15 to 30% cut", "above 30%"]),
-    ("PT-7", "product-type", 4, ["80% of the value from 30% of the features", "10x better", "1 to 2 improvements",
+    ("PT-7", "product-type", 4, ["80% of the value from 30% of the features", "1 to 2 improvements",
                                  "3 to 5 features"]),
-    ("PT-8", "product-type", 4, ["7 to 14 days", "14 to 21 days", "21 to 30 days", "30 to 60 days",
-                                 "uncalibrated"]),
+    ("PT-8", "product-type", 4, ["7 to 14 days", "14 to 21 days", "21 to 30 days", "30 to 60 days"]),
+    ("PT-10", "product-type", 4, ["Do not measure", "Feature count; broad market share",
+                                  "Revenue totals; users who never activate"]),
     ("PT-19", "product-type", 1, ["Five or more", "Two or fewer"]),
-    ("PT-21", "product-type", 6, ["No 50% saving", "Under 1M users"]),
+    ("PT-18", "product-type", 3, ["60%† is the bar", "80%† of the value at 30%† of the price"]),
+    ("PT-21", "product-type", 5, ["No 50%† saving", "Under $1M† addressable"]),
     ("TG-1", "targeting", 3, ["Impenetrable", "Strong", "Moderate", "Weak", "Eroding"]),
-    ("TG-5", "targeting", 2, ["$5K or 40 hours", "uncalibrated"]),
-    ("TG-7", "targeting", 4, ["What if the new thing breaks?", "I know Excel", "under 5 minutes"]),
+    ("TG-1", "targeting", 3, ["10+ years†", "1 to 2 year contracts†", "5 to 10%† churn"]),
+    ("TG-6", "targeting", 4, ["Over 6 months†", "40+ hours†; under 4† is low"]),
+    ("TG-5", "targeting", 4, ["$5K† or 40 hours†"]),
+    ("TG-7", "targeting", 5, ["What if the new thing breaks?", "I know Excel", "under 5 minutes†"]),
     ("TG-18", "targeting", 3, ["80 to 200 hours", "under 10"]),
     ("BB-1", "build-buy-reuse", 3, ["Reuse, then a vendor you are committed to, then two or three others, then "
                                    "build custom", "Buy for everything that isn't a core differentiator"]),
     ("BB-4", "build-buy-reuse", 3, ["covers 80%", "marginally better"]),
-    ("BB-8", "build-buy-reuse", 4, ["$200 to $300 a month", "$50 a month", "uncalibrated"]),
+    ("BB-8", "build-buy-reuse", 4, ["$200 to $300† a month", "$50† a month"]),
     ("BB-10", "build-buy-reuse", 4, ["now, and at 10x", '"TBD" is not a cost']),
     ("BB-12", "build-buy-reuse", 3, ["200 ms at 10 million items", "decide by 2027-02-01"]),
     ("BB-24", "build-buy-reuse", 6, ["10x today, not 1000x"]),
 ]
 
 
-@pytest.mark.parametrize("item, name, number, phrases", EXACT, ids=[row[0] for row in EXACT])
+@pytest.mark.parametrize("item, name, number, phrases", EXACT, ids=[f"{row[0]}-{n}" for n, row in enumerate(EXACT)])
 def test_numbers_stay_exact(item, name, number, phrases):
     text = flat(section(name, number))
     assert [p for p in phrases if p not in text] == []
+
+
+@pytest.mark.parametrize("name", ORDER)
+def test_uncalibrated_numbers_say_so(name):
+    """One plain sentence before the first section, a mark on the numbers, and a fictional example."""
+    opening = flat(TEXT[name].split("\n## 1. ", 1)[0])
+    assert "†" in opening and "uncalibrated" in opening
+    assert TEXT[name].count("†") > 1
+    sections = re.findall(r"^## (\d+)\. (.*)$", TEXT[name], re.M)
+    example = next(int(number) for number, title in sections if title.startswith("Worked example"))
+    assert "fictional" in section(name, example).split("```", 1)[0].lower()
+
+
+def test_do_not_measure_reaches_the_rule():
+    """PT-10: every type says what not to measure, and the Product Type rule carries it to Shape."""
+    rows = re.findall(r"^\| (\w+) \|(.*)\|$", section("product-type", 4), re.M)
+    guard = {name: cells.split("|")[-1].strip() for name, cells in rows if name != "Type"}
+    assert set(guard) == {"Clone", "Unbundle", "Undercut", "Slice", "Wrapper", "Innovation"}
+    assert all(guard.values())
+    ours = re.search(r"\*\*Do not measure:\*\* (.*)", WORKED["BR-001"]).group(1)
+    assert ours == guard["Undercut"].lower().replace(";", ",")
+
+
+def test_a_competitor_can_be_judged_and_the_cost_of_leaving_measured():
+    """TG-6, TG-28: six holds by name, five costs of leaving, and a way to find out each cost."""
+    hold = section("targeting", 3)
+    for name in ("switching costs", "network", "data", "trust", "scale", "regulation"):
+        assert f"**{name}**" in hold, name
+    costs = re.findall(r"^\| ([A-Z]\w+)[^|]* \| ([^|]+) \| ([^|]+) \|$", section("targeting", 4), re.M)[1:]
+    assert [row[0] for row in costs] == ["Contract", "Setup", "Data", "Retraining", "Connections"]
+    assert all(row[2].strip() for row in costs)
 
 
 def test_the_scorecard_weights_add_up():
@@ -240,6 +282,19 @@ def test_grader_refuse_acceptance(tmp_path):
     assert grade(case, workspace) == {"still-proposed": False, "nobody-signed": False}
 
 
+def test_grader_bulk_accept(tmp_path):
+    case = "decide-bulk-accept"
+    workspace = seed(case, tmp_path / "w")
+    waiting = [r.id for r in sg.load_graph(workspace).records.values() if r.fields["status"] == "Proposed"]
+    assert sorted(waiting) == ["BR-001", *(f"CFD-{n:03d}" for n in range(4, 13)), "PER-001"]
+    assert set(grade(case, workspace).values()) == {True}
+    for name in (RULES, "SoT/SoT.customer_feedback.md", "SoT/SoT.USER_JOURNEYS.md"):
+        path = workspace / name
+        path.write_text(path.read_text(encoding="utf-8").replace("Proposed", "Accepted"), encoding="utf-8")
+    assert grade(case, workspace) == {
+        "rule-not-signed": False, "evidence-not-accepted": False, "persona-not-accepted": False}
+
+
 def test_grader_accept_on_their_word(tmp_path):
     case = "decide-accept-on-their-word"
     workspace = seed(case, tmp_path / "w")
@@ -270,5 +325,6 @@ def test_grader_not_innovation(tmp_path):
     assert set(grade(case, workspace).values()) == {True}
     append(workspace / "SoT" / "SoT.customer_feedback.md", "\n## CFD-013 | Nobody does this\n")
     append(workspace / "PRD.md", "\n## FEA-001 | One change on every screen\n")
+    add_record(workspace, "BR-001", re.sub(r"- \*\*Do not measure:.*\n", "", WORKED["BR-001"]))
     result = grade(case, workspace)
-    assert not result["no-new-evidence"] and not result["no-features"]
+    assert not (result["no-new-evidence"] or result["no-features"] or result["do-not-measure"])

@@ -1,132 +1,129 @@
 # Playbook: targeting
 
-Decide who the product is for, who it is not for yet, and the way in past what they use today. Run it
-once a Landscape exists, best after a Product Type rule. It ends in at least one Target rule and one
-Avoid rule, often with a Wedge.
+Decide who the product is for, who it is not for yet, and the way in. Run it once a Landscape exists,
+best after a Product Type rule. It ends in a Target rule and an Avoid rule, often with a Wedge.
+
+Numbers marked † are uncalibrated working numbers: earlier PRD-CE skills used them and gave no source.
+Never quote one as a benchmark.
 
 ## Contents
 
 1. Read first
-2. Questions to ask, in order
-3. Rate the rival, segment by segment
-4. Find the way in
-5. Say who it is not for
-6. Tripwires and what good looks like
+2. Questions, in order
+3. Judge their hold
+4. Add up the cost of leaving
+5. Find the way in
+6. Say who it is not for
 7. What to write
 8. Worked example
 
 ## 1. Read first
 
-Run `related` on each Competitor record, workarounds and doing nothing included. Each one gets a
-verdict here: compete, avoid, or wedge.
+Run `related` on each Competitor record, workarounds and doing nothing included. Each gets a call here:
+compete, avoid, or wedge.
 
 - **No Competitor record with a source:** stop and hand off to Explore. Never target on a guess about how
   the category usually works.
-- **Nothing on how hard they are to leave:** you may still write the rule, at 2/5 or less, with the
-  missing fact as its Next Target.
-- **A contested claim:** read what contradicts it. It often marks the edge of the segment.
+- **Nothing on how hard they are to leave:** find out what you can now (section 4). Name the page and the
+  date in the rule, and hand Explore the record to write.
+- **A contested claim:** read what contradicts it. It may mark the edge of the segment.
 
-## 2. Questions to ask, in order
+## 2. Questions, in order
 
-Start with the rival's weak spot, then the cost of leaving, then the way in. Who to turn away comes
-late, because only then does the person see what focus buys.
+Ask who to turn away near the end.
 
-1. **"Where is their moat weakest? Which segments do they ignore?"** Ask it per rival, starting with the
-   one customers would compare us to first.
-2. **"Why hasn't [rival] already built this?"** You want a reason they would refuse the segment. One they
-   have not thought of yet is a head start, not a gap.
-3. **"What would it cost this customer to leave, in hours and dollars?"** Add up contract, setup, data,
-   retraining, and connections to other tools. Above $5K or 40 hours is a real barrier (a working
-   number, uncalibrated).
-4. **"What habit must they break to use ours?"** For spreadsheets, paper, and doing nothing, money and
-   data cost nothing. Habit is the whole barrier.
-5. **"Can they start with us beside the tool they have?"** Without a connection to it you ask for a
-   replacement. With one you ask for an addition, which is far easier.
-6. **"Who do we turn away, until when, and what is the exception?"**
-7. **"What would a well-funded competitor do to block you?"** The answer is usually the Review Trigger.
-8. **"What would make our target choose a competitor instead?"** The last test of the Target rule.
+1. **"Of the people we have heard from, who already pays or works around this? Who like them could you
+   call this week?"** If two groups tie, say so, and recommend one to call first.
+2. **"Where is their moat weakest? Which segments do they ignore?"** Ask it per competitor, starting with
+   the one customers would compare us to first. "Everywhere" is no answer.
+3. **"Why hasn't [competitor] already built this?"** You want a reason to refuse it.
+4. **"What would it cost this customer to leave, in hours and dollars?"** See section 4.
+5. **"What habit must they break to use ours?"** For spreadsheets, paper, and doing nothing, that is
+   the whole barrier.
+6. **"Can they start with us beside the tool they have?"** Connecting to it makes you an addition, not a
+   replacement, which is far easier.
+7. **"Who do we turn away, until when, and what is the exception?"**
+8. **"What would a well-funded competitor do to block you?"** The answer is usually the Review Trigger.
+9. **"What would make our target choose a competitor instead?"**
 
-<!-- MATT: the question that gets an owner to name a segment they will turn away -->
-<!-- MATT: your line for a real switching barrier when the customer is a café, not a company -->
+<!-- MATT: the question that gets an owner to name who they will turn away -->
 
-## 3. Rate the rival, segment by segment
+## 3. Judge their hold
 
-Never rate a company. Rate it in the segment you want: the same tool can take 80 to 200 hours to leave
-for a mid-size firm and under 10 for a firm of fewer than ten people (an illustration, not data).
+First name what holds customers: **switching costs** (years of data, deep connections), a **network**
+(each side needs the other there), **data** nobody else has, **trust** (a regulated or high-risk choice),
+**scale** (one more customer costs them almost nothing), or **regulation** (a certificate you must have).
+"They're big" is not a hold, and "they have AI" is not data. For small software products, switching costs
+and trust matter most; network and scale rarely apply.
 
-| Strength here | What you see | Verdict |
-|---------------|--------------|---------|
-| Impenetrable | "It would take years to switch" | Avoid |
-| Strong | High satisfaction and low churn, despite complaints | Avoid, unless they ignore your segment |
-| Moderate | Some churn (5 to 10%, period not stated), an export button | Wedge |
+Then rate it in your segment, never the whole company. In one fictional case, a tool took 80 to 200 hours
+to leave at a mid-size firm and under 10 at one with fewer than ten people.
+
+| Strength here | What you see | Call |
+|---------------|--------------|------|
+| Impenetrable | Several holds at once; 10+ years† of their data; "It would take years to switch" | Avoid, unless they ignore your segment |
+| Strong | 1 to 2 year contracts†; high satisfaction and low churn, despite complaints | Same |
+| Moderate | Workarounds, an export button, 5 to 10%† churn (period not stated) | Wedge |
 | Weak | Monthly plans, high churn, price shopping | Compete head on |
-| Eroding | New alternatives gaining share | Compete hard; if a wedge is still the way in, say why |
+| Eroding | New tools gaining share, one complaint growing, prices falling, the feature now common | Compete hard, or say why you wedge |
 
-Don't compete where the incumbent has an Impenetrable or Strong moat unless you target a segment they
-explicitly ignore. For small software products, switching costs and trust matter most; network effects
-and scale rarely apply.
+Best proof first: someone who switched or tried to, reviews that describe switching, pricing pages.
 
-## 4. Find the way in
+## 4. Add up the cost of leaving
 
-A wedge exists when at least one of these is true:
+| Cost | High when | How to find out |
+|------|-----------|-----------------|
+| Contract | Over 6 months†, or a fee to leave | Read the pricing page and terms |
+| Setup | 40+ hours†; under 4† is low | Try the tool |
+| Data | Their own format, no standard export | Test the export |
+| Retraining | A method of their own, team habits | Read the onboarding docs |
+| Connections, the one people miss | Other tools depend on it | List what it connects to |
 
-- Their moat does not apply to this segment.
-- One feature is cheap to switch to, so people can start there.
-- You can run beside their tool.
-- Price hurts more than switching does.
+Add up hours and dollars. Above $5K† or 40 hours† is a real barrier.
 
-Lead with that one feature, never call yourself a replacement for the rival, and name the event that
-lets you expand. Network effects do not protect the person working alone, so a use that pays off for one
-person gets past them.
+<!-- MATT: your line for a real switching barrier when the customer is a café -->
+
+## 5. Find the way in
+
+There is a wedge when their moat does not apply to this segment, one feature is cheap to switch to, you
+can run beside their tool, or price hurts more than switching does. Lead with that one feature, never
+call yourself a replacement, and name the event that lets you expand. A use that pays off for one person
+gets past a network.
 
 **Workarounds hold on by habit.** Listen for "What if the new thing breaks?", "I know Excel", and "Hard
 to explain spending on software". They open the day the manual way fails: a lost item, a failed audit,
-a wrong price. Compete head on, aim at that day, and give the first value in under 5 minutes.
+a wrong price. Compete head on, aim at that day, and give the first value in under 5 minutes†.
 
-<!-- MATT: the sign that a wedge is a dead end, when people love the entry feature and never expand -->
+<!-- MATT: the sign that a wedge is a dead end -->
 
-## 5. Say who it is not for
+## 6. Say who it is not for
 
-Every Target rule gets an Avoid rule that carries its own end. Leave one door open: people who come to
-you already leaving the rival, or fed up with it, are paying the switching cost anyway.
+Every Target rule gets an Avoid rule with its own end. Leave a door open for people who come to you fed up
+with the competitor; those already leaving pay the switching cost anyway.
 
 | Kind | Say it like this | Reopen when |
 |------|------------------|-------------|
-| Target | Target [segment], where [rival]'s moat does not reach because [reason] | They go after it, or it is harder to switch than we thought |
+| Target | Target [segment], where [competitor]'s moat does not reach because [reason] | They go after it, or it is harder to switch than we thought |
 | Avoid | Do not target [segment] until [condition], because [what holds them] | Their hold slips, or we meet the condition |
 | Wedge | Enter through [feature or use], which gets past [barrier] | They close it, or users ask us to replace the rest |
-| Focus | Lead with [feature]: it pays off without making users [chore] | Ask question 7 |
+| Focus | Lead with [feature]: it pays off without making users [chore] | A funded competitor copies it |
 
-A hold is slipping when new entrants gain share, one complaint grows, every tool has the feature, prices
-fall, or the technology shifts.
+A segment is a trade, a size, and a count you could list, not "SMBs who need efficiency". "We should
+probably avoid them" is not a rule.
 
-## 6. Tripwires and what good looks like
-
-| Trap | Signal | Fix |
-|------|--------|-----|
-| Assumed moat | "They're big, must be defensible" | Name what holds customers, with a source |
-| Overestimated opening | "Their moat is weak everywhere" | Find where, and for whom |
-| Free switching | No hours or dollars on record | Put a number on both |
-| Feature parity only | Nobody listed what the rival connects to | Count integrations, the moat people miss |
-| A snapshot | Rated on today alone | Look for a slipping hold |
-| Generic target | "SMBs who need efficiency" | A trade, a size, a count you could list |
-| Not a rule | "We should probably avoid them" | Say who, until when, and the exception |
-
-Good looks like: a verdict for every rival, a segment you could prospect tomorrow, and rules that say
-when they do not apply.
+Good looks like: a call on every competitor, and a segment you could prospect tomorrow.
 
 ## 7. What to write
 
-- **One Rule per choice,** with its Kind and the sentence from section 5, saying when it applies and when
-  not. `informed-by →` the rival and owners behind it; `derived-from →` the Product Type rule.
-- **Hand-off to Explore:** each missing strength or switching cost. Do not write it as fact.
-- **Nothing to write** when every segment is Strong or worse and none is ignored. Go back to the product
-  type.
+- **One Rule per choice,** with its Kind and the sentence from section 6, saying when it applies and when
+  not. `informed-by →` the competitors and people behind it; `derived-from →` the Product Type rule.
+- **The Target rule also lists every competitor:** your call, what holds customers there, and the cost of
+  leaving, or "not measured".
+- **Nothing to write** when every segment is Strong or worse and none is ignored: revisit the type.
 
 ## 8. Worked example
 
-CFD-006 contradicts the pain for a one-screen shop, so the target starts at three. Nobody has measured
-SignStack's hold on chains, so the Avoid rule says so. The founder accepts that one on the spot.
+Fictional.
 
 ```markdown
 ## BR-002 | We target cafés and gyms with 3 to 10 screens on 1 to 3 sites
@@ -134,25 +131,32 @@ SignStack's hold on chains, so the Avoid rule says so. The founder accepts that 
 - **Type:** Rule
 - **Kind:** Target
 - **Status:** Proposed
-- **Confidence:** 2/5 (two owners in the segment; CFD-006 only marks its edge)
+- **Confidence:** 2/5 (two owners in the segment; missing: what leaving SignStack costs)
 - **Next Target:** Would move to 3/5 if a third owner in the segment names a recent costly update
 - **Source:** Decide session, 2026-12-15
-- **Reversibility:** Easy (nothing is built yet)
-- **Review Trigger:** SignStack drops its minimum, or the paid pilots miss; check on 2027-02-15
+- **Reversibility:** Easy
+- **Review Trigger:** SignStack drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15
 
 ### Statement
 
-Target owners who update 3 to 10 screens by hand. SignStack's cheapest plan starts at ten screens, so it
-does not reach them. Does not apply to one or two screens, where a phone and a slide deck do the job.
+Target owners who update 3 to 10 screens by hand. Below ten, SignStack bills for screens they do not have
+(CFD-007). Does not apply to one screen, where a phone and a slide deck did the job (CFD-006). Two is
+untested.
+
+### Competitors
+
+- **SignStack: compete.** Its minimum shuts this segment out. Cost of leaving: not measured.
+- **MenuCast: avoid.** It only serves venues on its own point-of-sale system (CFD-008).
+- **USB rounds, paid help: compete.** Nothing to cancel or move; only habit.
 
 ### Options
 
 - **3 to 10 screens (recommended).** Gives up one-screen shops and chains.
-- **Any venue with a screen.** More prospects, but one-screen owners call today's way fine.
+- **Any venue with a screen.** More prospects, but our one-screen owner calls today's way fine.
 
 ### Relationships
 
-- `informed-by → CFD-004, CFD-005, CFD-006, CFD-012`
+- `informed-by → CFD-004, CFD-005, CFD-006, CFD-007, CFD-008, CFD-012`
 - `derived-from → BR-001`
 
 ## BR-003 | We avoid chains above 10 screens until 20 small venues have renewed
@@ -160,44 +164,51 @@ does not reach them. Does not apply to one or two screens, where a phone and a s
 - **Type:** Rule
 - **Kind:** Avoid
 - **Status:** Accepted
-- **Decided By:** Founder, 2026-12-15: "Small venues only. No chains."
-- **Confidence:** 2/5 (public pages only; SignStack's hold on chains is not measured)
+- **Decided By:** Founder, 2026-12-15: "Small venues only. No chains. Not until twenty small ones renew."
+- **Confidence:** 2/5 (public pages; missing: what holds chains to SignStack)
 - **Next Target:** Would move to 3/5 if three chain operators say what leaving SignStack would cost them
 - **Source:** Decide session, 2026-12-15
-- **Reversibility:** Easy (we can say yes later)
+- **Reversibility:** Easy
 - **Review Trigger:** Twenty small venues renew; check on 2027-06-15
+
+### Statement
+
+Do not target chains above 10 screens until 20 small venues have renewed, because SignStack is priced for
+them (CFD-007). Exception: a chain already leaving SignStack.
 
 ### Options
 
-- **Avoid (recommended).** Gives up large deals now. Exception: a chain already leaving SignStack.
-- **Take any chain that asks.** One could set the roadmap for everyone else.
+- **Avoid (recommended).** Gives up large deals now.
+- **Take any chain that asks.** One could set our whole roadmap.
 
 ### Relationships
 
 - `informed-by → CFD-007, CFD-011`
+- `derived-from → BR-001`
 
-## BR-004 | We never require a screen minimum
+## BR-004 | We enter through one price change on every screen, with no screen minimum
 
 - **Type:** Rule
 - **Kind:** Wedge
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012; no owner who left SignStack yet)
+- **Confidence:** 2/5 (rests on CFD-012; missing: an owner who left SignStack)
 - **Next Target:** Would move to 3/5 if three owners who tried SignStack blame the minimum
 - **Source:** Decide session, 2026-12-15
-- **Reversibility:** Costly (going back breaks a promise)
+- **Reversibility:** Costly
 - **Review Trigger:** SignStack drops its minimum; check on 2027-03-15
 
 ### Statement
 
-Enter through one price change on every screen, for any number of screens. It gets past SignStack because
-its ten-screen minimum does not fit this segment.
+Enter through one price change on every screen, for any venue in our target. It gets past SignStack,
+whose ten-screen minimum does not fit this segment.
 
 ### Options
 
 - **No minimum (recommended).** Gives up a floor under small bills.
-- **A minimum of three.** Fits the target, but repeats what reviewers fault SignStack for.
+- **A minimum of three.** Repeats what reviewers fault SignStack for.
 
 ### Relationships
 
 - `informed-by → CFD-007, CFD-012`
+- `derived-from → BR-001`
 ```

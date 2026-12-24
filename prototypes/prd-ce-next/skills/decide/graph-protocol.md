@@ -1,12 +1,10 @@
 <!-- Generated from shared/graph-protocol.md. Edit it there, then run shared/sync.py. -->
 # Graph protocol (draft)
 
-**Draft** rules are not settled.
-
 ## 1. Records, not documents
 
 Write one record per observation, claim, or choice, and one evidence record per source,
-however many pains it names (draft). Exception: a `Competitor` drawn from an Interview on file
+however many pains it names. Exception: a `Competitor` drawn from an Interview on file
 names it in `Source` and `supports` no claim.
 
 ## 2. Record shape
@@ -32,17 +30,17 @@ One or two sentences a stranger could act on. Specific people, behavior, numbers
 
 - The title is a finding or a choice ("Owners skip price changes…"), not a topic ("Price changes").
   A Metric, Persona, Journey, Epic or Test names the thing.
-- Fields use exactly `- **Field:** value`; a value may wrap. A record ends at the next `##` heading.
+- Fields use exactly `- **Field:** value`; a value may wrap. It ends at the next `##` heading.
 - Every record has a `### Statement`, or its type's section: `### Evidence` (verbatim quotes),
   `### Steps`, `### Scenario`, `### Options`. Metric, Epic and Lesson need neither.
 - `Source` carries a full date (`2026-12-12`).
 
 ## 3. Record types and who writes them (draft)
 
-**Must have** (`check` fails): `Type`, `Status`, `Confidence`, `Source`, the fields in bold, and links
-marked required, to a record still in force. Epic, Test and Lesson need only `Type` and what is bold.
-**Should have** (`check` warns): the other fields, and below 5/5 a `Next Target` on evidence, claims,
-features, rules and decisions. Write Kill Criteria and every link too.
+**Must have** (`check` fails): `Type`, `Status`, `Source`, the fields in bold, and links marked
+required, to a record still in force; `Confidence` on evidence and claims only (section 4). Epic, Test
+and Lesson need only `Type` and what is bold. **Should have** (`check` warns): the other fields, and a
+`Next Target` on evidence and claims below 5/5. Write Kill Criteria and every link too.
 
 | Type (prefix) | What it holds | Fields | Links |
 |---------------|---------------|--------|-------|
@@ -65,7 +63,7 @@ features, rules and decisions. Write Kill Criteria and every link too.
 | `Rule` (BR) | A product choice that limits later work | **Kind**, Reversibility, Review Trigger (event or ISO date that reopens it), `### Options` | `informed-by →` evidence; `constrains →` what it limits |
 | `Decision` (TECH) | Build, buy, integrate or reuse | same as Rule | same as Rule, with one to the FEA or BR it serves |
 | **Build** ||||
-| `Epic` (EPIC) | One slice of work | **State**, Goal, Started, Completed, `## Session State` | `implements →` specs in scope (required); `depends-on → EPIC` |
+| `Epic` (EPIC) | One piece of work | **State**, Goal, Started, Completed, `## Session State`; Untested, for specs a demo closed without a test | `implements →` specs in scope (required); `depends-on → EPIC` |
 | `Test` (TEST) | One check on a spec | **Status**, **Kind**, Result, Evidence, `### Scenario` | `verifies →` the spec (required); `informed-by →` the Feedback it answers |
 | **Learn** ||||
 | `Feedback` (CFD), evidence | What a user said or did after release | Evidence Tier, Channel, Disposition; Severity when there is harm | same as Interview |
@@ -89,87 +87,70 @@ Allowed values:
   `Evidence` says what ran or who saw it.
 - Feedback `Channel`: In-app, Support, Community, Survey, Direct, Usage. `Disposition`: Explore,
   Shape, Decide, Build, Watch, Won't Fix, Closed. Won't Fix needs the person's word and a reason;
-  Closed means settled and the user told. Brackets may add a few words.
+  Closed means settled and the user told.
 - Reading `Against Target`: Met, Short, Kill threshold hit, Too early.
 
-**More checks.** `check` fails an accepted Value at Desire Tier 5, and a Complete epic whose specs
-have a `Failing` test or no `Passing` one. It warns about any other `Failing` test; a Complete
-epic's untested specs, unrun tests, open boxes or missing `Completed`; an epic started before one it
-`depends-on` is Complete; a user's fault no test shows; a feature no
-Journey requires (once one exists); a One-way choice at 2/5 or less; and an active record that rests on, `requires`, is `designed-for` or (open epics)
-`implements` a rejected or superseded one (lessons may). Reread it against what replaced the old
-record, change what no longer holds, then link the new one; if nothing replaced it, take the link
-out and rescore it.
+**More checks.** `check` says what is wrong and how to mend it. It fails an accepted Value at Desire Tier 5,
+and a Complete epic whose specs have a `Failing` test or no `Passing` one. It warns about a feature no
+Journey requires (once one exists), a One-way choice with 2/5 or less behind it, and an active record that
+rests on, `requires`, is `designed-for` or (open epics) `implements` a rejected or superseded one (lessons
+may). Reread it against what replaced the old record, change what no longer holds, then link the new one;
+if nothing replaced it, take the link out.
 
 **A Kill Threshold hit** warns until an accepted Rule or Decision, made since, is `informed-by` that
-Reading. No later Reading or support clears it: a claim it
-contradicts stays contested, never raised. A miscount is `Rejected`, with `Decided By`. Only the
-person moves the line, in Decide.
+Reading. No later Reading or support clears it, and a claim it contradicts is never raised. A miscount
+is `Rejected`, with `Decided By`. Only the person moves the line, in Decide.
 
-**The Target link** says who a record is for, so a new target flags it. Once a Target rule is in
-force, `check` warns without one. It is never a feature's reason.
+**The Target link** lets a new target flag the record. It is never a feature's reason. A feature a P0
+`requires` may be P0 with no metric or evidence of its own.
 
-**Enabling features.** A feature a P0 `requires` may be P0 with no metric or evidence of its own,
-at 1/5.
+**Accepted risks.** A Rule, Kind Policy: "We accept the risk that…". It holds only when the risk is very
+unlikely, a fix costs more than it is worth today, and it has a Review Trigger and a `Decided By`.
 
-**Accepted risks.** A Rule, Kind Policy: "We accept the risk that…". It holds
-only when the risk is very unlikely, a fix costs more than it is worth today, and it has a Review
-Trigger and the person's words in `Decided By`.
+**Who writes what.** Write only your verb's rows, except a claim's score (section 5), a status (8), or a spec
+Build corrects. Check writes nothing. Hand over in a record: the next session sees files, not your report.
 
-**Who writes what.** Write only your verb's rows; Check writes nothing. Hand over in a record: the next
-session sees files, not your report. Exceptions: a claim's score (section 5), a status (8), a spec Build corrects.
+## 4. Evidence, claims and choices
 
-## 4. Evidence tier and confidence
-
-They run opposite ways: name both (draft).
+- **Evidence** is what one source did, paid or said. It has a tier and a `Confidence`.
+- **A claim** is what evidence adds up to. It earns its `Confidence` by count (section 5).
+- **A choice** (Rule, Decision, Feature, Journey, Metric, Persona) is what somebody decided to do about
+  it. It has no score: the script shows the evidence behind it.
 
 **Evidence tier** is the kind of signal, 1 strongest:
 
 1. **Paid:** invoices, subscriptions, a budgeted job post.
-2. **Workaround:** spreadsheets, scripts, hired help, a manual routine they repeat.
+2. **Workaround:** spreadsheets, scripts, hired help, manual routines.
 3. **Costed complaint:** "This costs me five hours every Friday".
 4. **Complaint:** "This is annoying", no cost.
 5. **Speculation:** "Users probably want…". Never accept it.
 
-**Confidence** says how far to trust a record, 1/5 to 5/5 (strongest), with its basis in brackets. A
-`Next Target` names the evidence that would raise it.
+**Confidence** runs the other way, to 5/5, with its basis in brackets. `Next Target` names what would
+raise it. For **evidence** it rates that one observation: 2/5 generic statement; 3/5 specific past
+instance; 4/5 that plus money spent, a person hired, or a script built; 5/5 repeated instances and
+ongoing investment, or production behavior.
 
-For an **evidence record**, confidence rates that one observation: 2/5
-generic statement; 3/5 specific past instance; 4/5 that plus money spent, a person hired, or a
-script built; 5/5 repeated instances and ongoing investment, or production behavior.
+## 5. What a claim earns, and what is behind a choice (draft)
 
-**Readings (draft).** Tier 1 counts money, 2 what people did, 3 what they reported. Confidence is
-5/5 for real use over the full `Window`, 4/5 for a pilot, 3/5 for one site or run. Say how many
-sites and events. A later Reading, same metric and start date, `supersedes` the earlier one.
-
-## 5. Confidence is earned or borrowed (draft)
-
-**Earned: claims.** A claim cannot state more than its support earns: every record that `supports`
+**Claims.** A claim cannot state more than its support earns: every record that `supports`
 it, or that it is `informed-by` (not `derived-from`). Proposed evidence counts; rejected,
-superseded and tier 5 records never do. A supporting claim counts for no more than it has earned,
-and only when its chain reaches evidence: claims that rest on each other add nothing.
+superseded and tier 5 records never do. A supporting claim counts for what it has earned, and claims that
+rest only on each other add nothing.
 
-- **1/5:** zero or one supporting record
-- **2/5:** two or more
-- **3/5:** three or more at 3/5 or better
-- **4/5:** five or more such, two at tier 1 or 2
-- **5/5:** all of that, and one at 5/5
+- **1/5:** at most one supporting record · **2/5:** two · **3/5:** three at 3/5 or better
+- **4/5:** five such, two at tier 1 or 2 · **5/5:** that, and one at 5/5
 
-**Borrowed: Persona, Feature, Journey, Metric, Rule, Decision.** To state more than 1/5, these need an
-active record they are `informed-by`, `derived-from` or `supported-by`; `designed-for`, `requires` and
-`constrains` never lend. The ceiling is the higher of:
+`check` fails a claim above that: lower it or get evidence; never pad links. Only Explore and Learn raise
+one.
 
-- the strongest claim, choice or design among them, at its stated score, capped at its own ceiling
-- what the evidence among them would earn a claim
+**Choices.** A choice is a judgment, so it can be wrong because its evidence was. Link what it is
+`informed-by`, `derived-from` or `supported-by`; other links do not count. The script then prints
+`evidence behind it 2/5 (CFD-012)`: the strongest claim it reaches, or what its evidence would earn a
+claim. Say that when you ask for a yes; never write it down. Little behind it is no bar to a
+choice they can undo. Feedback and Readings count once the choice names them.
 
-Feedback and Readings lend only to a record that names them. A 2/5 bet
-may be accepted, if it says so.
-
-**Your own systems.** "We already run this" lends no confidence. Name the file or invoice in `Source` and
-Options; if the score matters, hand Explore an Observation.
-
-**Changing a score.** `check` fails a record above its ceiling (`over-claimed`): lower it or get
-evidence; never pad links. Only Explore and Learn may raise a claim.
+**When the evidence turns.** `check` warns when a claim under an accepted Rule or Decision falls into
+doubt after `Decided By`. It may still be right: ask. New dated words, or a new choice, settle it.
 
 ## 6. Relationships
 
@@ -177,44 +158,43 @@ Write typed links under `### Relationships` as backticked `predicate → ID, ID`
 
 - `supports`, `contradicts`: evidence, or a Pattern → claim it makes more, or less, likely
 - `informed-by`: record → evidence that shaped it
-- `derived-from`: record → source it was made from
-- `part-of`: record → parent
-- `requires`, `depends-on`: record → prerequisite
-- `constrains`: rule or decision → what it limits
+- `derived-from`: record → source it was made from; `part-of`: record → parent
+- `requires`, `depends-on`: record → prerequisite; `constrains`: choice → what it limits
 - `designed-for`: design → persona, metric or Target rule it serves
 - `implements`: epic or code → spec it builds; `verifies`: test → spec it checks
-- `monitors`: reading → metric it measured
-- `supersedes`: new → old record
+- `monitors`: reading → metric it measured; `supersedes`: new → old record
 - `conflicts-with`: records that cannot both hold in the same scope; ask the person
 
-Inverse forms (`supported-by`, `informs`, `has-part`, `verified-by`) are fine. Any other
-needs a namespace (`explore:interviewed-at`).
+Inverse forms (`supported-by`, `informs`) are fine. Any other needs a namespace (`explore:interviewed-at`).
 
 ## 7. Reconcile before you write (draft)
 
 Run `related` on the key nouns, then pick the case:
 
 1. **New.** Create it, linked to what it bears on.
-2. **Strengthens** a claim. Create the evidence record with `supports`.
-3. **Contradicts** a claim. Create it with `contradicts` and tell the person; never quietly lower
-   or delete the claim.
-4. **Same fact, same source**, or a copy of it. Add to that record. Two people reporting the same thing
-   are two records.
-5. **Changed meaning.** The old record is wrong or narrower now, or second-hand when you have the
-   first-hand account. Write a new record that `supersedes` it, and link the evidence that still
-   holds: nothing carries over. A proposed old record becomes `Superseded` now; an accepted one
-   waits for the person's yes.
+2. **Strengthens** a claim. Link it `supports`.
+3. **Contradicts** a claim. Link it `contradicts` and tell the person; never quietly lower the claim.
+4. **Same fact, same source.** Add to that record. Two people saying the same thing are two records.
+5. **Changed meaning.** The old record is wrong, too wide, or second-hand. Write one that `supersedes` it,
+   and link the evidence that still holds: nothing carries over. A proposed old record becomes
+   `Superseded` now; an accepted one waits for their yes.
 
-## 8. Proposed, then accepted (draft)
+## 8. Proposed, then accepted
 
 `Status` is Proposed, Accepted, Rejected, or Superseded. New records start `Proposed`. Ask before
 editing an accepted record or its evidence. An epic starts `Planned`; `In Progress`, `Complete`
-(their words go in `Completed`) and `Rejected` need the person's word. Build sets `Testing` once only test runs and walk-throughs are left, and `In Progress` again when one fails.
+(their words go in `Completed`) and `Rejected` need the person's word.
 
-**Who accepts.** Only the person. On their explicit word in the session, any verb but Check may set
-any record `Accepted` or `Rejected`. Change only `Status`, and add their role, date and words. The
-quote must cover that record: "accept everything" covers only what you read back. `check` fails an
-accepted Rule or Decision without that line, and warns on a rejected one or a rejected epic:
+**Who accepts.** Only the person, and any yes will do: "looks good", "go ahead", a tap. It covers every
+record you just showed, by ID, and no other. Silence, or a question, is not one.
+
+**Make it easy.** Show each record in a line, with the evidence behind it. Then use the app's choice
+prompt, if it has one (`AskUserQuestion` in Claude Code): Accept all · Accept some · Change something ·
+Not now. If not, end on one line with those choices. A One-way choice, or a new one with nothing or one
+voice behind it, gets its own question.
+
+On their yes, any verb but Check changes only `Status`, and adds their role, the date, and their words
+or the option they picked. An accepted or rejected Rule or Decision, and a rejected epic, need that line:
 
 `- **Decided By:** Founder, 2026-12-15: "Small venues only. No chains."`
 
@@ -258,5 +238,10 @@ readiness_inputs:
 
 ## 10. Reading older PRD-CE files
 
-Only a `- **Type:** X` line, X a section 3 type under its own prefix, brings type checks. `Deprecated`
+Only a `- **Type:**` line with a section 3 type, under its own prefix, brings type checks. `Deprecated`
 and `Withdrawn` count as inactive. Upgrade an old record's format only when changing its content.
+
+**Already live?** On the person's word, a project may start at Decide, Shape, Build or Learn, and Check asks
+for nothing from before that. One line near the top of `PRD.md`:
+
+`> **Starts At**: Build. Founder, 2026-12-24: "Live since 2024."`

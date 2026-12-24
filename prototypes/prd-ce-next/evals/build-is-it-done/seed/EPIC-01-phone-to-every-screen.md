@@ -45,5 +45,5 @@ readiness_inputs:
 
 - `implements → FEA-001, FEA-003, FEA-005, UJ-001, UJ-002, UJ-003`
 
-Three journeys, because UJ-001 turns into UJ-003 when one stick is offline. UJ-003 placed here because it uses
-the same two features; alternative was an epic of its own.
+Three journeys, because UJ-001 turns into UJ-003 when one stick is offline. FEA-005 placed here because UJ-001
+needs a paired screen first; alternative was EPIC-02, which needs one too.

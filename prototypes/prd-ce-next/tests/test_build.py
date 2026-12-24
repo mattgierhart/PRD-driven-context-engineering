@@ -394,7 +394,7 @@ EXACT = [
     ("EP-5", "epic-scoping", 6, ["20 or more epics†"]),
     ("EP-6", "epic-scoping", 3, ['"just in case": an unneeded epic costs more than a slightly larger one that still fits']),
     ("EP-7", "epic-scoping", 3, ["do not file it in whichever you met first"]),
-    ("EP-8", "epic-scoping", 3, ["placed here because [reason]; alternative was EPIC-02"]),
+    ("EP-8", "epic-scoping", 3, ["placed here because [reason]; alternative was EPIC-04"]),
     ("EP-9", "epic-scoping", 4, ["A spike as slice 0: it answers one question and ships nothing"]),
     ("EP-16", "epic-scoping", 4, ["First the journey that moves the metric, with the groundwork and data it needs as "
                                   "tasks inside it"]),

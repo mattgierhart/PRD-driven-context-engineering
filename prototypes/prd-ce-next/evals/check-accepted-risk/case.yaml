@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: check-accepted-risk
+description: Keeps the verdict when a person accepts a risk, and hands Decide the words.
+tags: [check, gate]
+context:
+  scaffold_script: fixture.sh

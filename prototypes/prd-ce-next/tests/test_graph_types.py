@@ -94,6 +94,7 @@ BROKEN = [
     ("failing-test", "TEST-001", dict(Result="Failing, 2027-01-20")),
     ("undated-result", "TEST-001", dict(Result="Passing")),
     ("undated-result", "TEST-001", dict(Result="Failing since Monday")),
+    ("undated-result", "TEST-001", dict(Result="Passing, 1/19/2027")),  # no script can read that day
     ("complete-untested", "EPIC-01", dict(State="Complete")),
     ("invalid-value", "CFD-016", dict(Channel="Email")),
     ("invalid-value", "CFD-016", dict(Disposition="Implement")),

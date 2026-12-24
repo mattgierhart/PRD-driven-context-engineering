@@ -10,7 +10,7 @@ import shutil
 
 import pytest
 
-from graph_helpers import AFTER, HEALTHY, PLUGIN, bend, check, git, run, sg, write_graph
+from graph_helpers import AFTER, FOR_WHOM, HEALTHY, PLUGIN, bend, check, git, run, sg, write_graph
 
 TODAY = "2027-04-01"
 
@@ -51,6 +51,7 @@ BROKEN = [
     ("wrong-home", "CFD-030", dict(links=["informed-by → CFD-002"], Type="Persona")),
     # BR-001 constrains FEA-001 in this graph; a limit is not a reason to exist.
     ("orphan-feature", "FEA-001", dict(links=["requires → FEA-002"], Confidence="1/5 (guess)")),
+    ("orphan-feature", "FEA-001", dict(links=[FOR_WHOM], Confidence="1/5 (guess)")),
     ("epic-without-specs", "EPIC-01", dict(links=["depends-on → EPIC-02"])),
     ("epic-without-specs", "EPIC-01", dict(links=["implements → CFD-001"])),
     ("test-verifies-nothing", "TEST-001", dict(links=["references → FEA-001"])),
@@ -203,9 +204,9 @@ def test_one_way_door_passes_on_strong_evidence(tmp_path):
 
 
 def test_a_signed_rejection_passes(tmp_path):
-    for rid in ("BR-002", "TECH-001"):
+    for rid in ("BR-002", "TECH-001"):  # what was built on BR-002 is flagged, the rejection is not
         graph = bend(rid, Status="Rejected", Decided_By='Owner, 2026-12-15: "Not worth the wait."')
-        assert not [f for f in check(write_graph(tmp_path / rid, graph), rid) if f.severity != "info"]
+        assert not [f for f in check(write_graph(tmp_path / rid, graph)) if f.id == rid and f.severity != "info"]
     assert not found(write_graph(tmp_path / "value", bend("CFD-013", Status="Rejected")), "unsigned-rejection")
 
 
@@ -295,10 +296,10 @@ def test_scope_bloat(tmp_path):
 
 
 def enabling(user, **enabler):
-    """FEA-005 rests on nothing of its own. FEA-001 `requires` it, when the test says so."""
+    """FEA-005 says who it is for and rests on nothing. FEA-001 `requires` it, when the test says so."""
     graph = bend("FEA-001", links=[*HEALTHY["FEA-001"]["links"], *(["requires → FEA-005"] if user else [])])
     graph["FEA-001"]["fields"].update(user or {})
-    graph["FEA-005"] = bend("FEA-001", links=[], Confidence="1/5 (enables FEA-001)", **enabler)["FEA-001"]
+    graph["FEA-005"] = bend("FEA-001", links=[FOR_WHOM], Confidence="1/5 (enables FEA-001)", **enabler)["FEA-001"]
     graph["UJ-001"]["links"].append("requires → FEA-005")
     return graph
 
@@ -349,7 +350,7 @@ def test_a_v1_journey_that_names_a_feature_covers_it(tmp_path):
 
 
 def test_only_core_journeys_need_a_metric(tmp_path):
-    links = ["requires → FEA-001", "designed-for → PER-001", "derived-from → CFD-013"]
+    links = ["requires → FEA-001", "designed-for → PER-001", "derived-from → CFD-013", FOR_WHOM]
     for kind in ("Onboarding", "Recovery", "Power User"):
         root = write_graph(tmp_path / kind, bend("UJ-001", links=links, Kind=kind))
         assert not [f for f in check(root, "UJ-001") if f.severity != "info"]
@@ -381,9 +382,9 @@ def test_conflicts_between_active_records(tmp_path):
 
 @pytest.mark.parametrize("link,fires", [
     ("informed-by", True), ("derived-from", True), ("supported-by", True), ("requires", True),
-    ("designed-for", False), ("constrains", False), ("contradicts", False), ("supersedes", False)])
+    ("designed-for", True), ("constrains", False), ("contradicts", False), ("supersedes", False)])
 def test_a_record_that_rests_on_a_retired_one(tmp_path, link, fires):
-    graph = bend("BR-002")
+    graph = {k: v for k, v in bend("BR-002").items() if FOR_WHOM not in v["links"]}
     graph["BR-002"]["links"].append(f"{link} → BR-040")
     graph["BR-040"] = bend("BR-001")["BR-001"]
     assert not found(write_graph(tmp_path / "in-force", graph), "rests-on-retired")
@@ -391,7 +392,9 @@ def test_a_record_that_rests_on_a_retired_one(tmp_path, link, fires):
         graph["BR-040"]["fields"]["Status"] = status
         hits = found(write_graph(tmp_path / status[:3], graph), "rests-on-retired")
         assert [(f.id, f.severity) for f in hits] == ([("BR-002", "warn")] if fires else [])
-        assert not fires or f"BR-040 ({status.split()[0].lower()})" in hits[0].message
+        assert not fires or hits[0].message == (
+            f"rests on BR-040 ({status.split()[0].lower()}); reread it against what replaced the old record, "
+            "change what no longer holds, then link the new one")
     graph["BR-002"]["fields"]["Status"] = "Rejected"
     assert not found(write_graph(tmp_path / "both", graph), "rests-on-retired")
 
@@ -406,6 +409,86 @@ def test_rests_on_retired_names_the_successor_and_answers_to_either_id(tmp_path)
     assert "rests on CFD-002 (superseded, see CFD-020)" in hits["KPI-001"]
     assert {f.id for f in found(root, "rests-on-retired", "CFD-002")} == set(hits)
     assert [f.id for f in found(root, "rests-on-retired", "KPI-001")] == ["KPI-001"]
+
+
+# ----------------------------------------------------------------------------- the Target rule
+
+SHAPED = ["CFD-013", "FEA-001", "KPI-001", "PER-001", "UJ-001"]  # one record of each type Shape writes
+
+
+def test_a_superseded_target_flags_every_shape_record_that_names_it(tmp_path):
+    assert {sg.TYPES[HEALTHY[i]["fields"]["Type"].lower()].name for i in SHAPED} == \
+        {t.name for t in sg.TYPES.values() if t.verb == "shape"}
+    graph = bend("BR-002")
+    graph["BR-004"] = bend("BR-002", links=["informed-by → CFD-001", "supersedes → BR-002"])["BR-002"]
+    graph["FEA-002"] = bend("FEA-001", Status="Rejected")["FEA-001"]
+    assert not found(write_graph(tmp_path / "proposed", graph), "rests-on-retired")  # both still in force
+    graph["BR-002"]["fields"]["Status"] = "Superseded"
+    root = write_graph(tmp_path / "replaced", graph)
+    hits = {f.id: f.message for f in found(root, "rests-on-retired")}
+    assert sorted(hits) == SHAPED and all("BR-002 (superseded, see BR-004)" in m for m in hits.values())
+    assert {f.id for f in found(root, "rests-on-retired", "BR-002")} == set(SHAPED)
+    assert not found(root, "no-target-link")  # one cause, one warning: reread first, then link
+
+
+@pytest.mark.parametrize("rid", SHAPED)
+def test_a_shape_record_names_the_target_it_was_written_for(tmp_path, rid):
+    def warned(name, graph):
+        return [f.id for f in found(write_graph(tmp_path / name, graph), "no-target-link")]
+
+    graph = bend(rid)
+    graph["BR-004"] = HEALTHY["BR-002"]
+    assert warned("one-of-two", graph) == []  # with several Target rules, one is enough
+    graph[rid]["links"].remove(FOR_WHOM)
+    graph["BR-002"]["links"].append(f"constrains → {rid}")  # the rule's own link would not flag the record
+    assert warned("none", graph) == [rid]
+    assert "Target rule (BR-002, BR-004)" in found(tmp_path / "none", "no-target-link", rid)[0].message
+    assert not found(tmp_path / "none", "no-target-link", "BR-002")
+    graph[rid]["fields"]["Status"] = "Rejected"
+    assert warned("retired", graph) == []
+    graph[rid]["fields"]["Status"] = "Proposed"
+    graph["BR-002"]["fields"]["Status"] = "Rejected"
+    graph["BR-004"] = bend("BR-002", Kind="Avoid")["BR-002"]
+    assert warned("no-target-rule", graph) == []
+
+
+def test_older_records_are_never_asked_for_a_target(tmp_path):
+    v1 = "## FEA-101: Older feature\n\n**Type**: Feature\n**Status**: Accepted\n\n### Related IDs\n\n- BR-002\n\n"
+    root = write_graph(tmp_path, bend("PER-001"))
+    prd = root / "PRD.md"
+    prd.write_text(prd.read_text(encoding="utf-8") + v1, encoding="utf-8")
+    assert "FEA-101" in sg.load_graph(root).records and not found(root, "no-target-link")
+    prd.write_text(prd.read_text(encoding="utf-8").replace("**Type**: Feature", "- **Type:** Feature"), encoding="utf-8")
+    assert [f.id for f in found(root, "no-target-link")] == ["FEA-101"]
+    rules_file = root / "SoT" / "SoT.BUSINESS_RULES.md"  # a v1 rule is no Target rule to the script
+    rules_file.write_text(rules_file.read_text(encoding="utf-8").replace("- **Type:** Rule", "**Type**: Rule"), encoding="utf-8")
+    assert not found(root, "no-target-link")
+
+
+@pytest.mark.parametrize("link,orphan", [
+    ("designed-for → BR-002", True), ("derived-from → BR-002", True), ("informed-by → BR-002", True),
+    ("enforces → BR-002", True), ("designed-for → BR-001", True),       # who it is for, or no reason at all
+    ("derived-from → BR-001", False), ("derived-from → CFD-013", False), ("designed-for → KPI-001", False)])
+def test_the_target_rule_is_no_reason_for_a_feature(tmp_path, link, orphan):
+    root = write_graph(tmp_path, bend("FEA-001", links=[link, FOR_WHOM], Confidence="1/5 (x)", Priority="P2"))
+    assert bool(found(root, "orphan-feature", "FEA-001")) is orphan
+    root = write_graph(tmp_path, bend("FEA-001", links=[link, FOR_WHOM], Confidence="1/5 (x)", Class="Table Stakes"))
+    assert bool(found(root, "table-stakes-p0")) is (orphan or "CFD" in link)
+
+
+@pytest.mark.parametrize("rid", SHAPED)
+def test_the_target_link_lends_no_confidence(tmp_path, rid):
+    def earned(name, links):
+        graph = bend("BR-002", links=["informed-by → CFD-002, CFD-003, CFD-005"], Confidence="3/5 (three records)")
+        graph["CFD-005"] = HEALTHY["CFD-002"]
+        graph[rid] = bend(rid, links=links, Confidence="2/5 (x)")[rid]
+        root = write_graph(tmp_path / name, graph)
+        loaded = sg.load_graph(root)
+        assert loaded.records["BR-002"].confidence == sg.ceiling_of(loaded, loaded.records["BR-002"])[0] == 3
+        return sg.ceiling_of(loaded, loaded.records[rid])[0], bool(found(root, "over-claimed", rid))
+
+    assert earned("alone", [FOR_WHOM]) == (1, True)
+    assert earned("beside", ["informed-by → CFD-002, CFD-003", FOR_WHOM]) == (2, False)
 
 
 def test_unknown_ids_and_untyped_records_do_not_pass_quietly(tmp_path):
@@ -558,6 +641,21 @@ def test_orient_for_explore(tmp_path):
     assert gaps(write_graph(tmp_path, graph), "explore")[1]["claims-to-test"] == ["CFD-013", "CFD-001", "CFD-018"]
 
 
+def test_explore_hears_of_a_target_nobody_has_asked(tmp_path):
+    assert "target-without-claim" not in gaps(write_graph(tmp_path / "tested", HEALTHY), "explore")[1]
+    graph = bend("BR-002", links=["informed-by → CFD-002, BR-001"])  # one interview and a rule are no claim
+    graph["BR-001"]["links"] = []                                     # nor is a Product Type rule a target
+    root = write_graph(tmp_path / "untested", graph)
+    assert gaps(root, "explore")[1]["target-without-claim"] == ["BR-002"]
+    text = run("--repo", str(root), "orient", "--for", "explore").stdout
+    assert text.index("BR-002: Title of BR-002") < text.index("Claims with a Next Target")
+    graph["BR-002"]["links"] = ["informed-by → CFD-001"]
+    graph["CFD-001"]["fields"]["Status"] = "Rejected"
+    assert gaps(write_graph(tmp_path / "claim-gone", graph), "explore")[1]["target-without-claim"] == ["BR-002"]
+    graph["BR-002"]["fields"]["Status"] = "Rejected"
+    assert "target-without-claim" not in gaps(write_graph(tmp_path / "rule-gone", graph), "explore")[1]
+
+
 def test_claims_ready_to_raise_are_a_gap_and_never_a_finding(tmp_path):
     settled = write_graph(tmp_path / "settled", HEALTHY)  # every claim states what it has earned
     graph = bend("CFD-013", Confidence="1/5 (two records)")
@@ -595,6 +693,18 @@ def test_shape_hears_which_rules_are_missing(tmp_path):
     assert gaps(root, "shape")[1] == {"no-product-type": ["CFD-001"], "no-target": ["CFD-001"]}
     text = run("--repo", str(root), "orient", "--for", "shape").stdout
     assert "No Target rule from Decide yet to shape these by: CFD-001" in text
+
+
+def test_shape_hears_of_a_missing_metric_before_features(tmp_path):
+    graph = bend("KPI-001", Status="Rejected")
+    graph["CFD-014"] = bend("CFD-013", links=["derived-from → CFD-099"])["CFD-013"]
+    root = write_graph(tmp_path / "gone", graph)
+    assert list(gaps(root, "shape")[1].items()) == [
+        ("no-metric", ["CFD-013", "CFD-014", "FEA-001"]), ("value-without-feature", ["CFD-014"])]
+    assert "No Metric yet to judge these by: CFD-013, CFD-014, FEA-001" in \
+        run("--repo", str(root), "orient", "--for", "shape").stdout
+    nothing_shaped = {k: v for k, v in HEALTHY.items() if k not in ("CFD-013", "FEA-001", "KPI-001", "UJ-001")}
+    assert "no-metric" not in gaps(write_graph(tmp_path / "early", nothing_shaped), "shape")[1]
 
 
 def test_a_value_built_on_an_interview_answers_the_problem_it_supports(tmp_path):

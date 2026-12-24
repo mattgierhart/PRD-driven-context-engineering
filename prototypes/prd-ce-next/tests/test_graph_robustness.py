@@ -241,9 +241,9 @@ def test_an_epic_link_needs_no_backticks(tmp_path):
 def test_a_required_link_must_reach_a_live_record(tmp_path, rid, links, rule):
     graph = bend(rid, links=[link.format("BR-999") for link in links])
     assert (rid, rule) in rules(write_graph(tmp_path / "missing", graph))
-    graph = bend(rid, links=[link.format("BR-002") for link in links])
+    graph = bend(rid, links=[link.format("BR-001") for link in links])
     assert (rid, rule) not in rules(write_graph(tmp_path / "live", graph))
-    graph["BR-002"]["fields"]["Status"] = "Rejected"
+    graph["BR-001"]["fields"]["Status"] = "Rejected"
     assert (rid, rule) in rules(write_graph(tmp_path / "rejected", graph))
 
 
@@ -489,3 +489,53 @@ def test_output_survives_a_console_that_is_not_utf8(tmp_path):
         out = subprocess.run([sys.executable, str(SCRIPT), "--repo", str(root), command], capture_output=True,
                              env=dict(os.environ, PYTHONIOENCODING="cp1252"))
         assert out.returncode == 0 and "→" in out.stdout.decode("utf-8")
+
+
+# ----------------------------------------------------------------------------- nothing is cut silently
+
+
+def many_claims(root, count):
+    """`count` claims at 1/5 that each earned 2/5, so every list `orient` prints is as long."""
+    ids = [f"CFD-{n:03d}" for n in range(1, count + 1)]
+    links = [f"`supports → {', '.join(ids)}`"]
+    body = "".join(rec(i, "Problem", "1/5", links=["`requires → CFD-777`"]) for i in ids)
+    return project(root, FEEDBACK=body + rec("CFD-100", links=links) + rec("CFD-101", links=links))
+
+
+def test_a_cut_list_says_so(tmp_path):
+    root = str(many_claims(tmp_path / "long", 9))
+    text = run("--repo", root, "orient", "--for", "explore").stdout
+    # Claims, open threads, and the notes under the two gaps; the IDs themselves are all there.
+    assert text.count("8 of 9 shown; add `--limit 9`") == 4 and "CFD-008, CFD-009\n" in text
+    text = run("--repo", root, "related", "title").stdout
+    assert text.count("matched 1/1") == 8 and text.endswith("  8 of 11 shown; add `--limit 11`\n")
+    assert "3 of 11 shown" in run("--repo", root, "related", "title", "--limit", "3").stdout
+    for command in (["orient", "--for", "explore", "--limit", "9"], ["related", "title", "--limit", "11"]):
+        assert "shown; add" not in run("--repo", root, *command).stdout
+    short = str(many_claims(tmp_path / "short", 8))
+    assert "shown; add" not in run("--repo", short, "orient", "--for", "explore").stdout
+
+
+def test_json_holds_every_match_unless_a_limit_is_asked_for(tmp_path):
+    root = str(many_claims(tmp_path, 9))
+    size = lambda *extra: len(json.loads(run("--repo", root, "--json", "related", "title", *extra).stdout))
+    assert (size(), size("--limit", "3")) == (11, 3)
+    assert len(json.loads(run("--repo", root, "--json", "orient", "--limit", "3").stdout)["claims"]) == 9
+    for command in (["orient"], ["related", "title"]):
+        assert run("--repo", root, *command, "--limit", "0").returncode == 2
+
+
+@pytest.mark.parametrize("command,code", [
+    (["related", "title"], 0), (["orient"], 0), (["check"], 1), (["delta", "--against", "."], 0),
+    (["--json", "related", "CFD-404"], 1), (["--json", "delta", "--since", "nope"], 2)])
+def test_a_reader_that_stops_early_is_no_error(tmp_path, command, code):
+    """`related yard | head` once printed a traceback. The exit code is still the command's own."""
+    root = project(tmp_path, FEEDBACK=rec("CFD-001", "Problem", "5/5"))
+    reader, writer = os.pipe()
+    os.close(reader)
+    try:
+        out = subprocess.run([sys.executable, str(SCRIPT), "--repo", str(root), *command], cwd=root,
+                             stdout=writer, stderr=subprocess.PIPE, text=True)
+    finally:
+        os.close(writer)
+    assert out.returncode == code and "Traceback" not in out.stderr and "BrokenPipe" not in out.stderr

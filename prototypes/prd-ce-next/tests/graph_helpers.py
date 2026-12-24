@@ -34,22 +34,23 @@ def _evidence(n: int) -> dict:
 
 
 _CHOICE = dict(Reversibility="Easy", Review_Trigger="On 2027-03-01", Next_Target="more")
+FOR_WHOM = "designed-for → BR-002"  # the Target rule, which every Shape record names
 
 HEALTHY: Dict[str, dict] = {
-    "PER-001": _record("Persona", ["informed-by → CFD-002, CFD-003"]),
+    "PER-001": _record("Persona", ["informed-by → CFD-002, CFD-003", FOR_WHOM]),
     "CFD-001": _record("Problem", [], Next_Target="more", Who="a", Pain="b", Cost="c", Why_Now="d",
                        What_Is_Impossible="e"),
     "CFD-002": _evidence(2),
     "CFD-003": _evidence(3),
-    "CFD-013": _record("Value", ["derived-from → CFD-001", "supported-by → CFD-002, CFD-003"],
+    "CFD-013": _record("Value", ["derived-from → CFD-001", "supported-by → CFD-002, CFD-003", FOR_WHOM],
                        Next_Target="more", Framing="Negative Removal", Value_Unit="minutes a week",
                        Desire_Tier="3 (asked for it)"),
-    "KPI-001": _record("Metric", ["informed-by → CFD-002, CFD-003"], Baseline="90", Target="5",
+    "KPI-001": _record("Metric", ["informed-by → CFD-002, CFD-003", FOR_WHOM], Baseline="90", Target="5",
                        Window="30 days", Kill_Threshold="above 30", Feeds_Decision="keep building or stop"),
-    "FEA-001": _record("Feature", ["derived-from → CFD-013", "designed-for → KPI-001"],
+    "FEA-001": _record("Feature", ["derived-from → CFD-013", "designed-for → KPI-001", FOR_WHOM],
                        Class="Outcome", Priority="P0", Next_Target="more"),
     "UJ-001": _record("Journey", ["designed-for → PER-001, KPI-001", "requires → FEA-001",
-                                  "derived-from → CFD-013"],
+                                  "derived-from → CFD-013", FOR_WHOM],
                       Kind="Core", Trigger="a price changes", Value_Moment="every screen shows it"),
     "BR-001": _record("Rule", ["informed-by → CFD-001", "constrains → FEA-001"], Kind="Product Type", **_CHOICE),
     "BR-002": _record("Rule", ["informed-by → CFD-001"], Kind="Target", **_CHOICE),

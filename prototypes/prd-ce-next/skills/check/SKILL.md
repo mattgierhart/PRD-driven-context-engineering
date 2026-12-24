@@ -13,9 +13,8 @@ metadata:
 
 # Check
 
-Check is the PRD-CE verb for stopping at a hand-off and asking: can these records carry the next move?
-It gives one verdict, what to fix first, and who fixes it. It writes nothing: no record, no yes, no
-report file. A script finds the problems; the person judges them.
+Stop at a hand-off and ask: can these records carry the next move? Give one verdict, what to fix first,
+and who fixes it. Check writes nothing: no record, no yes, no report file. A script finds the problems; the person judges them.
 
 ## Pick a playbook
 
@@ -24,7 +23,7 @@ report file. A script finds the problems; the person judges them.
 | Know whether to go on, or not yet | [gate-review](playbooks/gate-review.md) |
 | Know what is broken or weak in the records | [graph-health](playbooks/graph-health.md) |
 
-If you cannot tell which, ask: "Do you want a go or no-go, or a health check of the records?" Not for Check:
+Cannot tell? Ask: "Do you want a go or no-go, or a health check of the records?" Not for Check:
 "is this epic done" to Build, "is this claim true" to Explore, "which option do we take" to Decide.
 
 ## The loop
@@ -36,8 +35,8 @@ If you cannot tell which, ask: "Do you want a go or no-go, or a health check of 
    `python3 "${CLAUDE_SKILL_DIR}/scripts/verdict.py" --to <verb>`
 
    Add record IDs to judge one slice (`--to learn EPIC-01`).
-2. **Pick** the playbook and the depth. **Quick**, when they are short of time: the first four lines,
-   and say you skipped the rest. **Standard** (default): also the questions no script can answer.
+2. **Pick** the playbook and the depth. **Quick**, when they are short of time: the first four lines
+   and one question, under 220 words; say you skipped the rest. **Standard** (default): also the questions no script can answer.
    **Deep**: also graph-health.
 3. **Work.** Tell them the first four lines at once. If the script asks whether the product is already
    live, ask that first. Run `related <ID>` on the top items and open each record at the line it prints.
@@ -49,7 +48,7 @@ If you cannot tell which, ask: "Do you want a go or no-go, or a health check of 
 ```
 <PASS | WARN | BLOCK>: <the move>. <Nothing found against it, so you decide | Not yet | Stop>
 Why: <the record, and what is wrong with it in plain words>
-Fix first: <one action> → <verb>
+Fix first: <the script's fix> → <verb>
 Weakest point: <the script's line: a claim and its score, or a choice and the evidence behind it>
 
 Then: <at most two more, each with its cause and its verb>
@@ -59,7 +58,7 @@ Left out: <errors outside the move, by record; an old readiness report>
 Nothing was changed.
 ```
 
-Leave out empty lines in the second half, but keep the last. Line 1 keeps what the script says about
+Leave out empty lines, but keep the last. Line 1 keeps what the script says about
 features not yet accepted.
 
 With the report, offer at most one choice prompt (`AskUserQuestion` in Claude Code), or its choices as the
@@ -68,15 +67,15 @@ verb; it accepts no record.
 
 ## Ground rules
 
-- **The script gives the verdict.** Repeat its word. Never round it up or grade by feel.
-  There is no conditional pass: that is a WARN.
+- **The script gives the verdict.** Open with its word for the real records, never with "Yes" or a
+  scratch copy's PASS. There is no conditional pass.
 - **No printed verdict, no verdict.** If the script fails, report the error and stop. An earlier verdict
-  or readiness report is no substitute. `NO VERDICT NEEDED` means go ahead.
+  is no substitute. `NO VERDICT NEEDED` means go ahead.
 - **PASS is not permission.** They decide. New records start `Proposed`. They become `Accepted` or
   `Rejected` on the person's word, and another verb writes that.
 - **A choice has no score.** Say what is behind it, in the script's words: `evidence behind it 2/5 (CFD-012)`.
-- **Already live?** A project may start in the middle. Give the script's line for `PRD.md` in a code
-  block, their words in it, for the next verb.
+- **Already live?** A project may start in the middle, but it stays BLOCK until the script's line is in
+  `PRD.md`. Give that line in a code block, their words in it, for the next verb.
 - **A demo closed untested** stays a WARN. Ask: "Does it touch money, safety, personal data or a login?" If
   so, the test comes first.
 - **WARN means not yet.** They fix it, or accept the risk in their own words. It stays WARN.
@@ -87,7 +86,7 @@ verb; it accepts no record.
 - **No score for the project,** and none borrowed from the readiness report.
 - **A floor, not a target.** PASS says the records hold together, not that the product is good.
 - **What you notice by reading is a question,** never a finding.
-- **Never run `readiness.py run`.** It deletes the last report first. The person may run it.
+- **Never run `readiness.py run`.** It deletes the last report first.
 - **Advise, do not police.** A new project blocks: nothing is there yet. Say so once.
 
 ## Tools

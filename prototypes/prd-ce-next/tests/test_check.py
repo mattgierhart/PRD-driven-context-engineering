@@ -160,7 +160,7 @@ def test_the_first_three_lines_say_whether_why_and_what_first(tmp_path):
     assert lines[3].startswith("Weakest point: 2/5 on CFD-001")  # worth what it earns, not what it states
     lines = text(write_graph(tmp_path / "b", untyped("Rule", "Feature")), "--to", "build")
     assert lines[1].startswith("Why: there is no Product Type rule and no Target rule yet.")
-    assert lines[2] == "Fix first: write the Product Type rule and Target rule → Decide. Then Shape, then Build."
+    assert lines[2] == "Fix first: write the Product Type rule and Target rule → Decide. Then Shape, then Build: 3 moves in all."
     assert text(write_graph(tmp_path / "c", change("KPI-001", drop="Window")), "--to", "decide")[0].endswith("Not yet.")
 
 
@@ -1604,7 +1604,7 @@ def test_check_records_no_yes_and_offers_one_prompt_at_most():
     door = flat(text_of("SKILL.md"))
     assert "AskUserQuestion" not in re.search(r"^allowed-tools: (.*)$", text_of("SKILL.md"), re.M).group(1)
     assert "at most one choice prompt" in door and "Never when they are short of time" in door
-    assert "it accepts no record" in door and "It writes nothing: no record, no yes, no report file" in door
+    assert "it accepts no record" in door and "Check writes nothing: no record, no yes, no report file" in door
 
 
 def test_the_words_know_what_his_answers_changed():

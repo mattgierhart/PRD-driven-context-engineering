@@ -359,7 +359,7 @@ def missing_records(project: Project, move: str, named: List[str], scope: Scope)
         if old:
             which = f"one of {some(old, 3)}" if old[1:] else old[0]
             fix += f"; or if {which} already says it, give it {mine[0].type_line}"
-        lack(what, fix, verb, ", then ".join(then) if then[1:] else "")
+        lack(what, fix, verb, f"{', then '.join(then)}: {len(then) + 1} moves in all" if then[1:] else "")
     if move == "learn" and named and not out:
         early = [e for e in scope.epics if e.status not in DONE and e.value("state")]
         if early or not scope.epics:
@@ -438,6 +438,7 @@ FIXES = {  # what to do about each rule, in one line. Line 2 of the output says 
     "unread-status": "write Proposed, Accepted, Rejected or Superseded",
     "said-twice": "keep the line that is true today, and take the other out",
     "unknown-type": "use one of the protocol's types", "wrong-home": "give it the right prefix, in the file that owns it",
+    "other-file": "move it to the file this project keeps those records in",
     "epic-without-specs": "link the features and journeys it builds",
     "complete-untested": "write any test it lacks, run them all and record the Result, or reopen the epic",
     "complete-open-boxes": "finish them, or move what the person cut to Out of Scope",
@@ -580,7 +581,8 @@ def weakest_point(project: Project, ids: Iterable[str]) -> dict:
     met = weak and earned[weak[0]] > low  # what its Next Target asks for may be on file already
     return {"confidence": low, "ids": weak, "choices": bare,
             "behind": sg.behind_words(graph, graph.records[bare[0]]) if bare else "",
-            "next_target": graph.records[weak[0]].fields.get("next_target") if weak and not met else None}
+            "next_target": graph.records[weak[0]].fields.get("next_target", "").rstrip(".") if weak and not met else None,
+            "on_file": sg.earned(graph, graph.records[weak[0]])[1] if weak and not met else None}
 
 
 def ask_about(project: Project, move: str, named: List[str], scope: Scope) -> List[dict]:
@@ -840,7 +842,8 @@ def show(result: dict, limit: int) -> str:
         out.append("Earlier on the path: " + "; ".join(
             f"{p['move'].title()} is {p['verdict']} ({p['first']} → {who(p)})" for p in before) + ".")
     if result["weakest"]["next_target"]:
-        out.append(f"To raise {result['weakest']['ids'][0]}: {result['weakest']['next_target']}")
+        out.append(f"To raise {result['weakest']['ids'][0]}: {result['weakest']['next_target']}. On file: "
+                   f"{result['weakest']['on_file']}")
     scored = [f["id"] for f in result["noted"] if f["rule"] == "choice-scored"]
     if scored:
         out.append(f"Noted: {some(scored)} still {'have' if scored[1:] else 'has'} a **Confidence:** line. Only evidence and claims "

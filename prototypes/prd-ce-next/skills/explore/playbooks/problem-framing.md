@@ -45,7 +45,7 @@ Ask one or two at a time. The order matters: each answer sharpens the next quest
    the category, a shift in buyer behavior. "It has always been bad" means no urgency.
 6. **"What can't they do because of this?"** The opportunity cost often carries the value story
    (flash promotions they cannot run, audits they cannot pass in time).
-7. **"What would tell us we are wrong?"** Write the answer down as a kill signal on the claim.
+7. **"What would tell us we are wrong?"** Write the answer down as the claim's `Kill Criteria`.
 
 ## 3. Research moves by gap
 
@@ -95,7 +95,7 @@ cause]; [trigger] makes it urgent now; today's options fail because [gap].**
 ## 6. What to write
 
 - **One `Problem` claim** with the five element fields (`Who`, `Pain`, `Cost`, `Why Now`,
-  `What Is Impossible`), a one-sentence statement, and a kill signal in `Next Target` or prose.
+  `What Is Impossible`), a one-sentence `### Statement`, and `Kill Criteria`.
 - **One `Observation` per source signal**, with the verbatim quote, link, tier, and the pain
   dimensions it holds. Link each with `supports →` the Problem, or `contradicts →` it.
 - Desk research alone rarely earns more than 2/5. The usual Next Target is interviews: hand off to
@@ -113,12 +113,18 @@ research moves, the graph gains:
 - **Status:** Proposed
 - **Confidence:** 2/5 (two public observations, no interviews yet)
 - **Next Target:** Would move to 3/5 if three in-segment owners describe a specific recent update
-- **Source:** Desk research, December 2026 (CFD-002, CFD-003)
+- **Source:** Desk research, 2026-12-02 (CFD-002, CFD-003)
 - **Who:** Cafés, gyms, and shops with 1 to 10 screens and no IT staff
 - **Pain:** Updates mean walking USB sticks to each screen; no scheduling; no central control
 - **Cost:** 15–30 minutes per update cycle per site (CFD-002), before missed promotions
 - **Why Now:** $30 streaming sticks make cheap screens common; owners now run more of them
+- **Kill Criteria:** Three of five in-segment owners recall no recent update that cost them time or sales
 - **What Is Impossible:** Daypart menus and same-day promotions
+
+### Statement
+
+Small venues that run a few screens update them by hand, one screen at a time, which costs time every
+week and rules out time-sensitive content.
 
 ### Relationships
 

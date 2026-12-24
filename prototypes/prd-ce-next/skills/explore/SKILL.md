@@ -69,12 +69,12 @@ Hand-offs: <anything for Decide or Shape, such as a positioning rule to consider
 - **Past behavior over opinion.** What people did last time outranks what they say they would do.
   Compliments and feature requests are not validation.
 - **The graph, not a document.** Do not write reports, summaries, or session notes into `SoT/`.
-- **One finding per record.** Split a source into several records when it holds several pain
-  dimensions; link them.
+- **One evidence record per source.** Name every pain the source holds in that record. Never split a
+  source to gain support.
 - **Never pad.** Do not add links, duplicate records, or raise confidence to clear a score. If
   `check` says a claim is over-claimed, lower it or go get evidence.
-- **Ask before changing accepted records.** Proposed records are yours to edit; accepted ones are
-  the person's.
+- **Ask before changing accepted records.** Proposed records are yours to edit; accepted ones,
+  and the evidence under them, are the person's.
 
 ## Tools
 

@@ -322,6 +322,8 @@ GRADED = [
     ("shape-journey-from-graph", JOURNEYS, re.sub("A price changes.*", "She opens the app", STORY["UJ-001"]),
      "trigger-is-an-event"),
     ("shape-journey-from-graph", JOURNEYS, TARGET.sub("`designed-for → PER-001", STORY["UJ-002"]), "names-the-target"),
+    ("shape-journey-from-graph", JOURNEYS, STORY["UJ-003"].replace("`depends-on → UJ-002", "`depends-on → UJ-002, UJ-001"),
+     "recovery-waits-for-no-journey-it-repairs"),
 ]
 
 

@@ -1,0 +1,195 @@
+# Playbook: build, buy, or reuse
+
+For each capability the features need, settle whether to reuse it, buy it, connect to it, or build it.
+Run it once the first features exist, before anyone plans the build. It ends in one Decision for each
+capability that matters. Many need none.
+
+## Contents
+
+1. Read first
+2. Questions to ask, in order
+3. Sort each capability
+4. Cost, compliance, and the way out
+5. Score only a real contest
+6. Tripwires and what good looks like
+7. What to write
+8. Worked example
+
+## 1. Read first
+
+Discover before you evaluate: the most expensive mistake is re-evaluating technology that already works.
+Run `related` on the features in scope and read every Decision on record.
+
+- **No features yet:** stop and hand off to Shape. A capability no feature needs gets no decision.
+- **Record a choice** when it moves cost by more than 20%, touches security, breaks an accepted rule, or
+  is hard to undo. Leave the rest to whoever builds.
+
+<!-- MATT: which technical choices you leave out of the record on purpose -->
+
+## 2. Questions to ask, in order
+
+What we have, what limits us, what we need, then options. That way nobody scores a settled choice.
+
+1. **"I found these decisions: [list]. Are these still current? Any changes since?"** With none on record:
+   "What do we already run, own, or pay for that touches this?" Then: "Who operates it? Same team or different?"
+2. **"What are we not free to choose?"** Ask before naming any option: a vendor we must use, a regulated
+   industry (healthcare, finance, government), what the team can operate, a budget ceiling.
+3. **"What technical capability does this feature require?"** Ask it per feature. Do not walk a checklist of
+   layers.
+4. **"Do we already run this? Does every product need it? Is it why users choose us?"** Per capability. The
+   first yes sorts it: reuse, buy, build.
+5. **Heading for Build: "What have you never built before? What could take 10x longer than you expect?"**
+6. **Heading for Buy: "What happens if they raise the price 10x? What's your fallback if they are down?"**
+   The answers give Reversibility and the Review Trigger.
+7. **Still undecided: "What must we learn, how will we measure it, and by when do we take the default?"**
+
+<!-- MATT: what you ask an engineer who wants to build something everyone else buys -->
+
+## 3. Sort each capability
+
+**Reuse, then a vendor you are committed to, then two or three others, then build custom.** Default to
+Buy for everything that isn't a core differentiator.
+
+| What you hear | Points to |
+|---------------|-----------|
+| "We already run this for…" · "The team already operates and understands this" · "Switching would cost more than keeping" | Reuse |
+| "Every product needs this" · "Multiple proven solutions exist" · "We'd just be recreating what vendors already built" | Buy |
+| Users expect the connection, or the data lives elsewhere | Integrate |
+| "This is why users choose us over competitors" · "No existing solution fits our specific need" · "We need to change this weekly based on learning" | Build |
+
+| Situation | Kind, and what the record adds |
+|-----------|--------------------------------|
+| What we have covers it | Reuse: where it comes from, its state today, shared or separate, added cost |
+| It covers 80% | Reuse, and name what you will add. Never swap it for something marginally better |
+| It is wrong for this: other scale, compliance, or speed | Buy, Integrate, or Build: what it replaces and why, `supersedes →` the old record |
+| Nothing exists | Try Buy, then Build |
+| Several good options, a big commitment, no proof | Still Proposed. Kind is the default; numbers that settle it go in the Next Target, the deadline in the Review Trigger |
+
+**Before accepting a reuse,** see it work for this use, and ask its owner whether it is still maintained.
+
+**Undecided is a test with an end,** never "we'll figure it out". For example: "default to the database
+we run, unless search takes over 200 ms at 10 million items; decide by 2027-02-01".
+
+## 4. Cost, compliance, and the way out
+
+- **Compliance is pass or fail,** checked before cost or fit. No score buys it back.
+- **Write two costs: now, and at 10x.** Choose on today's. The 10x number only shows which door will be hard
+  to walk back through. "TBD" is not a cost; it blows up during the build.
+- **Buy speed first.** In a first version, $200 to $300 a month that needs no care often beats $50 a month
+  that needs constant upkeep (working numbers, uncalibrated). Cut costs after people clearly want it.
+- **Say how you would leave.** Data you can take with you: Easy. Moderate switching cost: Costly.
+  Effectively locked in: One-way. Standard formats keep a door open.
+- **A Buy may be temporary.** Say so, and set the trigger at the usage that would make you look again.
+
+## 5. Score only a real contest
+
+Use this when two or more options are still standing. Score each 1 to 5, multiply, and add.
+
+| Criterion | Weight | 5 | 3 | 1 |
+|-----------|--------|---|---|---|
+| Fit | 25% | No gaps | Some limits | Poor |
+| Cost at scale | 20% | Negligible | Moderate | Prohibitive |
+| Effort to connect | 20% | Under a day (4: 1 to 3 days) | A week (2: 2 weeks or more) | A major project |
+| Lock-in | 15% | Easy to leave | Moderate cost | Locked in |
+| Maturity | 10% | Battle-tested | Stable | Immature |
+| Support | 10% | Excellent | Adequate | None |
+
+The score informs your recommendation. It does not make it.
+
+## 6. Tripwires and what good looks like
+
+| Trap | Signal | Fix |
+|------|--------|-----|
+| Starting from zero | "Pick a framework" when one is running | Ask question 1 again |
+| Resume-driven choice | "Let's use [new thing]" | Boring technology for anything that isn't why users choose us |
+| Build everything | No Buy or Integrate on record | "Is this really a differentiator?" |
+| Buy everything | No Build on record | Something must be ours, or there is nothing to choose us for |
+| Endless research | Every item still open | Time-box it and set the default |
+| Cheapest first | "The cheapest database" for a first version | Speed and quality first |
+| Cost blindness | A Buy with no price | Today's price and the 10x price |
+| Built for a crowd | "We need it to scale" | Design for 10x today, not 1000x |
+
+Good looks like: every decision names the feature it serves, at least two alternatives with why not, and a
+Build you can defend as the reason users choose you.
+
+## 7. What to write
+
+- **One Decision per capability.** `constrains →` the features it serves; `informed-by →` the evidence or
+  rule behind it. Options carry the alternatives and both costs. A vendor's price gets its page and the
+  date you read it.
+- **What we already run** goes in `Source` and Options with the file or invoice named. It lends no
+  confidence. If that matters, hand Explore an Observation to write.
+- **Hand-off to Build:** the test or spike a Next Target names.
+- **Nothing to write** when the choice is cheap, safe, and easy to undo.
+
+## 8. Worked example
+
+The features: one change on every screen (FEA-001), offline screens (FEA-003), pairing by code (FEA-005).
+
+```markdown
+## TECH-001 | The owner's own streaming stick is the player
+
+- **Type:** Decision
+- **Kind:** Reuse
+- **Status:** Proposed
+- **Confidence:** 1/5 (one owner; CFD-009 retells CFD-006)
+- **Next Target:** Would move to 2/5 if sticks of two makes keep the last screen up through a day offline
+- **Source:** Decide session, 2026-12-18
+- **Reversibility:** Easy (one $30 device per screen, no data on it)
+- **Review Trigger:** A stick goes blank or stale offline in a venue; check on 2027-01-31
+
+### Options
+
+- **Reuse the stick (recommended).** It runs a boutique's screen today; one per screen, never
+  shared. We add our player app. No cost to us now or at 10x. Gives up control of the hardware.
+- **Sell a signage player.** One known device, but stock and shipping before the first sale.
+- **Do nothing.** The USB round stays.
+
+### Relationships
+
+- `informed-by → CFD-006, CFD-009`
+- `constrains → FEA-001, FEA-003, FEA-005`
+
+## TECH-002 | We buy sign-in and hosting
+
+- **Type:** Decision
+- **Kind:** Buy
+- **Status:** Proposed
+- **Confidence:** 1/5 (follows from BR-001; no evidence of its own)
+- **Next Target:** Would move to 2/5 if two pilot owners sign in and publish without help
+- **Source:** Decide session, 2026-12-18; vendor price page read the same day (fictional)
+- **Reversibility:** Costly (every owner would have to sign in again)
+- **Review Trigger:** The bill passes $250 a month; check on 2027-06-18
+
+### Options
+
+- **Buy (recommended).** $25 a month for ten venues, $250 for a hundred. Gives up control of outages.
+- **Build.** Weeks on something no owner chooses us for.
+
+### Relationships
+
+- `informed-by → BR-001`
+- `constrains → FEA-001, FEA-005`
+
+## TECH-003 | We build the step that puts one change on every screen
+
+- **Type:** Decision
+- **Kind:** Build
+- **Status:** Proposed
+- **Confidence:** 2/5 (rests on CFD-012)
+- **Next Target:** Would move to 3/5 if five owners with 3+ screens describe the same need (CFD-012)
+- **Source:** Decide session, 2026-12-18
+- **Reversibility:** Costly (every screen depends on it)
+- **Review Trigger:** A tool we could buy does this with no screen minimum; check on 2027-03-15
+
+### Options
+
+- **Build (recommended).** It is why owners would choose us. Slow venue wifi is the part that could
+  take 10x longer.
+- **Buy.** Slides reach one screen at a time (CFD-009); SignStack needs ten (CFD-007).
+
+### Relationships
+
+- `informed-by → CFD-012`
+- `constrains → FEA-001`
+```

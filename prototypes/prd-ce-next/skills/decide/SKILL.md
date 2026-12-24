@@ -62,12 +62,12 @@ These need only the loop:
 
    **Add a short pre-mortem** for a Costly or One-way choice, a product type, a target, or "what could go
    wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, the
-   likeliest named, yours marked. Each becomes the Review Trigger, a question for Explore after
+   likeliest named, yours marked. Each becomes, or already is, the Review Trigger, a question for Explore after
    `Still missing:`, a limit for Shape in the Statement, or an accepted risk. Tell them where
    each is now.
 4. **Write, check, ask.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    Reconcile with the rules on record, take the ID from `next-id`, write it `Proposed` with no score, run
-   `check`, and fix every error. Then show your pick and the other options, what it limits, how to
+   `check`, and fix every error. Show your pick, the other options, what it limits, how to
    undo it, the Review Trigger, what is missing or still `Proposed` under it, and the evidence behind it in
    the script's words (`related <ID>`).
 
@@ -99,4 +99,4 @@ Hand-offs: <for Explore, Shape or Build>
 ## Ground rules
 
 - **Easy to undo? Decide today.** One-way on 2/5 or less: first look for a version they can undo.
-- **Never invent evidence.** Meet a hunch with "What makes you say that?", and name what would test it.
+- **Never invent evidence.** Meet a hunch with "What makes you say that?"; name what would test it.

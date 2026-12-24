@@ -14,7 +14,7 @@ template_state: active
 - **Decided By:** Founder, 2026-12-15: "Yes. Undercut, and keep it small."
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
-- **Review Trigger:** Chainboard drops its ten-screen minimum or matches our price; check on 2027-03-15
+- **Review Trigger:** Chainboard drops its ten-screen minimum or matches our price; check on 2027-03-15 (suggested)
 
 ### Statement
 
@@ -26,7 +26,7 @@ We are building an Undercut because Chainboard bills every venue for at least te
   nothing only chains need
 - **Do not measure:** feature count, broad market share
 
-Still missing: Chainboard's revenue, our margin at $80, a third direct competitor.
+Still missing: Chainboard's revenue, our margin at $80 a month, a third direct competitor.
 
 ### Options
 
@@ -49,7 +49,7 @@ Still missing: Chainboard's revenue, our margin at $80, a third direct competito
 - **Decided By:** Founder, 2026-12-15: "Yes. Cafés and gyms first."
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
-- **Review Trigger:** Chainboard drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15
+- **Review Trigger:** Chainboard drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15 (suggested)
 
 ### Statement
 

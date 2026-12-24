@@ -23,7 +23,7 @@ template_state: active
 
 We are building an Undercut because Chainboard bills every venue for ten screens (CFD-007).
 
-Still missing: Chainboard's revenue, our margin at $80.
+Still missing: Chainboard's revenue, our margin at $80 a month.
 
 ### Options
 

@@ -1,6 +1,7 @@
 """Tests for the six-verb record types, checks, gaps and homes in shared/scripts/sot_graph.py.
 
 @verifies P6-015 (prototype: record types, checks and gaps for all six verbs)
+@verifies P6-016 (prototype: the checks and gaps that Build and Learn rest on)
 """
 from __future__ import annotations
 
@@ -91,6 +92,15 @@ BROKEN = [
     ("unsigned-rejection", "TECH-001", dict(Status="Rejected (withdrawn)")),
     ("invalid-value", "TEST-001", dict(Result="Failed, 2027-01-20")),  # never a quiet miss of failing-test
     ("failing-test", "TEST-001", dict(Result="Failing, 2027-01-20")),
+    ("undated-result", "TEST-001", dict(Result="Passing")),
+    ("undated-result", "TEST-001", dict(Result="Failing since Monday")),
+    ("complete-untested", "EPIC-01", dict(State="Complete")),
+    ("invalid-value", "CFD-016", dict(Channel="Email")),
+    ("invalid-value", "CFD-016", dict(Disposition="Implement")),
+    ("invalid-value", "CFD-015", dict(Against_Target="Hit")),
+    ("expected-field", "CFD-016", dict(drop="Channel")),
+    ("expected-field", "CFD-015", dict(drop="Against Target")),
+    ("kill-threshold-hit", "CFD-015", dict(Against_Target="Kill threshold hit")),
 ]
 
 
@@ -240,6 +250,200 @@ def test_a_failing_test_is_an_error_once_its_epic_is_complete(tmp_path):
     assert failing("from-the-epic", "Complete", "Failing", "FEA-001", "EPIC-01") == [("TEST-001", "error")]
     for n, result in enumerate(("Passing, 2027-01-20", "Not run")):
         assert failing(f"quiet-{n}", "Complete", result) == []
+
+
+# ----------------------------------------------------------------------------- work marked done
+
+
+def finished(state="Complete", **results):
+    """The healthy graph with EPIC-01 in this State, and these Results for TEST_001 and TEST_002."""
+    graph = bend("EPIC-01", State=state)
+    for rid, result in results.items():
+        graph[rid.replace("_", "-")]["fields"]["Result"] = result
+    return graph
+
+
+PASSED = "Passing, 2027-01-19"
+
+
+@pytest.mark.parametrize("results,severity,says", [
+    (dict(TEST_001=PASSED, TEST_002=PASSED), None, ""),
+    (dict(TEST_001=PASSED), "warn", "TEST-002 never ran; run it, or reopen the epic"),
+    (dict(), "error", "TEST-001, TEST-002 never ran; run them"),
+    (dict(TEST_001="Passed, 2027-01-19"), "error", "the Result of TEST-001, TEST-002 says neither"),
+    (dict(TEST_001="Failing, 2027-01-19", TEST_002="Failing, 2027-01-19"), None, ""),  # failing-test says it
+])
+def test_a_complete_epic_needs_tests_that_ran(tmp_path, results, severity, says):
+    hits = found(write_graph(tmp_path / "done", finished(**results)), "complete-untested")
+    assert [(f.id, f.severity) for f in hits] == ([("EPIC-01", severity)] if severity else [])
+    assert not says or says in hits[0].message
+    for state in ("Planned", "In Progress", "Testing"):
+        assert not found(write_graph(tmp_path / state, finished(state, **results)), "complete-untested")
+
+
+def test_a_complete_epic_with_no_test_at_all(tmp_path):
+    graph = {k: v for k, v in finished().items() if not k.startswith("TEST-")}
+    hits = found(write_graph(tmp_path / "none", graph), "complete-untested")
+    assert hits[0].severity == "error" and "no test checks what it built" in hits[0].message
+    graph["TEST-003"] = bend("TEST-002", links=["verifies → UJ-001"], Status="Rejected", Result=PASSED)["TEST-002"]
+    assert found(write_graph(tmp_path / "retired", graph), "complete-untested")
+    graph["TEST-003"]["fields"]["Status"] = "Accepted"  # one Manual test, passed: no finding, other than the gap
+    root = write_graph(tmp_path / "manual", graph)
+    assert not [f for f in check(root, "EPIC-01", "TEST-003") if f.severity != "info"]
+    assert gaps(root, "build")[1]["spec-without-test"] == ["FEA-001"]
+
+
+def boxed(tmp_path, name, body, state="Complete"):
+    graph = finished(state, TEST_001=PASSED, TEST_002=PASSED)
+    graph["EPIC-01"]["sections"].update(body)
+    return found(write_graph(tmp_path / name, graph), "complete-open-boxes")
+
+
+def test_a_complete_epic_with_open_boxes(tmp_path):
+    slices = "- [x] Pair a screen\n- [ ] Publish: `requires → FEA-001`\n* [ ]\n  1. [ ] Catch up\n- [X] Spike\n- [x](y)"
+    hits = boxed(tmp_path, "open", {"Slices": slices})
+    assert [(f.id, f.severity) for f in hits] == [("EPIC-01", "warn")] and "3 of its boxes" in hits[0].message
+    assert not boxed(tmp_path, "testing", {"Slices": slices}, "Testing")
+    assert not boxed(tmp_path, "ticked", {"Slices": "- [x] Pair a screen"})
+    # The message offers two ways out. Both of them must work, with the box moved along or not.
+    cut = {"Slices": "- [x] Pair a screen", "Out of Scope (cut by the founder)": "- [ ] Catch up\n- Dayparts"}
+    assert not boxed(tmp_path, "cut", cut)
+    assert boxed(tmp_path, "after", dict(cut, Notes="- [ ] One more"))
+
+
+def test_a_result_needs_the_day_it_was_run(tmp_path):
+    for n, result in enumerate((PASSED, "Failing (2027-01-19)", "Not run")):
+        assert not found(write_graph(tmp_path / str(n), finished("Testing", TEST_001=result)), "undated-result")
+    assert not found(write_graph(tmp_path / "retired", bend("TEST-001", Result="Passing", Status="Rejected")), "undated-result")
+
+
+V1_DONE = """# EPIC-07 Billing
+
+> **State**: `Complete`
+
+## Phase A
+
+""" + "- [ ] Load the context\n" * 23 + """
+## Context & IDs
+
+- **Features**: FEA-101
+- `implements → FEA-102`
+"""
+
+
+def test_work_with_no_type_line_is_left_alone(tmp_path):
+    """An older epic, test, reading, feedback, lesson and metric: nothing new to answer for."""
+    untyped = {
+        "TEST-101": ("SoT/SoT.TESTING.md", "**Result**: Passing\n- `verifies → FEA-102`"),
+        "FEA-102": ("PRD.md", "**Status**: Rejected"),
+        "KPI-101": ("README.md", "**Kill Threshold**: under 3 by 2027-01-31"),
+        "CFD-101": ("SoT/SoT.customer_feedback.md", "**Type**: Reading\n**Against Target**: Kill threshold hit\n- `monitors → KPI-101`"),
+        "CFD-102": ("SoT/SoT.customer_feedback.md", "**Type**: Feedback\n**Disposition**: Build\n**Channel**: Twitter"),
+        "CFD-103": ("SoT/SoT.customer_feedback.md", "**Type**: Opportunity\n**Status**: New"),
+        "LL-101": ("SoT/SoT.LESSONS_LEARNED.md", "**Verified**: 2025-01-01"),
+    }
+    (tmp_path / "epics").mkdir()
+    (tmp_path / "epics" / "EPIC-07-billing.md").write_text(V1_DONE, encoding="utf-8")
+    for rid, (rel, body) in untyped.items():
+        (tmp_path / rel).parent.mkdir(exist_ok=True)
+        with open(tmp_path / rel, "a", encoding="utf-8") as f:
+            f.write(f"## {rid}: Older\n\n{body}\n\n")
+    assert set(sg.load_graph(tmp_path).records) == {"EPIC-07", *untyped}
+    assert check(tmp_path) == []
+    assert all(gaps(tmp_path, verb)[1] == {} for verb in sg.VERBS)
+
+
+def test_an_open_epic_stops_when_its_spec_is_retired(tmp_path):
+    def flagged(name, state, *ids, **change):
+        graph = bend("EPIC-01", links=["implements → FEA-004, UJ-001"], State=state)
+        graph["FEA-004"] = bend("FEA-001", **change)["FEA-001"]
+        return [f for f in found(write_graph(tmp_path / name, graph), "rests-on-retired", *ids) if f.id == "EPIC-01"]
+
+    for state in ("Planned", "In Progress", "Testing"):
+        hits = flagged(state, state, Status="Rejected (withdrawn)")
+        assert len(hits) == 1 and hits[0].severity == "warn"
+        assert hits[0].message.startswith("builds FEA-004 (rejected); reread it against what replaced the old record")
+        assert "rescore" not in hits[0].message  # an epic has no score
+    assert flagged("by-spec", "Planned", "FEA-004", Status="Superseded")
+    assert not flagged("done", "Complete", Status="Rejected (withdrawn)")  # built, then retired
+    assert not flagged("in-force", "In Progress")
+
+
+# ----------------------------------------------------------------------------- readings and feedback
+
+
+def killed(**more):
+    """Four strong records support CFD-001, and the pilot's Reading says its stop was reached."""
+    graph = bend("CFD-015", links=["monitors → KPI-001", "contradicts → CFD-001"], Against_Target="Kill threshold hit (2 of 10)")
+    graph["CFD-004"] = graph["CFD-005"] = HEALTHY["CFD-002"]
+    graph["CFD-001"]["fields"].update(more)
+    return graph
+
+
+def test_a_kill_threshold_waits_for_a_choice_and_then_goes_quiet(tmp_path):
+    root = write_graph(tmp_path / "hit", killed())
+    hits = found(root, "kill-threshold-hit")
+    assert [(f.id, f.severity) for f in hits] == [("CFD-015", "warn")]
+    assert "hit the Kill Threshold of KPI-001 (above 30)" in hits[0].message and "informed-by →" in hits[0].message
+    assert gaps(root, "decide")[1]["kill-threshold-hit"] == ["CFD-015"]
+    assert "[warn] CFD-015: hit the Kill Threshold" in run("--repo", str(root), "orient").stdout
+
+    def after(name, rid, link="informed-by → CFD-015", **change):
+        graph = killed()
+        graph[rid] = bend("BR-001", links=[link], Kind="Policy", **change)["BR-001"] if rid == "BR-009" else graph[rid]
+        if rid != "BR-009":
+            graph[rid]["links"].append(link)
+        root = write_graph(tmp_path / name, graph)
+        return bool(found(root, "kill-threshold-hit")), "kill-threshold-hit" in gaps(root, "decide")[1]
+
+    assert after("go-on", "BR-009") == (False, False)      # whichever way the person decides
+    assert after("stop", "TECH-001") == (False, False)
+    assert after("dropped", "BR-009", Status="Rejected") == (True, True)
+    assert after("unrelated", "BR-009", "constrains → CFD-015") == (True, True)
+    assert after("no-choice", "FEA-001") == (True, True)   # a feature decides nothing
+    for name, said in (("met", "Met"), ("short", "Short"), ("early", "Too early")):
+        assert not found(write_graph(tmp_path / name, bend("CFD-015", Against_Target=said)), "kill-threshold-hit")
+    replaced = killed()
+    replaced["CFD-015"]["fields"]["Status"] = "Superseded"
+    assert not found(write_graph(tmp_path / "replaced", replaced), "kill-threshold-hit")
+
+
+def test_support_does_not_outweigh_a_stop_agreed_in_advance(tmp_path):
+    def claim(name, graph):
+        root = write_graph(tmp_path / name, graph)
+        severity = [f.severity for f in found(root, "contested", "CFD-001")]
+        return severity, "CFD-001" in gaps(root, "learn")[1].get("ready-to-raise", [])
+
+    graph = killed(Confidence="2/5 (x)")  # four records at 3/5 would earn it 3/5
+    assert claim("hit", graph) == (["warn"], False)
+    assert "CFD-015 hit the Kill Threshold" in found(tmp_path / "hit", "contested", "CFD-001")[0].message
+    graph["BR-001"]["links"].append("informed-by → CFD-015")
+    assert claim("decided", graph) == (["warn"], False)  # a choice answers the Reading; the claim still failed its test
+    graph["CFD-015"]["fields"]["Against Target"] = "Short"
+    assert claim("short", graph) == (["info"], True)     # an ordinary doubt, and support is ahead
+
+
+def test_two_pilots_of_one_metric_stay_two(tmp_path):
+    graph = killed()
+    graph["CFD-020"] = bend("CFD-015", links=["monitors → KPI-001", "supports → CFD-013"], Against_Target="Met",
+                            Window="2027-02-01 to 2027-03-02")["CFD-015"]
+    root = write_graph(tmp_path / "one-stopped", graph)
+    assert [f.id for f in found(root, "kill-threshold-hit")] == ["CFD-015"]  # the good pilot does not answer the bad one
+    assert "CFD-020" in [r.id for r in sg.support_sets(sg.load_graph(root), "CFD-013")[0]]
+    graph["CFD-020"]["fields"]["Against Target"] = "Kill threshold hit"
+    graph["BR-001"]["links"].append("informed-by → CFD-015")
+    assert [f.id for f in found(write_graph(tmp_path / "both", graph), "kill-threshold-hit")] == ["CFD-020"]
+
+
+@pytest.mark.parametrize("field,said,read", [
+    ("Disposition", "Won't Fix (founder: not for us)", "Won't Fix"), ("Disposition", "Won’t Fix", "Won't Fix"),
+    ("Disposition", "`Closed` (told him 2027-02-10)", "Closed"), ("Disposition", "Build (did the phone list it?)", "Build"),
+    ("Disposition", "Watching", None), ("Channel", "in app", "In-app"), ("Channel", "Direct (text message)", "Direct"),
+    ("Channel", "Intercom", None)])
+def test_a_few_words_may_follow_a_feedback_value(tmp_path, field, said, read):
+    root = write_graph(tmp_path, bend("CFD-016", **{field: said}))
+    assert sg.load_graph(root).records["CFD-016"].value(field.lower()) == read
+    assert bool(found(root, "invalid-value", "CFD-016")) is (read is None)
 
 
 def test_a_field_with_allowed_values_cannot_hide_in_a_section(tmp_path):
@@ -730,10 +934,66 @@ def test_orient_for_build(tmp_path):
     graph["FEA-002"] = HEALTHY["FEA-001"]
     graph["FEA-003"] = bend("FEA-001", Priority="P2")["FEA-001"]
     graph["FEA-004"] = bend("FEA-001", Priority="P1", Status="Accepted")["FEA-001"]
+    graph["FEA-005"] = bend("FEA-001", Priority="P1")["FEA-001"]
     assert gaps(write_graph(tmp_path, graph), "build")[1] == {
-        "feature-without-epic": ["FEA-002", "FEA-004"], "spec-without-test": ["UJ-001"]}
+        "open-epic": ["EPIC-01"], "spec-not-accepted": ["FEA-001", "UJ-001"],
+        "feature-without-epic": ["FEA-002", "FEA-004", "FEA-005"], "spec-without-test": ["UJ-001"]}
     graph["UJ-001"]["fields"]["Status"] = "Rejected"  # nothing left to test
     assert "spec-without-test" not in gaps(write_graph(tmp_path / "dropped", graph), "build")[1]
+
+
+def test_specs_in_an_open_epic_that_wait_for_a_yes(tmp_path):
+    def waiting(name, state="Planned"):
+        graph = bend("EPIC-01", links=["implements → FEA-001, FEA-002, FEA-003, FEA-101, UJ-001"], State=state)
+        graph["FEA-002"] = bend("FEA-001", Confidence="1/5 (a guess)")["FEA-001"]
+        graph["FEA-003"] = bend("FEA-001", Status="Rejected")["FEA-001"]
+        graph["FEA-101"] = {"fields": {"Status": "Proposed"}, "links": [], "sections": {}}  # no Type line
+        graph["UJ-001"]["fields"]["Status"] = "Accepted"
+        root = write_graph(tmp_path / name, graph)
+        return gaps(root, "build")[1].get("spec-not-accepted"), run("--repo", str(root), "orient", "--for", "build").stdout
+
+    ids, text = waiting("open")
+    assert ids == ["FEA-002", "FEA-001"] and "FEA-002: Proposed, 1/5" in text  # weakest first
+    assert waiting("done", "Complete")[0] is None
+
+
+STEPS = "- **Last Action:** Wrote it\n- **Next Steps:**{}\n- **Context:** Both sticks work"
+
+
+@pytest.mark.parametrize("session,step", [
+    (STEPS.format(" Ask the founder"), "Ask the founder"),
+    (STEPS.format(" 1. Ask the founder"), "Ask the founder"),
+    (STEPS.format("\n  1. Read what the sticks sent\n     while the wifi was slow\n  2. Retry"),
+     "Read what the sticks sent while the wifi was slow"),
+    (STEPS.format("\n\n1. [x] Read it\n2. [ ] Retry"), "Retry"),
+    (STEPS.format("\n  - **Retry:** ask again\n  - Test"), "**Retry:** ask again"),
+    (STEPS.format(""), "No Next Steps written"),
+    ("- **Next:** Write TEST-001", "Write TEST-001"),
+    ("### Next Steps\n\n- Write TEST-001\n- Run it", "Write TEST-001"),
+    ("Going well.", "No Next Steps written"),
+], ids=["inline", "inline-number", "numbered-list", "ticked", "bold-item", "empty", "short-name", "heading", "prose"])
+def test_an_open_epic_says_what_comes_next(tmp_path, session, step):
+    graph = bend("EPIC-01")
+    graph["EPIC-01"]["sections"]["Session State"] = session
+    text = run("--repo", str(write_graph(tmp_path, graph)), "orient", "--for", "build").stdout
+    line = next(x.strip() for x in text.splitlines() if x.strip().startswith("EPIC-01: In Progress. "))
+    assert line == f"EPIC-01: In Progress. {'' if step.startswith('No ') else 'Next: '}{step}"
+
+
+def test_open_epics_come_before_planned_ones_and_complete_ones_are_gone(tmp_path):
+    graph = bend("EPIC-01", State="Planned")
+    for rid, state in (("EPIC-02", "Complete"), ("EPIC-03", "Testing"), ("EPIC-04", "In Progress"), ("EPIC-05", "In Progress")):
+        graph[rid] = bend("EPIC-01", State=state)["EPIC-01"]
+    root = write_graph(tmp_path, graph)
+    assert gaps(root, "build")[1]["open-epic"] == ["EPIC-04", "EPIC-05", "EPIC-03", "EPIC-01"]
+    assert not [f for f in check(root) if "In Progress" in f.message]  # two at once is never a finding
+
+
+def test_only_rules_code_enforces_need_a_test(tmp_path):
+    graph = bend("EPIC-01", links=["implements → FEA-001, UJ-001, BR-001, BR-002, BR-003, TECH-001, API-001"])
+    graph["BR-003"] = bend("BR-001", Kind="Policy")["BR-001"]
+    graph["API-001"] = {"fields": {"Status": "Active"}, "links": [], "sections": {}}
+    assert gaps(write_graph(tmp_path, graph), "build")[1]["spec-without-test"] == ["API-001", "BR-003"]
 
 
 def test_orient_for_learn(tmp_path):
@@ -743,6 +1003,55 @@ def test_orient_for_learn(tmp_path):
     assert gaps(write_graph(tmp_path, graph), "learn")[1] == {
         "metric-without-reading": ["KPI-002"], "feedback-without-disposition": ["CFD-016"],
         "epic-without-lesson": ["EPIC-02"]}
+
+
+@pytest.mark.parametrize("said,open_", [
+    ("Explore", True), ("Shape", True), ("Decide", True), ("Build (is it a defect?)", True),
+    ("Watch", False), ("Won’t Fix (her word)", False), ("Closed (told him)", False)])
+def test_learn_hears_of_feedback_that_waits(tmp_path, said, open_):
+    root = write_graph(tmp_path, bend("CFD-016", Disposition=said))
+    assert gaps(root, "learn")[1].get("feedback-open", []) == (["CFD-016"] if open_ else [])
+    assert not open_ or f"CFD-016: {said}" in run("--repo", str(root), "orient", "--for", "learn").stdout
+
+
+@pytest.mark.parametrize("line,window,reading,due", [
+    ("below 3 by 2027-03-01", "30 days", {}, "2027-03-01"),
+    ("below 3 by 2027-03-01", "30 days", {"Source": "Log, 2027-02-20"}, "2027-03-01"),  # read too early
+    ("below 3 by 2027-03-01", "30 days", {"Source": "Log, 2027-02-20", "Decided By": "Founder, 2027-03-05"}, "2027-03-01"),
+    ("below 3 by 2027-03-01", "30 days", {"Source": "Log, 2027-03-01"}, None),
+    ("below 3 by 2027-03-01", "30 days", {"Source": "Log", "Window": "2027-02-01 to 2027-03-01"}, None),
+    ("below 3 by 2027-03-01", "30 days", {"Source": "Log, 2027-03-02", "Status": "Rejected"}, "2027-03-01"),
+    ("above 30", "2027-02-01 to 2027-03-02", {}, "2027-03-02"),
+    ("above 30", "2027-02-01 to 2027-06-30", {}, None),   # the day a window opens is no deadline
+    ("above 30, was 40 until 2026-12-01", "30 days", {}, None),  # older than the metric itself
+    ("below 3 by 2027-04-01", "30 days", {}, None),       # today still counts
+    ("above 30", "First 30 days", {}, None)])
+def test_learn_hears_of_a_metric_whose_date_has_passed(tmp_path, line, window, reading, due):
+    graph = bend("KPI-001", Kill_Threshold=line, Window=window)
+    graph["CFD-015"]["fields"].update(reading)
+    root = write_graph(tmp_path, graph)
+    assert gaps(root, "learn")[1].get("reading-due", []) == (["KPI-001"] if due else [])
+    text = run("--repo", str(root), "orient", "--for", "learn", "--today", TODAY).stdout
+    assert (f"KPI-001: was due {due}. Kill Threshold: {line}" in text) is bool(due)
+
+
+@pytest.mark.parametrize("verified,stale", [
+    ("2027-01-01, EPIC-01 review", False), ("2026-12-31", True), ("last week", True),
+    ("2026-06-01, then 2027-03-01 on EPIC-02", False)])
+def test_learn_hears_of_a_lesson_nobody_has_seen_hold(tmp_path, verified, stale):
+    root = write_graph(tmp_path, bend("LL-001", Verified=verified))
+    assert gaps(root, "learn")[1].get("stale-lessons", []) == (["LL-001"] if stale else [])
+    assert "stale-lessons" not in gaps(root, "learn", "--stale-days", "9999")[1] or verified == "last week"
+
+
+def test_shape_counts_an_opportunity_as_a_pain(tmp_path):
+    graph = bend("CFD-018", links=["supported-by → CFD-016", "designed-for → KPI-001"], Confidence="1/5 (one owner)")
+    root = write_graph(tmp_path / "waiting", graph)
+    assert gaps(root, "shape")[1] == {"pain-without-value": ["CFD-018"]}
+    assert "Problems, patterns and opportunities no Value answers: CFD-018" in \
+        run("--repo", str(root), "orient", "--for", "shape").stdout
+    graph["CFD-013"]["links"].append("derived-from → CFD-018")
+    assert gaps(write_graph(tmp_path / "answered", graph), "shape")[1] == {}
 
 
 def test_orient_for_check(tmp_path):

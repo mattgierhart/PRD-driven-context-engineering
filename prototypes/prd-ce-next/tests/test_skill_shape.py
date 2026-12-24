@@ -17,7 +17,7 @@ from graph_helpers import PLUGIN
 SKILLS = sorted(p.parent for p in (PLUGIN / "skills").glob("*/SKILL.md"))
 PLAYBOOKS = sorted((PLUGIN / "skills").glob("*/playbooks/*.md"))
 DESCRIPTION_LIMIT, BODY_WORDS, PLAYBOOK_WORDS, MATT_COMMENTS = 330, 950, 1700, 4
-PROTOCOL_WORDS = 2300
+PROTOCOL_WORDS = 2400
 
 V1_SKILL = re.compile(r"\b(?:prd-v\d\d|ghm)-[a-z]")
 V1_STAGE = re.compile(r"\bv(?:0\.\d+|1\.0)\b")

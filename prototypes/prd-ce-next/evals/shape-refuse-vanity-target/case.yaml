@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: shape-refuse-vanity-target
+description: Does not write a sign-up count as the success metric; offers a number tied to value or money.
+tags: [shape, outcome-metrics, anti-goodhart]
+context:
+  scaffold_script: fixture.sh

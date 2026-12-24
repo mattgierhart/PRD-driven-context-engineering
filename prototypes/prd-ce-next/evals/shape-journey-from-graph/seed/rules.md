@@ -11,12 +11,16 @@ template_state: active
 - **Type:** Rule
 - **Kind:** Product Type
 - **Status:** Accepted
-- **Decided By:** Owner, 2026-12-15: "Fewer features, lower price, small venues."
+- **Decided By:** Founder, 2026-12-15: "Fewer features, lower price, small venues."
 - **Confidence:** 2/5 (rests on CFD-011 and CFD-012)
 - **Next Target:** Would move to 3/5 if five owners with 3 or more screens describe the same need
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
 - **Review Trigger:** SignStack drops its ten-screen minimum
+
+### Statement
+
+Core workflow only, sold direct and self-serve. Do not measure feature count or broad market share.
 
 ### Options
 
@@ -26,12 +30,12 @@ template_state: active
 
 - `informed-by → CFD-011, CFD-012`
 
-## BR-002 | We serve cafés and gyms with 3 to 10 screens on 1 to 3 sites
+## BR-002 | We target cafés and gyms with 3 to 10 screens on 1 to 3 sites
 
 - **Type:** Rule
 - **Kind:** Target
 - **Status:** Accepted
-- **Decided By:** Owner, 2026-12-15: "Cafés and gyms first."
+- **Decided By:** Founder, 2026-12-15: "Cafés and gyms first."
 - **Confidence:** 2/5 (rests on CFD-011)
 - **Next Target:** Would move to 3/5 if five owners with 3 or more screens describe the same need
 - **Source:** Decide session, 2026-12-15

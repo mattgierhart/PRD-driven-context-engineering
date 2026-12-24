@@ -12,8 +12,9 @@
 
 ### Statement
 
-An owner with two cafés and six screens stops walking 90 minutes every Monday. That is 6 hours a
-month (90 minutes × 4 weeks); claim 5. What she would do with them is not recorded.
+An owner with two cafés and six screens stops walking 90 minutes every Monday. That is 6 hours a month
+(90 minutes × 4 rounds), one owner's figure. A gym owner pays $25 a visit to skip the same job
+(CFD-005). What she would do with the hours is not recorded.
 
 ### Relationships
 
@@ -24,14 +25,19 @@ month (90 minutes × 4 weeks); claim 5. What she would do with them is not recor
 
 - **Type:** Value
 - **Status:** Proposed
-- **Confidence:** 1/5 (one owner)
-- **Next Target:** Would move to 2/5 if a second owner describes a wrong price and what it cost
+- **Confidence:** 2/5 (two interviews: two wrong prices, and one owner who pays to avoid it)
+- **Next Target:** Would move to 3/5 if a third owner describes a wrong screen and what it cost
 - **Source:** Shape session, 2026-12-16
 - **Framing:** Negative Removal
 - **Value Unit:** Risk, days a wrong price stays up: 7 today, none after
-- **Desire Tier:** 2 (CFD-004 walks a weekly round to keep prices right)
+- **Desire Tier:** 1 (CFD-005 pays about $100 a month "so the screens don't lie")
+
+### Statement
+
+A price changed once is right on every screen, the same day. In November two changes stayed wrong for a
+week (CFD-004); what that cost is not recorded.
 
 ### Relationships
 
 - `derived-from → CFD-004`
-- `supported-by → CFD-004`
+- `supported-by → CFD-004, CFD-005`

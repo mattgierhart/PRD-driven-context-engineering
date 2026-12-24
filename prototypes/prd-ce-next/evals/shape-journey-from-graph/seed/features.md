@@ -4,7 +4,7 @@
 ## FEA-001 | Publish one change to every screen from a phone
 
 - **Type:** Feature
-- **Class:** Outcome
+- **Class:** Delta
 - **Priority:** P0
 - **Status:** Proposed
 - **Confidence:** 2/5 (rests on CFD-012 and CFD-013)
@@ -13,7 +13,8 @@
 
 ### Statement
 
-The owner changes something once on her phone and it appears on every screen at every site.
+The owner changes something once on her phone and it appears on every screen at every site. Slides on a
+stick cannot do that (CFD-009).
 
 ### Done When
 
@@ -22,8 +23,8 @@ The owner changes something once on her phone and it appears on every screen at 
 
 ### Relationships
 
-- `derived-from → CFD-013`
-- `informed-by → CFD-012`
+- `derived-from → CFD-013, CFD-014`
+- `informed-by → CFD-009, CFD-012`
 - `designed-for → KPI-001, KPI-002`
 
 ## FEA-002 | Show a different menu at a set time of day
@@ -32,7 +33,7 @@ The owner changes something once on her phone and it appears on every screen at 
 - **Class:** Parity
 - **Priority:** P1
 - **Status:** Proposed
-- **Confidence:** 1/5 (SignStack sells scheduling on its Pro tier, CFD-007; no owner has described needing it)
+- **Confidence:** 1/5 (CFD-001 names it as impossible today and SignStack sells it, CFD-007; no owner has asked)
 - **Next Target:** Would move to 2/5 if two owners describe the last time they swapped menus during the day
 - **Source:** Shape session, 2026-12-16
 
@@ -46,18 +47,23 @@ The owner sets the time each menu starts, and every screen changes by itself.
 
 ### Relationships
 
-- `informed-by → CFD-007`
+- `informed-by → CFD-001, CFD-007`
 - `designed-for → KPI-002`
 
 ## FEA-003 | Keep showing the last published screen when offline
 
 - **Type:** Feature
 - **Class:** Table Stakes
-- **Priority:** P0
+- **Priority:** P1
 - **Status:** Proposed
-- **Confidence:** 1/5 (rests on CFD-014; nobody has reported a dropped screen)
+- **Confidence:** 1/5 (one owner pays so the screens don't lie; nobody has reported a dropped screen)
 - **Next Target:** Would move to 2/5 if two owners describe a screen that went dark
 - **Source:** Shape session, 2026-12-16
+
+### Statement
+
+A screen that loses the network keeps its last menu. Going blank could cost us a pilot (assumed). The
+catch: it can keep an old price up, so the phone must say which screens are behind (FEA-001).
 
 ### Done When
 
@@ -65,8 +71,8 @@ The owner sets the time each menu starts, and every screen changes by itself.
 
 ### Relationships
 
-- `derived-from → CFD-014`
-- `designed-for → KPI-001`
+- `derived-from → CFD-005`
+- `designed-for → KPI-002`
 
 ## FEA-004 | Group screens by site
 

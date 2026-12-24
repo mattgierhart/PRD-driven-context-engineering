@@ -8,12 +8,15 @@
 - **Status:** Proposed
 - **Confidence:** 2/5 (target from CFD-012; the baseline is one owner)
 - **Source:** Shape session, 2026-12-16
+- **Definition:** Minutes from the first change to the last screen showing it, travel included
 - **Metric Tier:** 2
-- **Baseline:** 90, six screens at two sites (CFD-004)
-- **Target:** Under 5
+- **Signal:** Leading
+- **Measured By:** The founder, from the publish log, weekly
+- **Baseline:** 90, for six screens at two sites (CFD-004)
+- **Target:** Under 5 (CFD-012)
 - **Window:** First 30 days of the pilot, median
-- **Kill Threshold:** Over 30: free slides take 5 minutes a screen (CFD-006), so six take 30
-- **Feeds Decision:** Fix publishing before adding dayparts
+- **Kill Threshold:** Over 30 on day 30, then fix publishing first. Free slides take 30 (5 minutes, CFD-006, × 6 screens)
+- **Feeds Decision:** Add dayparts, or fix publishing
 
 ### Relationships
 
@@ -25,11 +28,14 @@
 - **Status:** Proposed
 - **Confidence:** 1/5 (nobody has been asked to pay)
 - **Source:** Shape session, 2026-12-16
+- **Definition:** Owners who agree to a paid pilot, out of the ten asked
 - **Metric Tier:** 1
+- **Signal:** Lagging
+- **Measured By:** The founder, from signed pilots, weekly
 - **Baseline:** 0
-- **Target:** 5, the owner's bet
-- **Window:** 30 days
-- **Kill Threshold:** Fewer than 3 (CFD-012)
+- **Target:** 5, the founder's bet
+- **Window:** 30 days, to 2027-01-31
+- **Kill Threshold:** Fewer than 3 by 2027-01-31 (CFD-012), then reopen BR-002
 - **Feeds Decision:** Build on, or reopen the target
 
 ### Relationships

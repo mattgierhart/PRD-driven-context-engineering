@@ -1,6 +1,6 @@
 """What Shape's playbooks promise, checked on the story they tell.
 
-The three playbooks each show part of one fictional project. Here their records are put together
+The four playbooks each show part of one fictional project. Here their records are put together
 with the features the journey eval is seeded with, and then broken one line at a time. The shared
 tests cover the checks themselves; these prove that the lessons Shape calls enforced really are, by
 their number in the source harvest (V value, F feature, M metric, J journey).
@@ -41,6 +41,8 @@ def records(*paths: Path) -> Dict[str, str]:
 PLAYBOOK_RECORDS = records(*sorted(SHAPE.glob("*.md")))
 SEED_RECORDS = records(*sorted(SEED.glob("*.md")))
 STORY = {**SEED_RECORDS, **PLAYBOOK_RECORDS}
+# journey-mapping says in words what mapping UJ-002 changed in a record another playbook shows.
+STORY["FEA-001"] += "\n- `requires → FEA-005`"
 
 
 def findings(tmp_path: Path, story: Dict[str, str]):
@@ -55,16 +57,16 @@ def findings(tmp_path: Path, story: Dict[str, str]):
 # ------------------------------------------------------------------------------- the story
 
 
-def test_the_three_worked_examples_make_one_consistent_graph(tmp_path):
+def test_the_four_worked_examples_make_one_consistent_graph(tmp_path):
     assert {"CFD-013", "CFD-014", "KPI-001", "KPI-002", "UJ-001", "UJ-002"} <= set(PLAYBOOK_RECORDS)
     assert {f"FEA-00{n}" for n in range(1, 6)} <= set(STORY)
     graph, found = findings(tmp_path, STORY)
-    # What the journey playbook reports at the end: two features no journey uses, one of them a P2
-    # that moves no metric. Nothing else is open.
-    assert {(f.id, f.rule) for f in found} == {
-        ("FEA-002", "feature-coverage"), ("FEA-004", "feature-coverage"), ("FEA-004", "expected-link")}
+    # What the journey playbook reports at the end: three features no journey uses. FEA-003 waits for
+    # a Recovery journey. Nothing else is open.
+    unused = ["FEA-002", "FEA-003", "FEA-004"]
+    assert {(f.id, f.rule) for f in found} == {(rid, "feature-coverage") for rid in unused}
     gaps = {g.gap: g.ids for g in sg.find_gaps(graph, "shape", sg.date(2027, 1, 1), 90) if g.ids}
-    assert gaps == {"feature-without-journey": ["FEA-002", "FEA-004"]}
+    assert gaps == {"feature-without-journey": unused}
     assert graph.records["KPI-001"].tier is None  # `Metric Tier` is not an evidence tier
 
 
@@ -79,11 +81,11 @@ TWELVE_MORE_STEPS = "".join(f"\n{n}. She does one more thing." for n in range(4,
 BROKEN = [
     ("V1", "invalid-value", "CFD-013", {"CFD-013": ("Negative Removal", "Saves Time")}),
     ("V2", "expected-field", "CFD-013", {"CFD-013": (r"- \*\*Desire Tier.*\n", "")}),
-    ("V3", "builder-assumes", "CFD-014", {"CFD-014": (r"Proposed([\s\S]*Desire Tier:\*\*) 2", r"Accepted\1 5")}),
+    ("V3", "builder-assumes", "CFD-014", {"CFD-014": (r"Proposed([\s\S]*Desire Tier:\*\*) 1", r"Accepted\1 5")}),
     ("V4", "expected-field", "CFD-013", {"CFD-013": (r"- \*\*Value Unit.*\n", "")}),
     ("V-a", "over-claimed", "CFD-013", {"CFD-013": (r"- `supported-by.*", "")}),
     ("F1", "missing-field", "FEA-003", {"FEA-003": (r"- \*\*Class.*\n", "")}),
-    ("F2", "table-stakes-p0", "FEA-003", {"FEA-003": (r"- `designed-for.*", "")}),
+    ("F2", "table-stakes-p0", "FEA-003", {"FEA-003": (r"P1([\s\S]*)- `derived-from.*\n- `designed-for.*", r"P0\1")}),
     ("F3", "scope-bloat", "FEA", {"FEA-002": ("P1", "P2"), "FEA-005": ("P0", "P3")}),
     ("F4", "orphan-feature", "FEA-003", {"FEA-003": (r"- `(derived-from|designed-for).*", "")}),
     ("F8", "missing-field", "FEA-003", {"FEA-003": (r"- \*\*Priority.*\n", "")}),
@@ -132,6 +134,31 @@ def test_playbook_numbers_and_names_match_the_script():
     assert sorted(first_column(journey, "Kind")) == sorted(values["journey"]["kind"])
 
 
+PLAYBOOKS = sorted(SHAPE.glob("*.md"))
+
+
+@pytest.mark.parametrize("path", PLAYBOOKS, ids=lambda p: p.stem)
+def test_unsourced_numbers_and_examples_are_labelled(path):
+    text = read(path)
+    top, rest = text.split("\n## Contents", 1)
+    if "†" in rest:
+        assert "†" in top and "uncalibrated" in top, "say near the top what the mark means"
+    assert "\nFictional, on `examples/signage/after`" in text.split(" Worked example")[-1]
+
+
+def test_metrics_are_chosen_by_product_type_and_decide_owns_what_not_to_measure():
+    metrics = read(SHAPE / "outcome-metrics.md")
+    assert set(first_column(metrics, "Product type")) == {
+        "Clone", "Undercut", "Unbundle", "Slice", "Wrapper", "Innovation"}
+    for path in PLAYBOOKS:
+        assert not re.search(r"^\|.*do not measure", read(path), re.M | re.I), path.name
+
+
+def test_the_front_door_routes_to_every_playbook():
+    front = read(SHAPE.parent / "SKILL.md")
+    assert [p.name for p in PLAYBOOKS if f"playbooks/{p.name}" not in front] == []
+
+
 # ------------------------------------------------------------------------------- the evals
 
 
@@ -162,6 +189,9 @@ GRADED = {
     "shape-refuse-wishlist-p0": ([], WEATHER, "no-p0-written"),
     "shape-metric-with-kill": (["KPI-001", "KPI-002"],
                                re.sub(r"- \*\*Kill.*\n", "", STORY["KPI-002"]), "kill-line-from-the-graph"),
+    "shape-refuse-vanity-target": (["KPI-001", "KPI-002"],
+                                   re.sub(r"Target:.*", "Target:** 10,000 sign-ups", STORY["KPI-002"]),
+                                   "no-vanity-target"),
     "shape-journey-from-graph": (["UJ-002", "UJ-001", "FEA-005"],
                                  re.sub("A price changes.*", "She opens the app", STORY["UJ-001"]),
                                  "trigger-is-an-event"),

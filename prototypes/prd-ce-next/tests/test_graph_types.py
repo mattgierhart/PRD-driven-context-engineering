@@ -421,7 +421,7 @@ def test_only_the_person_settles_a_kill_threshold(tmp_path):
         return lambda g: g.update({"BR-009": bend("BR-001", links=["informed-by → CFD-015"], Kind="Policy", Status=status)["BR-001"]})
 
     assert not said("accepted", choice("Accepted"))
-    assert "BR-009 is still a proposal" in said("proposed", choice("Proposed"))[0]
+    assert "BR-009 is only proposed and nobody has decided" in said("proposed", choice("Proposed"))[0]
     # A link on the Reading says what it bears on, not that anybody decided.
     assert said("from-the-reading", lambda g: g["CFD-015"]["links"].append("informs → BR-001"))
 
@@ -432,7 +432,7 @@ def test_only_the_person_settles_a_kill_threshold(tmp_path):
                                     Against_Target=result)["CFD-015"]
         return change
 
-    assert "CFD-020 replaced it, which does not settle it" in said("longer-window", later("Met"))[0]
+    assert "CFD-020 only replaced it and nobody has decided" in said("longer-window", later("Met"))[0]
     assert not said("hit-again", later("Kill threshold hit"))  # the newer one asks the same question
     assert not said("miscounted", lambda g: g["CFD-015"]["fields"].update(Status="Rejected (miscounted)"))
 

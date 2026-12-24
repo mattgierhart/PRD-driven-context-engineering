@@ -33,7 +33,7 @@ ask fits none, say so and name the verb that owns it. Do not improvise a new met
 
 | The graph has | Do this |
 |---------------|---------|
-| No Problem or Pattern with evidence that bears on this ask | Stop. Offer Explore, with the one question it should answer first |
+| No Problem, Pattern or Opportunity with evidence that bears on this ask | Stop. Offer Explore, with the one question it should answer first |
 | No Product Type or Target rule | Go on with pain-to-value. Before metrics or features, offer Decide, and say that Check blocks this move until both rules exist. If they would rather go on, name the assumption in `Source` |
 | No Landscape | Go on, and say Parity and Delta are guesses without one |
 

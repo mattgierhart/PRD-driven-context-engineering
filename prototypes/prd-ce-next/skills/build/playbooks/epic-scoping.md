@@ -63,8 +63,9 @@ records, show them with the plan, and ask only what is still missing.
 - **Most first versions need 3 to 7 epics†.** Question more than that. Two is fine. Never add one "just in
   case": an unneeded epic costs more than a slightly larger one that still fits.
 
-**When an item fits two epics,** do not file it in whichever you met first. Put it in the one that needs it
-first, tell the person, and write the line: "FEA-003 placed here because [reason]; alternative was EPIC-02".
+**When an item fits two epics,** do not file it in whichever you met first. Put it where needed first, tell the
+person, and write: "FEA-003 placed here because [reason]; alternative was EPIC-02". Shape splits a journey that
+needs both.
 
 <!-- MATT: do 3 to 7 epics, with one or two journeys each, still match your builds now that agents write the code? -->
 

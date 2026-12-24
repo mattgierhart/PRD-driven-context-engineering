@@ -34,8 +34,6 @@ the box with the answer and the date, delete the code, and take a "no" to the pe
 
 ## 2. The loop
 
-Ask yourself these.
-
 1. **Pick. "Which one test, if it passed today, would prove the most?"** Take the smallest scope that yields a
    verifiable outcome. One passing test beats three half-built features.
 2. **Look up. "Does the spec give every value this test asserts?"** Names, messages, limits and error codes
@@ -128,9 +126,9 @@ done?"** On their yes, set `Complete`, write `Completed`, and accept the tests y
 - **Something left, and they want it closed?** Run it, or they cut it: the spec, and any journey that needs
   it, leaves the epic for `## Out of Scope`, with their words. There is no third way.
 - **Reopening one,** on their word: `In Progress`, their new words in `Started`, then "was Complete
-  2027-01-28", and `Completed` taken out. Run every test and walk every journey again. Another epic In
-  Progress? Ask which goes first.
-- **Dropping one:** `Rejected`, with their words in `Decided By`.
+  2027-01-28", and `Completed` taken out. Run every test, walk every journey again. Another In Progress?
+  Ask which goes first.
+- **Dropping one:** `Rejected`, their words in `Decided By`. Ask if its features go too.
 
 <!-- MATT: your words when you accept an epic as done, and what made you refuse one -->
 

@@ -98,7 +98,7 @@ Hand-offs: <what, for whom, and the record that holds it>
 - **One epic In Progress per person building.**
 - **Only the person cuts.** Never tick a slice to make an epic look done.
 - **Never commit credentials.** Commit or push only when they want it.
-- **Stay in your lane.** No features, rules, scores or lessons. Big costs, security and anything hard to undo
+- **Stay in your lane.** No new features, rules or lessons. Big costs, security and anything hard to undo
   are Decide's.
 
 ## Tools

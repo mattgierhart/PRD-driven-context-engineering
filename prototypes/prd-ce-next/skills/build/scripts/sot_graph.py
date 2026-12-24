@@ -958,7 +958,7 @@ class BadUsage(Exception):
     """The command cannot give an answer: exit code 2."""
 
 
-def git(root: Path, *args: str) -> str:
+def git(root: Path, *args: str, what: str = "") -> str:
     """Read from the local repository only: never fetch what a partial clone left out."""
     try:
         out = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
@@ -967,13 +967,13 @@ def git(root: Path, *args: str) -> str:
         raise BadUsage("git is not installed; compare with a folder instead (--against)")
     if out.returncode:
         why = out.stderr.decode("utf-8", "replace").strip()
-        raise BadUsage(f"cannot read {args[-1]!r} from git in {root}: {why}")
+        raise BadUsage(f"cannot read {what or args[-1]!r} from git in {root}: {why}")
     return out.stdout.decode("utf-8-sig", "replace").replace("\r\n", "\n")
 
 
 def load_graph_at_ref(root: Path, ref: str) -> Graph:
     graph = Graph(root=root, owners=prefix_owners(root))
-    if ref == "HEAD" and not git(root, "rev-list", "-n", "1", "--all").strip():
+    if ref == "HEAD" and not git(root, "rev-list", "-n", "1", "--all", what=ref).strip():
         return graph  # no commit yet, so everything is new
     listing = git(root, "ls-tree", "-r", "-z", "--name-only", "--", ref).split("\0")
     for rel in sorted((r for r in listing if is_graph_path(r, graph.owners)),
@@ -1073,6 +1073,9 @@ def confidence_limits(graph: Graph) -> Dict[str, Limit]:
     def may_count(i: str, rid: str) -> bool:
         if rid in claims and i in records and hit_the_line(records[i]):
             return False  # it failed the test agreed in advance, whatever its link says
+        if i in records and records[i].type == "competitor" and any(
+                x in linked[rid] for x in ID_RE.findall(records[i].fields.get("source", ""))):
+            return False  # drawn from an interview that counts already: one source, one voice
         if i in evidence or (i in records and answers_hit(records[rid], records[i])):
             return True
         return i in live if rid not in claims else i in live_claims and not rests_on(i, rid)
@@ -1120,10 +1123,11 @@ def support_sets(graph: Graph, rid: str) -> Tuple[List[Record], List[Record]]:
             [r for r in against if (stands(graph, r) if hit_the_line(r) else r.active) and r.tier != 5])
 
 
-def in_doubt(graph: Graph, rid: str) -> bool:
+def in_doubt(graph: Graph, rid: str, leave_out: Iterable[str] = ()) -> bool:
     """A claim with as many records against it as strong ones for it, or one that failed the test agreed in
-    advance, which more support does not outweigh."""
-    limit, against = confidence_limits(graph).get(rid), support_sets(graph, rid)[1]
+    advance, which more support does not outweigh. `leave_out` asks what it would be without those records."""
+    limit = confidence_limits(graph).get(rid)
+    against = [r for r in support_sets(graph, rid)[1] if r.id not in leave_out]
     strong = sum(1 for _, brings in limit.counted if brings >= 3) if limit else 0
     return bool(against) and (len(against) >= max(1, strong) or any(map(hit_the_line, against)))
 
@@ -1201,10 +1205,11 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
             add("rests-on-retired", rid, f"rests on {', '.join(retired_name(graph, i, rec) for i in gone)}; "
                 f"{REREAD} and rescore it")
         # A finished epic may have built something since retired. One still open should stop.
-        building = graph.linked(rid, ("implements",)) if rec.type == "epic" and rec.spec and rec.active else []
-        gone = [i for i in building if i in records and not records[i].active] if rec.status != "complete" else []
-        if gone and any(map(in_scope, [rid] + gone)):
-            add("rests-on-retired", rid, f"builds {', '.join(retired_name(graph, i, rec) for i in gone)}; {REREAD}")
+        is_open = rec.type == "epic" and rec.spec and rec.active and rec.status != "complete"
+        for does, predicate in (("builds", "implements"), ("waits for", "depends-on")) if is_open else ():
+            gone = [i for i in graph.linked(rid, (predicate,)) if i in records and not records[i].active]
+            if gone and any(map(in_scope, [rid] + gone)):
+                add("rests-on-retired", rid, f"{does} {', '.join(retired_name(graph, i, rec) for i in gone)}; {REREAD}")
     for rel in graph.uninitialized_with_records:
         if file_in_scope(rel):
             add("template-flag", rel, "file holds records but still says template_state: uninitialized, "
@@ -1274,8 +1279,9 @@ def stands(graph: Graph, rec: Record) -> bool:
 
 def came_after(choice: Record, reading: Record) -> bool:
     """Whether the person can have known this Reading when they chose. With no dates, take their word."""
-    said, read = (r.dates(date.max, (key,)) for r, key in ((choice, "decided_by"), (reading, "source")))
-    return not said or not read or max(said) >= min(read)
+    signed = re.sub(r'"[^"]*"|“[^”]*”', "", choice.fields.get("decided_by", ""))  # a date they mention is not the day
+    said, read = ISO_DATE_RE.findall(signed), reading.dates(date.max, ("source",))
+    return not said or not read or max(said) >= max(read).isoformat()  # its first date may be when the count began
 
 
 def unanswered_hits(graph: Graph) -> Dict[str, str]:
@@ -1557,8 +1563,8 @@ def check_delivery(graph: Graph, in_scope, add) -> None:
                 "its **Result:** is Failing; fix what it checks, or the test", "error" if done else None)
     for said, broken in open_faults(graph).items():
         if any(map(in_scope, [said] + broken)):
-            add("open-fault", said, f"a user says {', '.join(broken)} broke, that work is marked done, and no test shows the "
-                "fault yet; write that test first, or change the Disposition if it is no fault")
+            add("open-fault", said, f"a user says {', '.join(broken) or 'something we built'} broke, that work is marked done, "
+                "and no test shows the fault yet; write that test first, or change the Disposition if it is no fault")
     for loop in dependency_loops(graph):
         if any(map(in_scope, loop)):
             add("dependency-loop", loop[0], f"{' → '.join(loop + loop[:1])} is a loop of `requires` or "
@@ -1567,19 +1573,45 @@ def check_delivery(graph: Graph, in_scope, add) -> None:
 
 
 def shown_by(graph: Graph, *results: str) -> Dict[str, Record]:
-    """Each user message or other record that a Test with one of these Results is `informed-by`, and that Test."""
-    return {i: t for t in graph.of_type("test") if t.value("result") in results for i in graph.linked(t.id, ("informed-by",))}
+    """Each user message or other record that a Test with one of these Results is `informed-by`, and that Test.
+    A run from before they told us shows nothing about it."""
+    out: Dict[str, Record] = {}
+    for test in graph.of_type("test"):
+        ran = max(test.dates(date.max, ("result",)), default=date.max)
+        for i in graph.linked(test.id, ("informed-by",)) if test.value("result") in results else []:
+            if i in graph.records and ran >= min(graph.records[i].dates(date.max, ("source",)), default=ran):
+                out[i] = test
+    return out
+
+
+def how_bad(said: Record) -> int:
+    """0 for Critical, 3 for Low, 4 with no Severity."""
+    word = said.fields.get("severity", "").lower()
+    return next((n for n, name in enumerate(("critical", "high", "medium", "low")) if word.startswith(name)), 4)
 
 
 def open_faults(graph: Graph) -> Dict[str, List[str]]:
-    """Feedback handed to Build about something a Complete epic built, until a test shows the fault."""
+    """Feedback handed to Build about something a Complete epic built, until a test shows the fault. Worst
+    first. A Critical one that names no feature is here too: harm does not wait for a link."""
     built = {i for e in graph.of_type("epic") if e.status == "complete" for i in graph.linked(e.id, ("implements",))}
     shown = shown_by(graph, "Passing", "Failing")
     out: Dict[str, List[str]] = {}
-    for said in graph.of_type("feedback"):
+    for said in sorted(graph.of_type("feedback"), key=how_bad):
         broken = sorted(i for i in built if said.id in graph.linked(i, ("informed-by",)))
-        if broken and said.value("disposition") == "Build" and said.id not in shown:
+        if (broken or built and how_bad(said) == 0) and said.value("disposition") == "Build" and said.id not in shown:
             out[said.id] = broken
+    return out
+
+
+def bullets(lines: Iterable[str]) -> List[str]:
+    """List items without their marks, each joined with the indented lines that carry it on."""
+    out: List[str] = []
+    for line in lines:
+        mark = re.match(r"\s*(?:[-*+]|\d+[.)])\s+", line)
+        if out and not mark and line[:1].isspace() and line.strip():
+            out[-1] += " " + line.strip()
+        elif line.strip():
+            out.append(line[mark.end() if mark else 0:].strip())
     return out
 
 
@@ -1709,7 +1741,7 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
     fixed = shown_by(graph, "Passing")
     if verb.capitalize() in STILL_OPEN:  # a session sees files, so what Learn handed on must show here
         mine = [r for r in graph.of_type("feedback") if r.value("disposition") == verb.capitalize() and r.id not in fixed]
-        mine.sort(key=lambda r: not r.fields.get("severity", "").lower().startswith("critical"))
+        mine.sort(key=how_bad)
         gap("feedback-for-you", "What users said, handed to you by Learn; answer it first", mine,
             {r.id: f"{r.title}. " + (f"{r.fields['severity']}. " if r.fields.get("severity") else "")
                    + r.fields["disposition"] for r in mine})
@@ -1734,10 +1766,11 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
             [r for r in graph.of_type("problem", "pattern", "opportunity") if r.id not in answered])
         gap("no-metric", "No Metric yet to judge these by",
             graph.of_type("value", "feature") if not graph.of_type("metric") else [])
-        parked = {e.id: " / ".join(re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line).strip() for line in e.lines_under("out of scope")
-                                   if re.search(r"\bfor shape\b", line, re.I)) for e in graph.of_type("epic")}
+        parked = {e.id: " / ".join(idea for idea in bullets(e.lines_under("out of scope"))
+                                   if re.search(r"\bfor shape\b", idea, re.I)) for e in graph.of_type("epic")}
         parked = {i: said for i, said in parked.items() if said}
-        gap("parked-ideas", "Ideas that came up while building, parked for you", parked, parked)
+        gap("parked-ideas", "Ideas that came up while building, parked for you. Settled? Build takes the line out",
+            parked, parked)
         gap("value-without-feature", "Values no Feature serves",
             [r for r in graph.of_type("value")
              if not graph.linked(r.id, prefixes=("FEA",), active=True)])
@@ -1820,10 +1853,16 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
             [r for r in graph.of_type("metric") if r.id not in read])
         gap("feedback-without-disposition", "Feedback with no Disposition",
             [r for r in graph.of_type("feedback") if not r.fields.get("disposition")])
-        still_open = [r for r in graph.of_type("feedback") if r.value("disposition") in STILL_OPEN]
+        still_open = sorted((r for r in graph.of_type("feedback") if r.value("disposition") in STILL_OPEN), key=how_bad)
+
+        def news(test: Optional[Record]) -> str:
+            """What a passing test on their words means for them. In an open epic it is not out yet."""
+            specs = set(graph.linked(test.id, ("verifies",))) if test else set()
+            going = [e.id for e in graph.of_type("epic") if e.status != "complete" and specs & set(graph.linked(e.id, ("implements",)))]
+            return "" if not test else f". {test.id} is Passing, but {', '.join(going)} is not Complete: not fixed for them yet" \
+                if going else f". Fixed, {test.id} is Passing: tell them once they have the new version, then close it"
         gap("feedback-open", "Feedback still open; someone may be waiting for an answer", still_open,
-            {r.id: r.fields["disposition"] + (f". Fixed, {fixed[r.id].id} is Passing: tell them, then close it"
-                                              if r.id in fixed else "") for r in still_open})
+            {r.id: r.fields["disposition"] + news(fixed.get(r.id)) for r in still_open})
         old = {}
         for r in graph.of_type("lesson"):
             held = max(r.dates(today, ("verified",)), default=None)
@@ -2141,8 +2180,10 @@ def reworded(old: Record, new: Record, compared: Set[str]) -> Optional[Tuple[str
     a, b = text(old), text(new)
     if a == b:
         return None
-    first = lambda mine, other: next((x for x in mine if x not in other), "")[:80]
-    return first(a, b), first(b, a)
+    was, now = (next((x for x in mine if x not in other), "") for mine, other in ((a, b), (b, a)))
+    same = next((n for n, (x, y) in enumerate(zip(was, now)) if x != y), min(len(was), len(now)))
+    at = max(same - 20, 0)  # a long line would be cut before the part that changed
+    return was[at:at + 80], now[at:at + 80]
 
 
 def cmd_delta(graph: Graph, args) -> int:

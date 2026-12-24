@@ -35,7 +35,7 @@ One or two sentences a stranger could act on. Specific people, behavior, numbers
 - Fields use exactly `- **Field:** value`; a value may wrap. A record ends at the next `##` heading.
 - Every record has a `### Statement`, or its type's section: `### Evidence` (verbatim quotes),
   `### Steps`, `### Scenario`, `### Options`. Metric, Epic and Lesson need neither.
-- `Source` carries a full date (`2026-12-12`). Numbers keep their units.
+- `Source` carries a full date (`2026-12-12`).
 
 ## 3. Record types and who writes them (draft)
 
@@ -65,13 +65,13 @@ features, rules and decisions. Write Kill Criteria and every link too.
 | `Rule` (BR) | A product choice that limits later work | **Kind**, Reversibility, Review Trigger (event or ISO date that reopens it), `### Options` | `informed-by →` evidence; `constrains →` what it limits |
 | `Decision` (TECH) | Build, buy, integrate or reuse | same as Rule | same as Rule, with one to the FEA or BR it serves |
 | **Build** ||||
-| `Epic` (EPIC) | One slice of work | **State**, Goal, Completed, `## Session State` | `implements →` specs in scope (required); `depends-on → EPIC` |
+| `Epic` (EPIC) | One slice of work | **State**, Goal, Started, Completed, `## Session State` | `implements →` specs in scope (required); `depends-on → EPIC` |
 | `Test` (TEST) | One check on a spec | **Status**, **Kind**, Result, Evidence, `### Scenario` | `verifies →` the spec (required); `informed-by →` the Feedback it answers |
 | **Learn** ||||
-| `Feedback` (CFD), evidence | What a user said or did after release | Evidence Tier, Channel, Disposition | same as Interview |
+| `Feedback` (CFD), evidence | What a user said or did after release | Evidence Tier, Channel, Disposition; Severity when there is harm | same as Interview |
 | `Reading` (CFD), evidence | One measured value | Evidence Tier, Value, Window, Against Target | `monitors → KPI` (required); same as Interview |
 | `Opportunity` (CFD), a claim | A need worth exploring next | | `supported-by →` evidence; `designed-for → KPI` |
-| `Lesson` (LL) | What to do differently | **Status**, **Source**, **Rule**, **Why**, How To Apply, Verified (date and place last seen to hold) | `derived-from →` what taught it |
+| `Lesson` (LL) | What to do differently | **Status**, **Source**, **Rule**, **Why**, How To Apply, Verified (date and place last seen to hold, or `Not yet. Learned <day>`) | `derived-from →` what taught it |
 
 Allowed values:
 
@@ -152,7 +152,7 @@ and only when its chain reaches evidence: claims that rest on each other add not
 - **1/5:** zero or one supporting record
 - **2/5:** two or more
 - **3/5:** three or more at 3/5 or better
-- **4/5:** five or more such, at least two of them tier 1 or 2
+- **4/5:** five or more such, two at tier 1 or 2
 - **5/5:** all of that, and one at 5/5
 
 **Borrowed: Persona, Feature, Journey, Metric, Rule, Decision.** To state more than 1/5, these need an
@@ -173,8 +173,7 @@ evidence; never pad links. Only Explore and Learn may raise a claim.
 
 ## 6. Relationships
 
-Write typed links under `### Relationships` as backticked `predicate → ID, ID` lines. An arrow in
-prose, or a bare ID, is not one.
+Write typed links under `### Relationships` as backticked `predicate → ID, ID` lines.
 
 - `supports`, `contradicts`: evidence, or a Pattern → claim it makes more, or less, likely
 - `informed-by`: record → evidence that shaped it
@@ -210,7 +209,7 @@ Run `related` on the key nouns, then pick the case:
 
 `Status` is Proposed, Accepted, Rejected, or Superseded. New records start `Proposed`. Ask before
 editing an accepted record or its evidence. An epic starts `Planned`; `In Progress`, `Complete`
-(their words go in `Completed`) and `Rejected` need the person's word. Build sets `Testing` once only test runs and walk-throughs are left.
+(their words go in `Completed`) and `Rejected` need the person's word. Build sets `Testing` once only test runs and walk-throughs are left, and `In Progress` again when one fails.
 
 **Who accepts.** Only the person. On their explicit word in the session, any verb but Check may set
 any record `Accepted` or `Rejected`. Change only `Status`, and add their role, date and words. The

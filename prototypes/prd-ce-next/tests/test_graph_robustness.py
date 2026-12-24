@@ -112,6 +112,44 @@ def test_prose_is_not_a_score(tmp_path):
     assert (records["CFD-101"].confidence, records["CFD-102"].confidence) == (None, 2)
 
 
+# ----------------------------------------------------------------------------- field values
+
+
+def landscape(tmp_path, line):
+    body = rec("CFD-001", "Landscape", "1/5", extra=line + "\n- **Captured:** 2026-12-09\n")
+    hits = [f for f in check(project(tmp_path, FEEDBACK=body)) if f.rule == "landscape-quota"]
+    return [(f.severity, f.message.partition("Coverage Note: ")[2]) for f in hits]
+
+
+@pytest.mark.parametrize("line", [
+    "- **Coverage Note:** Only two sell to small venues.",
+    "- **Coverage Note:** Only two sell\n  to small venues.",
+    "- **Coverage Note:** Only two\n  sell to small\nvenues.",
+    "- **Coverage Note:**\n  Only two sell to small venues."], ids=["one-line", "wrapped", "lazy", "below"])
+def test_a_coverage_note_explains_a_thin_landscape(tmp_path, line):
+    assert landscape(tmp_path, line) == [("info", "Only two sell to small venues.")]
+
+
+@pytest.mark.parametrize("line", [
+    "", "- **Coverage Note:**", "- **Coverage Note:**   ", "- **Coverage Note:** -",
+    "- **Coverage Note:** <!-- say why fewer exist -->", "- **Coverage Note:**\n\nOnly two, says a paragraph."])
+def test_a_blank_coverage_note_does_not_count(tmp_path, line):
+    assert landscape(tmp_path, line) == [("warn", "")]
+
+
+def test_a_wrapped_field_is_read_whole_and_stops_where_the_next_thing_starts(tmp_path):
+    body = ("## BR-001 | x\n\n- **Type:** Rule\n- **Decided By:** Founder, 2026-12-15:\n  \"Small venues only,\n"
+            "  no chains.\"\n- **Source:** Session of\n  2026-12-15\n  - a note under it\n- **Kind:**\n**Owner**: me\n"
+            "- **Basis:** two calls\nConfidence: 2/5 (x)\n- **Review Trigger:** soon\n---\n"
+            "- **Next Target:** more\n  informed-by → CFD-001\n- **Reversibility:** Easy\n### Options\n\nThis, or nothing.\n")
+    record = sg.load_graph(project(tmp_path, RULES=body)).records["BR-001"]
+    assert record.fields == {
+        "type": "Rule", "decided_by": 'Founder, 2026-12-15: "Small venues only, no chains."',
+        "source": "Session of 2026-12-15", "kind": "", "owner": "me", "basis": "two calls",
+        "confidence": "2/5 (x)", "review_trigger": "soon", "next_target": "more", "reversibility": "Easy"}
+    assert record.sections == ["Options"] and record.rests_on == ["CFD-001"]
+
+
 # ----------------------------------------------------------------------------- older records
 
 

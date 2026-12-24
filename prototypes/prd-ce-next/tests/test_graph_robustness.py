@@ -253,6 +253,18 @@ def test_an_unknown_type_and_unchecked_records_are_reported(tmp_path):
     assert json.loads(run("--repo", str(root), "--json", "check").stdout)["not_type_checked"] == ["FEA-001"]
 
 
+def test_tier_means_evidence_tier_only_where_evidence_lives(tmp_path):
+    graph = bend("KPI-001", Tier="1 (north star)")
+    graph["CFD-002"]["fields"]["Tier"] = graph["CFD-002"]["fields"].pop("Evidence Tier")
+    root = write_graph(tmp_path / "now", graph)
+    records = sg.load_graph(root).records
+    assert (records["KPI-001"].tier, records["CFD-002"].tier) == (None, 2) and rules(root) == set()
+    assert "tier" not in run("--repo", str(root), "related", "KPI-001").stdout.splitlines()[0]
+    graph["KPI-001"]["fields"]["Tier"] = "2"
+    out = run("--repo", str(write_graph(tmp_path / "later", graph)), "delta", "--against", str(root)).stdout
+    assert "~ KPI-001: text - **Tier:** 1 (north star) → - **Tier:** 2" in out
+
+
 def test_a_review_date_must_come_after_the_decision(tmp_path):
     trigger = "On 2027-06-01, or if churn passes the 3% we saw on 2026-11-02"
     root = write_graph(tmp_path, bend("BR-001", Review_Trigger=trigger))
@@ -261,6 +273,9 @@ def test_a_review_date_must_come_after_the_decision(tmp_path):
         out = run("--repo", str(root), "--json", "orient", "--for", "decide", "--today", today).stdout
         return "BR-001" in next(g["ids"] for g in json.loads(out)["for"]["gaps"] if g["gap"] == "review-due")
     assert (due("2027-04-01"), due("2027-06-02")) == (False, True)
+    signed = dict(Source="session, 2026-12-15", Decided_By="2026-12-15, owner: yes", Review_Trigger="Not before 2026-12-10")
+    write_graph(tmp_path, bend("BR-001", **signed))
+    assert not due("2027-04-01")  # two dates side by side are still two dates
 
 
 # ----------------------------------------------------------------------------- hidden records and headings

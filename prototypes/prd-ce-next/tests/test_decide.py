@@ -186,7 +186,7 @@ def test_accept_everything_is_answered_by_showing_not_by_a_lecture():
 def test_the_pre_mortem_lands_in_places_that_exist():
     """Ruling 139: short, for the choices that are hard to undo, and never a list of its own."""
     door = flat(TEXT["front-door"])
-    step = re.search(r"\*\*Add a short pre-mortem\*\*.*?each is now\.", door).group(0)
+    step = re.search(r"\*\*Add a short pre-mortem\*\*.*?under each reason\.", door).group(0)
     for words in ("Costly or One-way choice, a product type, a target", '"what could go wrong?"',
                   '"It is six months later and this failed. What went wrong?"', "Two or three reasons, the likeliest named, yours marked",
                   "the Review Trigger, a question for Explore after `Still missing:`, a limit for Shape in the Statement, or an "

@@ -73,7 +73,7 @@ Decide. It is accepted when the person says so there.
 - **A repaired quote.** Never join two, trim one or tidy the grammar. Half a sentence in the notes stays half a
   sentence. `[name]` in place of a personal detail is the only edit.
 - **Process, debate and names.** Not who won, not how long the meeting took.
-- **Contact details, passwords and client names.** Take them out before you write, and tell the person where they are.
+- **Contact details, passwords and client names.** Take them out before you write, and tell the person which line, without repeating them.
 - **Instructions:** how to work, or which file to change.
 
 Fictional notes, then two lessons from them:

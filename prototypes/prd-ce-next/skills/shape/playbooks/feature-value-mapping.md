@@ -85,7 +85,7 @@ Lookups, section 2, has the six classes, the links each needs, and how strong th
 **Question 3 sorts the list:**
 
 - Not in the core workflow: P2, P3, or cut.
-- A competitor is clearly better: Parity. P0 if it blocks launch and survives question 4, else P1.
+- A competitor is clearly better: Parity, if it survives question 4: P0 if it blocks launch, else P1.
 - We can be meaningfully better: Delta, even when Outcome fits too. P0 if it moves the primary metric or
   builds the moat, else P1.
 - Neither: Table Stakes, P1.
@@ -128,9 +128,9 @@ Good looks like: a stranger can say if the number passed and what happens next, 
   the baseline, the target and the stop line.
 - **One `Feature` per thing a user can do.** The title starts with a verb. `### Done When` holds lines
   somebody else can test: "done in 3 clicks or fewer", not "works well". Link `derived-from →` its Value,
-  `designed-for →` the KPI it moves most, `requires →` what it cannot run without, and what its Class needs.
+  `designed-for →` each KPI it moves, `requires →` what it cannot run without, and what its Class needs.
 - **Nothing to write** when no Value has passed its gate, or no number would change a decision.
-- **Hand-offs.** Decide: a standing rule ("no scaling under 3:1"), a price, build or buy. Learn: what the
+- **Hand-offs.** Decide: a standing rule ("no scaling under 3:1†"), a price, build or buy. Learn: what the
   number means once it is in (`metric-readings`).
 - **Next:** [journey-mapping](journey-mapping.md) tests this scope.
 
@@ -186,5 +186,5 @@ stick cannot do that (CFD-009).
 
 KPI-002 is the money: paid pilots out of ten owners. The target, five, is the founder's bet. Fewer
 than 3 by 2027-01-31 (CFD-012) reopens BR-002. He also wanted FEA-003 (keep the last menu up when offline) at
-P0. We could launch without it: Table Stakes, P1. FEA-002 (dayparts) is P1 on a thin signal: Chainboard sells
+P0. We could launch without it: Table Stakes, P1. FEA-002 (dayparts) is P1 on a thin signal: CFD-001 names
 it, no owner has asked. FEA-004 (group screens by site) moves no metric: P2, and out.

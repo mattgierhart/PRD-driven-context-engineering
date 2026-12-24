@@ -26,7 +26,7 @@ An owner with two cafés and six screens stops walking 90 minutes every Monday. 
 
 - **Type:** Value
 - **Status:** Proposed
-- **Confidence:** 2/5 (two interviews: two wrong prices, and one owner who pays to avoid it)
+- **Confidence:** 2/5 (two interviews: two wrong prices, and one owner who pays for right class times)
 - **Next Target:** Would move to 3/5 if a third owner describes a wrong screen and what it cost
 - **Source:** Shape session, 2026-12-16
 - **Framing:** Negative Removal

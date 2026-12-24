@@ -1,11 +1,11 @@
 <!-- Generated from shared/graph-protocol.md. Edit it there, then run shared/sync.py. -->
 # Graph protocol (draft)
 
-How every verb writes to the Source of Truth. **Draft** rules are not settled.
+How every verb writes records. **Draft** rules are not settled.
 
 ## 1. Records, not documents
 
-Write one durable record per observation, claim, or choice, and one evidence record per source,
+Write one record per observation, claim, or choice, and one evidence record per source,
 however many pains it names (draft). Exception: a `Competitor` drawn from an Interview on file
 names it in `Source` and `supports` no claim.
 
@@ -76,7 +76,7 @@ features, rules and decisions. Write Kill Criteria and every link too, though `c
 Allowed values:
 
 - Competitor `Category`: Direct, Adjacent, Workaround, Do-nothing. A Landscape needs 3, 2, 1 and 1, or
-  a `Coverage Note` saying why fewer exist. Never pad with thin records.
+  a `Coverage Note` saying why fewer exist, never thin records.
 - Value `Framing`: Negative Removal, Positive Gain, Capability Unlock, Risk Reduction.
   `Desire Tier` is not the evidence tier: 1 already paying elsewhere, 2 trying to get it, 3 asked
   unprompted, 4 agrees when prompted, 5 the builder assumes it.
@@ -101,9 +101,9 @@ Journey requires (once one exists), a loop of `requires` or `depends-on` links, 
 record, change what no longer holds, then link the new one; if nothing replaced it, take the link
 out and rescore it.
 
-**A Kill Threshold hit** warns until a Rule or Decision is `informed-by` that Reading, whichever
-way the person decides. No support outweighs it: a claim it contradicts stays contested, never
-raised. Only the person moves the line, in Decide.
+**A Kill Threshold hit** warns until an accepted Rule or Decision is `informed-by` that Reading,
+whichever way the person decides. No later Reading or support clears it: a claim it contradicts
+stays contested, never raised. Only the person moves the line, in Decide.
 
 **The Target link** says who a record is for, so a new target flags it. Once a Target rule is in
 force, `check` warns without one. It is never a feature's reason.
@@ -112,15 +112,15 @@ force, `check` warns without one. It is never a feature's reason.
 at 1/5.
 
 **Accepted risks.** A Rule, Kind Policy, never its own type: "We accept the risk that…". It holds
-only when the risk is genuinely very unlikely, a fix costs more than it is worth today, and it has a
-Review Trigger and the person's own words in `Decided By`.
+only when the risk is very unlikely, a fix costs more than it is worth today, and it has a Review
+Trigger and the person's words in `Decided By`.
 
 **Who writes what.** Write only your verb's rows and hand the rest over in your report; Check writes
 nothing. Exceptions: a claim's score (section 5) and a status the person sets (8).
 
 ## 4. Evidence tier and confidence
 
-They run in opposite directions: always name both (draft).
+They run opposite ways: always name both (draft).
 
 **Evidence tier** is the kind of signal, 1 strongest:
 
@@ -161,7 +161,8 @@ active record they are `informed-by`, `derived-from` or `supported-by`; `designe
 - the strongest claim, choice or design among them, at its stated score, capped at its own ceiling
 - what the evidence among them would earn a claim
 
-So one 4/5 interview lends 1/5. A 2/5 bet may be accepted, if it says so.
+One 4/5 interview lends 1/5. Feedback and Readings lend only to a record that names them. A 2/5 bet
+may be accepted, if it says so.
 
 **Your own systems.** "We already run this" lends no confidence. Name the file or invoice in `Source` and
 Options; if the score matters, hand Explore an Observation.
@@ -186,8 +187,8 @@ prose, or a bare ID, is not one.
 - `supersedes`: new → old record
 - `conflicts-with`: records that cannot both hold in the same scope; ask the person
 
-Inverse forms (`supported-by`, `informs`, `has-part`, `verified-by`) are fine. A predicate outside the
-list needs a namespace (`explore:interviewed-at`) or `check` fails.
+Inverse forms (`supported-by`, `informs`, `has-part`, `verified-by`) are fine. Any other
+needs a namespace (`explore:interviewed-at`) or `check` fails.
 
 ## 7. Reconcile before you write (draft)
 
@@ -211,14 +212,14 @@ editing an accepted record or its evidence. An epic starts `Planned`; `In Progre
 need the person's word. Build sets `Testing` once only test runs and walk-throughs are left.
 
 **Who accepts.** Only the person. On their explicit word in the session, any verb but Check may set
-any record `Accepted` or `Rejected`. Change only `Status`, and add their role, the date, and their
-words. The quote must cover that record: "accept everything" covers only what you read back.
-`check` fails an accepted Rule or Decision without that line, and warns on a rejected one:
+any record `Accepted` or `Rejected`. Change only `Status`, and add their role, date and words. The
+quote must cover that record: "accept everything" covers only what you read back. `check` fails an
+accepted Rule or Decision without that line, and warns on a rejected one:
 
 `- **Decided By:** Founder, 2026-12-15: "Small venues only. No chains."`
 
 **Rejecting.** A withdrawn proposal is `Rejected (withdrawn)`. Evidence is rejected for a fault in
-it (wrong, misattributed, duplicate), not for being unwelcome.
+it (wrong, miscounted, misattributed, duplicate), not for being unwelcome.
 
 ## 9. Files and IDs
 

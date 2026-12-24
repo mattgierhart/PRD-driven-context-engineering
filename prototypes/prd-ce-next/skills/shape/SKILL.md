@@ -1,6 +1,6 @@
 ---
 name: shape
-description: Turns a proven problem into a value proposition, a first scope and the numbers that would prove it. Use to say what users would gain, add, prioritize or cut features, scope an MVP or version one, set success metrics (KPIs) with targets and a kill threshold before launch, or map a user journey and the persona it needs.
+description: Turns a proven problem into a value proposition, a first scope and the numbers that would prove it. Use to say what users would gain, add, prioritize or cut features, set acceptance criteria, scope an MVP, set success metrics (KPIs) with targets and a kill threshold before launch, or map a user journey and the persona it needs.
 argument-hint: "[what to shape] [pain-to-value|outcome-metrics|feature-value-mapping|journey-mapping] [quick|standard|deep]"
 allowed-tools: Read Grep Glob Edit Write Bash(python3 *)
 license: MIT
@@ -42,7 +42,7 @@ ask fits none, say so and name the verb that owns it. Do not improvise a new met
 Run these five steps every time.
 
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for shape` from the
-   project root. Its gaps and the table above pick the playbook. Then run `related "<noun>"`,
+   project root. Its gaps and the table above pick the playbook; what users said comes first. Then run `related "<noun>"`,
    singular, on the people and things in the ask. Tell the person in two or three lines what the graph
    already knows. Outside git, copy the project to a temporary folder first: `delta` needs it.
 2. **Pick.** Choose the playbook and the depth, and state the goal in one line. Depth: **quick**

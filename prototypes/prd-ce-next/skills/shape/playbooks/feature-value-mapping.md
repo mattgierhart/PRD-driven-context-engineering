@@ -30,7 +30,8 @@ Numbers marked † are working numbers, uncalibrated: no source stands behind th
 
 Ask what people need before you rank anything, or a competitor's feature list sets the scope.
 
-1. **"What is the least that would give them [the Value]?"** This makes the list.
+1. **"What is the least that would give them [the Value]?"** This makes the list. For a need Learn hands
+   on, find three ways to meet it, one with no code.
 2. **"What will people actually use in version one?"** This shortens it.
 3. For each one left: **"Is it in the core workflow? Is a competitor clearly better at it? Can we be
    meaningfully better?"** Answer from the graph where you can: seven candidates make 21 questions.

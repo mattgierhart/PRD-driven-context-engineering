@@ -20,6 +20,8 @@ shown they want this yet". The ten seconds† in question 6 is a working number,
   pick and read the evidence behind it, not only the claim.
 - The `Target` rule says whose value it is.
 - **Contested pain?** Write the value for the people whose evidence holds, and say who is left out.
+- **Contested Value?** The same: a narrower one that `supersedes →` it and says, record by record, why the
+  evidence against the old one no longer applies.
 
 ## 2. Questions, in order
 

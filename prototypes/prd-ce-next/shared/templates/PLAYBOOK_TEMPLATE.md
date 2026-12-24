@@ -1,7 +1,7 @@
 <!-- Authoring template for skills/<verb>/playbooks/<name>.md. Copy everything below the author notes,
 replace each [bracket], and delete what does not apply. -->
 
-> **How this is evaluated**: This skill's output is scored by `scripts/readiness.py` (a deterministic, $0, no-LLM proxy). Clearing the readiness floor makes the evidence eligible for owner gate review; only an approved PRD transition authorizes advancement. Padding inputs to move the score without moving the evidence is a *frozen-replay defect*. See [`PRINCIPLES.md` P7](../PRINCIPLES.md).
+> **How this is evaluated**: This skill's output is scored by `scripts/readiness.py` (a deterministic, $0, no-LLM proxy). Clearing the readiness floor makes the evidence eligible for owner gate review; only an approved PRD transition authorizes advancement. Padding inputs to move the score without moving the evidence is a *frozen-replay defect*. See [`PRINCIPLES.md` P7](../../../../.claude/skills/PRINCIPLES.md).
 
 Author notes (do not copy these or the note above, which is v1's wording, kept word for word):
 

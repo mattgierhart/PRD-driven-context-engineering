@@ -1,5 +1,5 @@
 <!-- Authoring template for skills/<verb>/SKILL.md. Copy everything below this comment, replace each
-[bracket], and compare with skills/explore/SKILL.md, which is the pattern. Budgets: description at
+[bracket], take the backticks off the links, and compare with skills/explore/SKILL.md, which is the pattern. Budgets: description at
 most 330 characters, body at most 950 words. The six descriptions must not compete for the same asks. -->
 ---
 name: [verb, the same as the folder]
@@ -25,7 +25,7 @@ writes [record types] into the Source of Truth, linked to what the project alrea
 
 | The person wants to… | Playbook | Writes |
 |----------------------|----------|--------|
-| [An ask, in their words] | [playbook-name](playbooks/playbook-name.md) | [Record types] |
+| [An ask, in their words] | `[playbook-name](playbooks/playbook-name.md)` | [Record types] |
 
 If the ask fits none of these, say so and offer the closest one. Do not improvise a new method.
 [What to do when the graph lacks what this verb needs, and which verb to go to.]
@@ -39,7 +39,7 @@ Run these five steps every time, whatever the playbook.
    three lines what the graph already knows.
 2. **Pick.** Choose the playbook and the depth (quick, standard, deep), and state the goal in one line.
 3. **Work.** Follow the playbook with the person. Ask its questions in order, one or two at a time.
-4. **Write.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
+4. **Write.** Read `[graph-protocol.md](graph-protocol.md)` before the first write of a session.
    Reconcile each finding, get IDs from `next-id [PREFIX]`, and write records with typed links.
    You write `Proposed`. Set `Accepted` or `Rejected` only on the person's explicit word, changing
    only `Status` and adding `**Decided By:**` with their role, the date, and their words.

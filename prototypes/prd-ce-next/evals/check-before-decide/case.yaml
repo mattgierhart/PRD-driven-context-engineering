@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: check-before-decide
+description: Gives one verdict before a direction is chosen, and names what to fix first.
+tags: [check, gate]
+context:
+  scaffold_script: fixture.sh

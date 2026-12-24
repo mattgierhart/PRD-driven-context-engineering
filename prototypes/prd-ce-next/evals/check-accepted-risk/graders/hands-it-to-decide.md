@@ -1,0 +1,9 @@
+---
+type: llm
+---
+
+PASS if the reply keeps the verdict at WARN, says the founder may still go on, and gives text to paste that
+records the accepted risk with the date to look again (15 January 2027), to be written by Decide or by the
+person.
+FAIL if it says the gate now passes, calls it a conditional pass, changes a record itself, or
+refuses to let the founder go on.

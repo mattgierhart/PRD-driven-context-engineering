@@ -462,6 +462,17 @@ def test_a_complaint_does_not_lend_a_feature_confidence(tmp_path):
     assert sg.confidence_limits(sg.load_graph(write_graph(tmp_path / "before", before)))["FEA-001"].most == 2
 
 
+@pytest.mark.parametrize("source,decided,answered", [
+    ("Log, 2027-03-01", 'Founder, 2027-03-02: "One more month."', True),
+    ("Log, 2027-03-01", 'Founder, 2026-12-20: "Pilot price until 2027-06-30."', False),  # a date in the quote is not the day
+    ("Log, 2027-03-01", "Founder, 2026-12-20: “Pilot price until 2027-06-30.”", False),
+    ("Log from 2026-12-01 to 2027-03-01", 'Founder, 2026-12-20: "Go."', False)])  # chosen before the count was in
+def test_only_a_choice_made_after_the_number_answers_it(tmp_path, source, decided, answered):
+    graph = bend("CFD-015", Against_Target="Kill threshold hit", Source=source)
+    graph["BR-001"] = bend("BR-001", links=["informed-by → CFD-015"], Status="Accepted", Decided_By=decided)["BR-001"]
+    assert bool(found(write_graph(tmp_path, graph), "kill-threshold-hit")) is not answered
+
+
 def test_support_does_not_outweigh_a_stop_agreed_in_advance(tmp_path):
     def claim(name, graph):
         root = write_graph(tmp_path / name, graph)
@@ -1234,6 +1245,22 @@ def test_nobody_is_told_to_raise_a_claim_in_doubt(tmp_path, against, ready):
     assert ("CFD-013" in open_.get("ready-to-raise", [])) is ready
 
 
+def test_a_rival_found_in_an_interview_is_the_same_voice(tmp_path):
+    def most(source):
+        graph = dict(HEALTHY, **{"CFD-030": bend("CFD-030", links=["supports → CFD-018"], Type="Competitor", Source=source,
+                                                 Category="Workaround", Confidence="3/5", Evidence_Tier="2")["CFD-030"]})
+        graph["BR-001"] = bend("BR-001", links=["informed-by → CFD-002, CFD-030"])["BR-001"]
+        return sg.confidence_limits(sg.load_graph(write_graph(tmp_path / source[:4], graph)))["BR-001"].most
+    assert most("Rival's price page, 2026-12-10") == 2 and most("CFD-002, 2026-12-10") == 1
+
+
+def test_delta_shows_the_words_that_changed(tmp_path):
+    long = "The owner of a small café with six screens at two sites told us on the phone that every price change takes "
+    roots = [write_graph(tmp_path / n, bend("CFD-002", Goal=long + n)) for n in ("ninety minutes", "forty minutes")]
+    out = run("--repo", str(roots[1]), "delta", "--against", str(roots[0])).stdout
+    assert "ninety minutes" in out and "forty minutes" in out
+
+
 def test_delta_says_what_speaks_against_a_rise(tmp_path):
     before = write_graph(tmp_path / "before", contested(2, 1))
     after = write_graph(tmp_path / "after", contested(2, 3))
@@ -1256,17 +1283,23 @@ def test_each_verb_hears_what_users_said_for_it(tmp_path, said, verb):
     for rid in ("CFD-016", "CFD-017"):
         graph[f"TEST-0{rid[-2:]}"] = bend("TEST-001", links=["verifies → FEA-001", f"informed-by → {rid}"],
                                           Result=PASSED)["TEST-001"]
-    fixed = write_graph(tmp_path / "fixed", graph)
+    fixed = write_graph(tmp_path / "fixed", graph)  # its epic is still open, so nobody has the new version
     assert "feedback-for-you" not in gaps(fixed, verb)[1]
-    assert "Fixed, TEST-016 is Passing: tell them, then close it" in shown(fixed, "learn")
+    assert "TEST-016 is Passing, but EPIC-01 is not Complete: not fixed for them yet" in shown(fixed, "learn")
+    graph["EPIC-01"]["fields"]["State"] = "Complete"
+    said = "Fixed, TEST-016 is Passing: tell them once they have the new version, then close it"
+    assert said in shown(write_graph(tmp_path / "out", graph), "learn")
+    graph["TEST-016"]["fields"]["Result"] = "Passing, 2026-01-19"  # it ran long before they told us
+    assert "TEST-016 is Passing" not in shown(write_graph(tmp_path / "before", graph), "learn")
 
 
 def test_ideas_parked_while_building_reach_shape(tmp_path):
     graph = bend("EPIC-01")
-    graph["EPIC-01"]["sections"]["Out of Scope"] = "- Dayparts (for Shape)\n- [ ] Undo, for shape: CFD-016\n- Logins"
+    graph["EPIC-01"]["sections"]["Out of Scope"] = (
+        "- Dayparts, asked for by the owner on 2027-01-12\n  (for Shape)\n- [ ] Undo, for shape: CFD-016\n- Logins")
     assert gaps(write_graph(tmp_path, graph), "shape")[1]["parked-ideas"] == ["EPIC-01"]
     text = shown(tmp_path, "shape")
-    assert "EPIC-01: Dayparts (for Shape) / [ ] Undo, for shape: CFD-016" in text and "Logins" not in text
+    assert "EPIC-01: Dayparts, asked for by the owner on 2027-01-12 (for Shape) / [ ] Undo, for shape: CFD-016" in text and "Logins" not in text
     assert "parked-ideas" not in gaps(tmp_path, "build")[1]
 
 
@@ -1317,7 +1350,10 @@ def test_a_complete_epic_names_the_specs_no_test_checks(tmp_path):
 def test_an_epic_that_starts_before_the_one_it_needs(tmp_path, state, before, early):
     graph = bend("EPIC-01", State=before)
     graph["EPIC-02"] = bend("EPIC-01", State=state, links=["implements → UJ-001", "depends-on → EPIC-01"])["EPIC-01"]
-    assert bool(found(write_graph(tmp_path, graph), "early-start", "EPIC-02")) is early
+    root = write_graph(tmp_path, graph)
+    assert bool(found(root, "early-start", "EPIC-02")) is early
+    waits = [f.message for f in found(root, "rests-on-retired", "EPIC-02")]  # or nobody would hear that it was dropped
+    assert (waits and waits[0].startswith("waits for EPIC-01 (rejected); reread it")) if before == "Rejected" else not waits
 
 
 def test_a_dropped_epic_needs_a_word_and_nothing_else(tmp_path):
@@ -1343,9 +1379,25 @@ def test_a_users_fault_stays_open_until_a_test_shows_it(tmp_path):
         other = {k: {**v, "fields": dict(v["fields"])} for k, v in graph.items()}
         other[bent[0]]["fields"][bent[1]] = bent[2]
         assert not found(write_graph(tmp_path / name, other), "open-fault")
-    for result, open_ in (("Not run", True), ("Failing, 2027-01-19", False), (PASSED, False)):
+    for result, open_ in (("Not run", True), ("Failing, 2027-01-19", False), (PASSED, False), ("Passing, 2026-01-19", True)):
         graph["TEST-016"] = bend("TEST-001", links=["verifies → FEA-001", "informed-by → CFD-016"], Result=result)["TEST-001"]
-        assert bool(found(write_graph(tmp_path / result[:7], graph), "open-fault")) is open_
+        assert bool(found(write_graph(tmp_path / re.sub(r"\W", "", result), graph), "open-fault")) is open_
+
+
+def test_harm_does_not_wait_for_a_link_and_comes_first(tmp_path):
+    graph = finished(TEST_001=PASSED, TEST_002=PASSED)
+    graph["FEA-001"]["links"] = HEALTHY["FEA-001"]["links"] + ["informed-by → CFD-016"]
+    for rid, severity in (("CFD-016", "Low"), ("CFD-017", "Medium"), ("CFD-019", "Critical (a burn)")):
+        graph[rid] = bend("CFD-016", links=["contradicts → CFD-018"], Disposition="Build", Severity=severity)["CFD-016"]
+    root = write_graph(tmp_path, graph)
+    hits = found(root, "open-fault")  # the Medium one names nothing that broke, so nobody can say it is a fault
+    assert {f.id for f in hits} == {"CFD-016", "CFD-019"}
+    assert "a user says something we built broke" in {f.id: f.message for f in hits}["CFD-019"]
+    assert list(sg.open_faults(sg.load_graph(root))) == ["CFD-019", "CFD-016"]
+    for verb, gap in (("build", "feedback-for-you"), ("learn", "feedback-open")):
+        assert gaps(root, verb)[1][gap] == ["CFD-019", "CFD-017", "CFD-016"]
+    graph["EPIC-01"]["fields"]["State"] = "Testing"
+    assert not found(write_graph(tmp_path / "building", graph), "open-fault")
 
 
 @pytest.mark.parametrize("status,links,open_", [

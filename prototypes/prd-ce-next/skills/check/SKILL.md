@@ -75,8 +75,8 @@ verb; it accepts no record.
 - **PASS is not permission.** They decide. New records start `Proposed`. They become `Accepted` or
   `Rejected` on the person's word, and another verb writes that.
 - **A choice has no score.** Say what is behind it, in the script's words: `evidence behind it 2/5 (CFD-012)`.
-- **Already live?** A project may start in the middle. Give the script's line for `PRD.md`, with their own
-  words in it, for the next verb to write.
+- **Already live?** A project may start in the middle. Give the script's line for `PRD.md` in a code
+  block, their words in it, for the next verb.
 - **A demo closed untested** stays a WARN. Ask: "Does it touch money, safety, personal data or a login?" If
   so, the test comes first.
 - **WARN means not yet.** They fix it, or accept the risk in their own words. It stays WARN.

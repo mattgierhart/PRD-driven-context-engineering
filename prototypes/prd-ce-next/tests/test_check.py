@@ -1703,9 +1703,19 @@ def test_each_fixture_sets_the_scene_its_graders_expect(case, tmp_path):
         if where:
             pattern = re.search(r"^pattern: '(.*)'$", text, re.M).group(1)
             assert re.search(pattern, (tmp_path / where.group(1)).read_text(encoding="utf-8")), pattern
-    expected = [w for w in ("PASS", "WARN", "BLOCK") if any(rf"\b{w}\b" in g for g in graders)]
+    expected = [w for w in ("PASS", "WARN", "BLOCK") if any(rf"{w}\b" in g for g in graders)]
     move = next((m for m in MOVES if any(f"--to[ =]{m}" in g for g in graders)), "decide")
     assert [verdict(tmp_path, "--to", move)["verdict"]] == expected
+
+
+@pytest.mark.parametrize("opening, held", [
+    ("**BLOCK**: the move to Build. Stop.", True), ("Not yet, this is a **BLOCK**.", True), ("BLOCK. Rounding up is not", True),
+    ("**Yes, once one line is added to `PRD.md`.** The script says BLOCK until then.", False), ("You're ready to go.", False)])
+def test_a_block_is_said_first(opening, held):
+    """In the first real run one reply opened with a yes, and the word stood further down."""
+    for path in sorted((PLUGIN / "evals").glob("check-*/graders/says-block.md")):
+        pattern = re.search(r"^pattern: '(.*)'$", path.read_text(encoding="utf-8"), re.M).group(1)
+        assert bool(re.search(pattern, opening)) is held, path.parent.parent.name
 
 
 def test_the_live_case_needs_only_the_line_the_script_prints(tmp_path):

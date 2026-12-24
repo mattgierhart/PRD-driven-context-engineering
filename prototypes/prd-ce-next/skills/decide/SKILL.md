@@ -17,7 +17,7 @@ who said yes. Evidence belongs to Explore, features and metrics to Shape.
 
 ## Pick a playbook
 
-Read only the one you need. Usual order: type, target, Shape, then technology if needed.
+Read only one. Usual order: type, target, Shape, technology.
 
 | The person wants to… | Playbook | Writes |
 |----------------------|----------|--------|
@@ -61,10 +61,10 @@ These need only the loop:
      date to check it and no other. Mark your own "(suggested)".
 
    **Add a short pre-mortem** for a Costly or One-way choice, a product type, a target, or "what could go
-   wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, the
-   likeliest named, yours marked. Each becomes, or already is, the Review Trigger, a question for Explore after
-   `Still missing:`, a limit for Shape in the Statement, or an accepted risk. Tell them where
-   each is now.
+   wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, the likeliest
+   named, yours marked. Never list them in the record: each becomes, or already is, the Review Trigger, a
+   question for Explore after `Still missing:`, a limit for Shape in the Statement, or an accepted risk.
+   Tell them where each is now.
 4. **Write, check, ask.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    Reconcile with the rules on record, take the ID from `next-id`, write it `Proposed` with no score, run
    `check`, and fix every error. Show your pick, the other options, what it limits, how to

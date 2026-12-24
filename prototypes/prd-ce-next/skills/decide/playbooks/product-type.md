@@ -43,7 +43,7 @@ The first type that fits is your candidate. Innovation is the last resort.
 7. **If two types fit: "Which one drives the price, the channel, and the scope?"** Record that one and name
    the other in the statement. Common pairs: Clone or Unbundle with Undercut, Slice with Wrapper.
 
-<!-- MATT: what you say to a founder who insists nobody does this -->
+<!-- MATT: what you say to someone who insists nobody does this -->
 
 ## 3. The proof each type needs
 

@@ -42,6 +42,8 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   error  epic-without-specs     an Epic implements nothing
   error  test-verifies-nothing  a Test has no `verifies` link
   error  reading-without-metric a Reading has no `monitors` link to a KPI
+  error  complete-untested      an Epic is Complete and no test on what it builds has passed (warn when one
+                                has, and another never ran)
   warn   unreadable-heading     a heading names an ID but is not written as a record
   warn   unclosed-block         a code fence, comment or template section hides the rest of a file
   warn   unknown-type           the Type is not in the protocol, so no type check ran
@@ -70,13 +72,18 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   decision-serves-nothing a Decision links to no active Feature or Rule
   warn   failing-test           a Test's Result is Failing (error when a Complete epic implements
                                 the spec it verifies)
+  warn   complete-open-boxes    an Epic is Complete with boxes not ticked, outside its Out of Scope section
+  warn   undated-result         a Test's Result is Passing or Failing with no date
   warn   dependency-loop        `requires` and `depends-on` links lead back to where they started
   warn   rests-on-retired       the record rests on, requires or is designed for one that is rejected
-                                or superseded
+                                or superseded, or is an Epic not yet Complete that implements one
   warn   no-target-link         a Shape record names no Target rule, though one is active
   warn   conflict               two active records are linked `conflicts-with`
   warn   still-active           an accepted record supersedes this one, but it is still active
-  warn   contested              records contradict a claim (info while support outweighs them)
+  warn   contested              records contradict a claim (info while support outweighs them, unless one
+                                is a Reading that hit its Kill Threshold)
+  warn   kill-threshold-hit     a Reading hit its Kill Threshold, and no active Rule or Decision is
+                                `informed-by` it yet
   info   awaiting-review        the record is Proposed
 
 A list cut at --limit says so. A reader that stops early (`| head`) changes nothing.
@@ -88,6 +95,7 @@ With --json, a failure is {"error": "..."}.
 @implements P2-004 (prototype: query and trace over Markdown SoT without a generated index)
 @implements P6-004 (prototype: output-contract checks for Explore records)
 @implements P6-015 (prototype: record types, checks and gaps for all six verbs)
+@implements P6-016 (prototype: the checks and gaps that Build and Learn rest on)
 """
 from __future__ import annotations
 
@@ -137,6 +145,7 @@ WRAPPED_LIST_RE = re.compile(r"([,;&]|\band)[ \t]*\n[ \t]*(?=[`\[]*" + ID_PATTER
 CONFIDENCE_RE = re.compile(r"(?<![\d./])([1-5])\s*/\s*5(?!\d|[./]\d)")
 TIER_RE = re.compile(r"\W*(?:tier\s*)?([1-5])(?![\d/]|\.\d)", re.I)
 NUMBERED_RE = re.compile(r"^\s*\d+[.)]\s")
+BOX_RE = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+\[([ xX]?)\](?=\s|$)")
 ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)")
 FRONTMATTER_RE = re.compile(r"---[ \t]*\n(?!\s|##|---).*?\n---[ \t]*(?:\n|\Z)", re.S)
 FENCE_RE = re.compile(r"^\s*(`{3,}(?=[^`]*$)|~{3,})")
@@ -180,6 +189,8 @@ SOURCE_LINKS = ("informed-by", "derived-from", "supported-by")
 # Links to look at again once the other end is rejected or superseded (rests-on-retired). Only the
 # record that writes one can mend it, so a retired record's own `supports` link is left alone.
 RESTS_ON_LINKS = SOURCE_LINKS + ("requires", "designed-for")
+REREAD = ("reread it against what replaced the old record, change what no longer holds, then link the new one; "
+          "if nothing replaced it, take the link out")
 # Links that say why a feature exists. A rule that `constrains` it limits it; that is no reason. See
 # `reasons` for the one that depends on its target, `designed-for`.
 REASON_LINKS = SOURCE_LINKS + ("designed-for", "implements", "enforces")
@@ -212,6 +223,8 @@ STATUS = {"status": STATUSES}
 RULE_KINDS = ("Product Type", "Target", "Avoid", "Wedge", "Focus", "Policy")
 DECISION_KINDS = ("Build", "Buy", "Integrate", "Reuse")
 REVERSIBILITY = ("Easy", "Costly", "One-way")
+STILL_OPEN = ("Explore", "Shape", "Decide", "Build")  # Feedback that waits for one of these verbs
+KILL_HIT = "Kill threshold hit"
 
 
 def _basis(what: str) -> LinkRule:
@@ -289,9 +302,12 @@ _ROWS = (
              (LinkRule("test-verifies-nothing", ("verifies",), (),
                        "no `verifies →` link; name the spec it checks"),)),
     # Learn
-    TypeSpec("Feedback", "evidence", "learn", "CFD", SOURCED, ("channel", "disposition"), STATUS,
+    TypeSpec("Feedback", "evidence", "learn", "CFD", SOURCED, ("channel", "disposition"),
+             dict(STATUS, channel=("In-app", "Support", "Community", "Survey", "Direct", "Usage"),
+                  disposition=STILL_OPEN + ("Watch", "Won't Fix", "Closed")),
              next_target=True),
-    TypeSpec("Reading", "evidence", "learn", "CFD", SOURCED, ("value", "window"), STATUS,
+    TypeSpec("Reading", "evidence", "learn", "CFD", SOURCED, ("value", "window", "against_target"),
+             dict(STATUS, against_target=("Met", "Short", KILL_HIT, "Too early")),
              (LinkRule("reading-without-metric", ("monitors",), ("KPI",),
                        "no `monitors → KPI` link; which metric did you read?"),),
              next_target=True),
@@ -319,7 +335,7 @@ RULES = {
     "over-claimed": "error", "speculation": "error", "builder-assumes": "error",
     "unsigned-acceptance": "error",
     "orphan-feature": "error", "epic-without-specs": "error", "test-verifies-nothing": "error",
-    "reading-without-metric": "error",
+    "reading-without-metric": "error", "complete-untested": "error",
     "unreadable-heading": "warn", "unclosed-block": "warn", "unknown-type": "warn",
     "unread-link": "warn", "unresolved-link": "warn", "template-flag": "warn", "next-target": "warn",
     "missing-tier": "warn", "orphan-evidence": "warn", "interview-goal": "warn",
@@ -328,19 +344,20 @@ RULES = {
     "expected-link": "warn", "table-stakes-p0": "warn", "scope-bloat": "warn",
     "feature-coverage": "warn", "core-journey-kpi": "warn", "mega-journey": "warn",
     "one-way-door": "warn", "unsigned-rejection": "warn", "decision-serves-nothing": "warn",
-    "failing-test": "warn", "dependency-loop": "warn", "rests-on-retired": "warn",
-    "no-target-link": "warn",
-    "conflict": "warn", "still-active": "warn", "contested": "warn",
+    "failing-test": "warn", "complete-open-boxes": "warn", "undated-result": "warn",
+    "dependency-loop": "warn", "rests-on-retired": "warn", "no-target-link": "warn",
+    "conflict": "warn", "still-active": "warn", "contested": "warn", "kill-threshold-hit": "warn",
     "awaiting-review": "info",
 }
 
 # What `orient` shows about the health of the graph; the rest waits for `check`.
 OPEN_THREADS = (
-    "over-claimed", "contested", "orphan-evidence", "unsupported-claim", "landscape-quota",
+    "over-claimed", "kill-threshold-hit", "contested", "orphan-evidence", "unsupported-claim", "landscape-quota",
     "unresolved-link", "template-flag", "conflict", "orphan-feature", "unsigned-acceptance",
     "builder-assumes", "one-way-door", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
     "reading-without-metric", "unreadable-heading", "unclosed-block", "unknown-type", "unread-link",
-    "still-active", "decision-serves-nothing", "failing-test", "dependency-loop", "rests-on-retired")
+    "still-active", "decision-serves-nothing", "failing-test", "complete-untested",
+    "dependency-loop", "rests-on-retired")
 
 # Where each prefix lives when .claude/domain-profile.yaml is missing or does not say.
 HOMES = {
@@ -367,8 +384,9 @@ STOPWORDS = {
 
 
 def pick(raw: str, allowed: Iterable[str]) -> Optional[str]:
-    """The allowed value a field starts with ("P0 (must ship)" or "`P0`" is P0), or None."""
-    norm = lambda v: re.sub(r"[\s_-]+", " ", re.sub(r"[`*]", "", v).strip().lower())
+    """The allowed value a field starts with ("P0 (must ship)" or "`P0`" is P0), or None. A curly
+    apostrophe reads like a plain one."""
+    norm = lambda v: re.sub(r"[\s_-]+", " ", re.sub(r"[`*]", "", v).replace("’", "'").strip().lower())
     text = norm(raw)
     for value in sorted(allowed, key=len, reverse=True):
         if re.match(re.escape(norm(value)) + r"(?![a-z0-9])", text):
@@ -492,19 +510,25 @@ class Record:
 
     def numbered_lines(self, name: str) -> int:
         """How many numbered lines the sub-section of that name holds."""
-        count, inside = 0, 0  # inside: heading level of the section being read, 0 outside it
+        return sum(bool(NUMBERED_RE.match(line)) for line in self.lines_under(name))
+
+    def lines_under(self, name: str, outside: bool = False) -> List[str]:
+        """The lines of the sub-section of that name, or with `outside` all the others. No headings."""
+        out: List[str] = []
+        inside = 0  # heading level of that section, 0 outside it
         for line in self.body.splitlines():
             head = HEADING_RE.match(line)
             if head and (not inside or len(head.group(1)) <= inside):
                 inside = len(head.group(1)) if heading_is(head.group(2), name) else 0
-            elif inside and NUMBERED_RE.match(line):
-                count += 1
-        return count
+            elif not head and bool(inside) != outside:
+                out.append(line)
+        return out
 
-    def dates(self, today: date) -> List[date]:
-        """Dates the record carries for itself, leaving out future ones."""
+    def dates(self, today: date, keys: Tuple[str, ...] = ("date", "captured", "updated", "verified", "source",
+                                                          "decided_by")) -> List[date]:
+        """Dates the record carries for itself, or those in the named fields, leaving out future ones."""
         out = []
-        for key in ("date", "captured", "updated", "verified", "source", "decided_by"):
+        for key in keys:
             for raw in ISO_DATE_RE.findall(self.fields.get(key, "")):
                 try:
                     found = date.fromisoformat(raw)
@@ -1149,8 +1173,12 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
         gone = [i for i in rec.rests_on if i in records and not records[i].active] if in_force else []
         if gone and any(map(in_scope, [rid] + gone)):
             add("rests-on-retired", rid, f"rests on {', '.join(retired_name(graph, i, rec) for i in gone)}; "
-                "reread it against what replaced the old record, change what no longer holds, then link the new one; "
-                "if nothing replaced it, take the link out and rescore it")
+                f"{REREAD} and rescore it")
+        # A finished epic may have built something since retired. One still open should stop.
+        building = graph.linked(rid, ("implements",)) if rec.type == "epic" and rec.spec else []
+        gone = [i for i in building if i in records and not records[i].active] if rec.status != "complete" else []
+        if gone and any(map(in_scope, [rid] + gone)):
+            add("rests-on-retired", rid, f"builds {', '.join(retired_name(graph, i, rec) for i in gone)}; {REREAD}")
     for rel in graph.uninitialized_with_records:
         if file_in_scope(rel):
             add("template-flag", rel, "file holds records but still says template_state: uninitialized, "
@@ -1177,6 +1205,10 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
                 add("awaiting-review", rid, "proposed; the person has not accepted it yet")
     check_scope(graph, in_scope, add)
     check_delivery(graph, in_scope, add)
+    for rid, hit in unanswered_hits(graph).items():
+        if in_scope(rid):
+            add("kill-threshold-hit", rid, f"{hit} and nobody has decided what happens next; take it to Decide, "
+                "then link that record `informed-by →` this one")
     for a, b in open_conflicts(graph):
         if in_scope(a) or in_scope(b):
             add("conflict", a, f"`conflicts-with → {b}` and both are active; ask the person which holds")
@@ -1189,6 +1221,23 @@ def pointing_at(graph: Graph, rid: str, predicate: str) -> List[Record]:
     found = (graph.records.get(e.source) for e in graph.inbound(rid, typed_only=True)
              if e.predicate == predicate and e.source != rid)
     return [r for r in found if r and r.active]
+
+
+def hit_the_line(rec: Record) -> bool:
+    """A Reading that says its metric reached the stop agreed in advance."""
+    return rec.type == "reading" and rec.value("against_target") == KILL_HIT
+
+
+def unanswered_hits(graph: Graph) -> Dict[str, str]:
+    """Readings at their Kill Threshold that no active Rule or Decision is `informed-by`, and what each hit."""
+    out: Dict[str, str] = {}
+    for r in graph.of_type("reading"):
+        if hit_the_line(r) and not any(c.kind == "decision" for c in pointing_at(graph, r.id, "informed-by")):
+            lines = {i: graph.records[i].fields.get("kill_threshold", "") if i in graph.records else ""
+                     for i in graph.linked(r.id, ("monitors",), ("KPI",))}
+            named = ", ".join(f"{i} ({line})" if line else i for i, line in lines.items())
+            out[r.id] = "hit the Kill Threshold" + (f" of {named}" if named else "")
+    return out
 
 
 def retired_name(graph: Graph, rid: str, reader: Record) -> str:
@@ -1336,9 +1385,11 @@ def check_confidence(graph: Graph, rec: Record, add) -> None:
             add("over-claimed", rid, f"states {conf}/5 but its linked evidence earns {most}/5 ({why})")
         if contradicting:
             strong = sum(1 for _, brings in limit.counted if brings >= 3)
+            hits = [r.id for r in contradicting if hit_the_line(r)]  # agreed in advance, so not one vote of many
             add("contested", rid, f"{len(contradicting)} record(s) contradict it "
-                f"({', '.join(r.id for r in contradicting)}) vs {len(limit.counted)} supporting",
-                "warn" if len(contradicting) >= max(1, strong) else "info")
+                f"({', '.join(r.id for r in contradicting)}) vs {len(limit.counted)} supporting"
+                + (f"; {', '.join(hits)} hit the Kill Threshold, and more support does not outweigh that" if hits else ""),
+                "warn" if hits or len(contradicting) >= max(1, strong) else "info")
         return
     if over:
         add("over-claimed", rid, f"states {conf}/5 but can borrow only {most}/5 ({why})")
@@ -1376,9 +1427,38 @@ def check_scope(graph: Graph, in_scope, add) -> None:
             f"({', '.join(late)}), above {SCOPE_BLOAT_SHARE:.0%}; cut some or say why they stay")
 
 
+def open_boxes(epic: Record) -> int:
+    """Boxes not ticked. What the person cut may keep its box once it is under Out of Scope."""
+    found = map(BOX_RE.match, epic.lines_under("out of scope", outside=True))
+    return sum(1 for box in found if box and not box.group(1).strip())
+
+
 def check_delivery(graph: Graph, in_scope, add) -> None:
     epics = [(e, set(graph.linked(e.id, ("implements",)))) for e in graph.of_type("epic")]
-    for test in graph.of_type("test"):
+    tests = graph.of_type("test")
+    for epic, specs in epics:
+        if epic.status != "complete" or not in_scope(epic.id):
+            continue
+        on_it = [t for t in tests if specs & set(graph.linked(t.id, ("verifies",)))]
+        waiting = [t for t in on_it if t.value("result") not in ("Passing", "Failing")]  # failing-test has the rest
+        if waiting:
+            names = ", ".join(t.id for t in waiting)
+            unread = any(t.fields.get("result") and not t.value("result") for t in waiting)  # "Passed", say
+            add("complete-untested", epic.id, "it is Complete, but "
+                + (f"the Result of {names} says neither Passing nor Failing" if unread else f"{names} never ran")
+                + f"; run {'them' if waiting[1:] else 'it'}, or reopen the epic",
+                "warn" if any(t.value("result") == "Passing" for t in on_it) else None)
+        elif not on_it:
+            add("complete-untested", epic.id, "it is Complete, and no test checks what it built; write one and run "
+                "it, or reopen the epic")
+        boxes = open_boxes(epic)
+        if boxes:
+            add("complete-open-boxes", epic.id, f"it is Complete, with {boxes} of its boxes not ticked; finish them, "
+                "or move what was cut to Out of Scope")
+    for test in tests:
+        if in_scope(test.id) and test.value("result") in ("Passing", "Failing") \
+                and not ISO_DATE_RE.search(test.fields["result"]):
+            add("undated-result", test.id, "its **Result:** has no date like 2027-01-19; add the day it was run")
         if test.value("result") != "Failing":
             continue
         specs = set(graph.linked(test.id, ("verifies",)))
@@ -1459,6 +1539,43 @@ class Gap(NamedTuple):
     notes: Dict[str, str]    # what to read next to an ID
 
 
+def next_step(epic: Record) -> str:
+    """The first thing `Next Steps` in the Session State asks for. The steps may be a list on the lines
+    below it, which leaves the field itself empty, or have a heading of their own. Ticked ones are done."""
+    said = epic.fields.get("next_steps") or epic.fields.get("next")
+    if said:
+        return NUMBERED_RE.sub("", said)
+    lines, indent = epic.body.splitlines(), lambda line: len(line) - len(line.lstrip())
+    for n, line in enumerate(lines):
+        head, named = HEADING_RE.match(line), FIELD_RE.match(line)
+        name = head.group(2) if head else named.group(1) if named else ""
+        if normalize_key(name, epic.prefix) not in ("next_steps", "next"):
+            continue
+        step = ""
+        for below in lines[n + 1:]:
+            box = BOX_RE.match(below)
+            if HEADING_RE.match(below) or (named and FIELD_RE.match(below) and indent(below) <= indent(line)) \
+                    or (step and NEW_BLOCK_RE.match(below)):
+                break  # the section or the field ended, or the first step did
+            if below.strip() and not (box and box.group(1).strip()):
+                step += " " + re.sub(r"^\s*(?:(?:[-*+]|\d+[.)])\s+(?:\[ ?\]\s+)?)?", "", below).strip()
+        if step:
+            return step.strip()
+    return ""
+
+
+def reading_due(graph: Graph, metric: Record, today: date) -> Optional[date]:
+    """The last day a Metric set itself, at the end of its Window or in its Kill Threshold, that has
+    passed with no Reading dated on or after it. A date up to its own Source date is history."""
+    written = max(metric.dates(today, ("source",)), default=date.min)
+    days = sorted(metric.dates(date.max, ("window",)))[-1:] + metric.dates(date.max, ("kill_threshold",))
+    due = max((d for d in days if written < d < today), default=None)
+    for r in pointing_at(graph, metric.id, "monitors") if due else []:
+        if any(d >= due for d in r.dates(today, ("source", "date", "captured")) or r.dates(today, ("window",))):
+            return None
+    return due
+
+
 def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap]:
     """Deterministic gaps the given verb usually works on. Like `check`, it looks only at
     typed records; an untyped v1 epic still counts as holding the specs it mentions."""
@@ -1485,8 +1602,8 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         # A Value answers a pain it links to, and any claim that the evidence it links to supports.
         answered = pointed_at(graph.of_type("value"), SOURCE_LINKS)
         answered |= {e.target for e in graph.edges if e.predicate == "supports" and e.source in answered}
-        gap("pain-without-value", "Problems and patterns no Value answers",
-            [r for r in graph.of_type("problem", "pattern") if r.id not in answered])
+        gap("pain-without-value", "Problems, patterns and opportunities no Value answers",
+            [r for r in graph.of_type("problem", "pattern", "opportunity") if r.id not in answered])
         gap("no-metric", "No Metric yet to judge these by",
             graph.of_type("value", "feature") if not graph.of_type("metric") else [])
         gap("value-without-feature", "Values no Feature serves",
@@ -1512,6 +1629,8 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
                               if d > decided)[:1]:
                 if raw <= today.isoformat():
                     due[r.id] = f"was due {raw}: {r.fields['review_trigger']}"
+        hits = unanswered_hits(graph)
+        gap("kill-threshold-hit", "Kill thresholds that were hit, waiting for a choice", hits, hits)
         gap("open-choices", "Proposed rules and decisions waiting for the person",
             [r for r in rules if r.status == "proposed"])
         gap("review-due", "Review triggers that have passed", sorted(due), due)
@@ -1528,18 +1647,44 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         mentioned = {e.target for e in graph.edges for o in [graph.records.get(e.source)]
                      if o and o.prefix == "EPIC" and not o.spec}
         tested = pointed_at(graph.of_type("test"), ("verifies",))
-        gap("feature-without-epic", "Accepted or P0 features in no epic",
+        going = [e for e in graph.of_type("epic") if e.status != "complete"]
+        going.sort(key=lambda e: {"in progress": 0, "testing": 1}.get(e.status, 2))
+        steps = {e.id: next_step(e) for e in going}
+        gap("open-epic", "Epics not Complete, and what comes next", going,
+            {e.id: f"{e.value('state') or e.fields.get('state') or 'no State'}. "
+                   + (f"Next: {steps[e.id]}" if steps[e.id] else "No Next Steps written") for e in going})
+        waiting = [graph.records[i] for i in {i for e in going for i in graph.linked(e.id, ("implements",))}
+                   if i in graph.records and graph.records[i].spec and graph.records[i].status == "proposed"]
+        waiting.sort(key=lambda r: (r.confidence or 0, r.id))
+        gap("spec-not-accepted", "Specs in an epic that is not Complete, still waiting for the person's yes", waiting,
+            {r.id: "Proposed" + (f", {r.confidence}/5" if r.confidence else "") for r in waiting})
+        gap("feature-without-epic", "Accepted, P0 or P1 features in no epic",
             [r for r in graph.of_type("feature") if r.id not in scoped | mentioned
-             and (r.status == "accepted" or r.value("priority") == "P0")])
-        gap("spec-without-test", "Specs in an epic that no Test verifies", sorted(scoped - tested))
+             and (r.status == "accepted" or r.value("priority") in ("P0", "P1"))])
+        # No code enforces a build-or-buy choice or a rule about who the product is for. A Policy it may.
+        untestable = {r.id for r in graph.of_type("rule", "decision")
+                      if r.type == "decision" or r.value("kind") not in (None, "Policy")}
+        gap("spec-without-test", "Specs in an epic that no Test verifies", sorted(scoped - tested - untestable))
     elif verb == "learn":
         read = pointed_at(graph.of_type("reading"), ("monitors",))
         taught = {i for r in graph.records.values() if r.prefix == "LL" and r.active
                   for i in graph.linked(r.id)}
+        due = {r.id: d for r in graph.of_type("metric") for d in [reading_due(graph, r, today)] if d}
+        gap("reading-due", "Metrics whose date has passed with no Reading since", due, {
+            i: f"was due {d}. Kill Threshold: {graph.records[i].fields.get('kill_threshold') or 'none'}" for i, d in due.items()})
         gap("metric-without-reading", "Metrics with no Reading",
             [r for r in graph.of_type("metric") if r.id not in read])
         gap("feedback-without-disposition", "Feedback with no Disposition",
             [r for r in graph.of_type("feedback") if not r.fields.get("disposition")])
+        still_open = [r for r in graph.of_type("feedback") if r.value("disposition") in STILL_OPEN]
+        gap("feedback-open", "Feedback still open; someone may be waiting for an answer", still_open,
+            {r.id: r.fields["disposition"] for r in still_open})
+        old = {}
+        for r in graph.of_type("lesson"):
+            held = max(r.dates(today, ("verified",)), default=None)
+            if not held or (today - held).days > stale_days:
+                old[r.id] = f"last seen to hold {held}" if held else "Verified has no date"
+        gap("stale-lessons", f"Lessons nobody has seen hold in {stale_days} days", old, old)
         gap("epic-without-lesson", "Complete epics with no Lesson",
             [r for r in graph.of_type("epic") if r.status == "complete" and r.id not in taught])
     elif verb == "check":
@@ -1560,8 +1705,9 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
     ready = {}  # every verb sees these, because a choice borrows no more than the claim states
     for r in graph.of_type(*CLAIM_TYPES):
         most, why = ceiling_of(graph, r)
-        if r.confidence and most > r.confidence:
-            against = ", ".join(x.id for x in support_sets(graph, r.id)[1])
+        contradicting = support_sets(graph, r.id)[1]
+        if r.confidence and most > r.confidence and not any(map(hit_the_line, contradicting)):
+            against = ", ".join(x.id for x in contradicting)
             ready[r.id] = (f"states {r.confidence}/5, earned {most}/5 ({why})"
                            + (f"; contradicted by {against}" if against else ""))
     gap("ready-to-raise", "Claims that earned more than they state, for Explore or Learn to raise", ready, ready)
@@ -1951,9 +2097,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--limit", type=positive, default=8, help="how many to list (default 8; --json has them all)")
     p.add_argument("--for", dest="verb", choices=VERBS, help="add the gaps this verb usually works on")
     p.add_argument("--stale-days", type=int, default=90,
-                   help="with --for check: how long a claim may go without news (default 90)")
+                   help="with --for check or learn: how long a claim may go without news, or a lesson "
+                        "without being seen to hold (default 90)")
     p.add_argument("--today", type=iso_date, default=date.today(),
-                   help="with --for check or decide: the date to count from, for repeatable runs")
+                   help="with --for check, decide or learn: the date to count from, for repeatable runs")
     p = sub.add_parser("related", parents=[common], help="records about an ID or a term, with links")
     p.add_argument("query", nargs="+")
     p.add_argument("--limit", type=positive, help="how many to list (default 8, or all with --json)")

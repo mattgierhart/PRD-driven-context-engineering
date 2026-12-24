@@ -66,6 +66,9 @@ A need is solved when a Reading shows the number moved, not when the feature shi
 ## 4. Pick one need
 
 - **One need at a time.** Name it in the report. The others wait; nobody deletes them.
+- **Let them tap.** Show two or three needs in a line each, with how many people showed you each one, and ask with
+  the app's choice prompt (protocol section 8): your pick first, then the others. No prompt, or they cannot answer?
+  Go on with your pick, say it is yours and why, and leave the question in the report.
 - **Never multiply the three answers of question 4 into a score.** Say in one sentence why this one.
 - **Three different people**† before a need gets the week. Three tickets from one person are one person. `check`
   cannot see that, so read who is behind each link.
@@ -120,9 +123,11 @@ ship it and see" is not one. Agree on four things before it starts:
 - **An `Opportunity`:** the title is the need, in words a customer would use, with no feature in it. `supported-by →`
   each record that shows it, one per person. `designed-for →` the metric it would move. If none fits, leave the
   link out, say so, and ask Shape for one: `check` will warn, and the warning is true.
-- **Weak is allowed.** One person's need is 1/5. Write it as that; never wait for, or pad to, a higher score.
+- **Weak is allowed.** One person's need is 1/5. Write it as that; never wait for, or pad to, a higher score. When
+  you ask for their yes, a need on one voice gets its own question.
 - **What speaks against it** links `contradicts →`. Tell the person. When a need is contested, write a narrower one
-  that `supersedes →` it and says, record by record, why the evidence against the old one no longer applies.
+  that `supersedes →` it and says, record by record, why the evidence against the old one no longer applies. If
+  an accepted rule or decision rests on it, name that one for Decide: does it still hold? Change none.
 - **Where it goes:** to Shape at 2/5 or better, or sooner if the person says go. Until then to Explore. Never
   straight to an epic.
 - **Nothing to write** when the week changed no need. Say who you talked to and what stays open.

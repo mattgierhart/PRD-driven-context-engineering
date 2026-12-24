@@ -117,18 +117,15 @@ delete it. "Clean it all up" is not an order to delete: show the list.
 - **Not yet:** a note with a hand-off in it, until that verb has it in a record. The next session reads files, not
   your report.
 
-Keep the raw notes behind any record at 3/5 or better that quotes them: they are the only proof of the words. Suggest
-putting the list and the reasons in the commit message. There is no log file.
+Keep the raw notes behind any record at 3/5 or better that quotes them: they are the only proof of the words.
 
 ## 7. Tripwires
 
-| Trap | Signal | Fix |
-|---|---|---|
-| Over-extraction | Everything becomes a record | Question 3, again |
-| Under-extraction | Notes deleted, and later nobody knows why | Write first, list after |
-| Orphan notes | A file nobody mentions | Every file is in the count |
-| Junk drawer | "Keep it, just in case" | Who will look for it, and when? |
-| Good story, no source | The record reads better than the notes | Take out what the notes do not say |
+- **Over-extraction:** everything becomes a record. Question 3, again.
+- **Under-extraction:** notes deleted, and later nobody knows why. Write first, list after.
+- **Orphan notes:** a file nobody mentions. Every file is in the count.
+- **Junk drawer:** "Keep it, just in case". Who will look for it, and when?
+- **Good story, no source:** the record reads better than the notes. Take out what the notes do not say.
 
 ## 8. What to write
 
@@ -136,6 +133,9 @@ putting the list and the reasons in the commit message. There is no log file.
   taught it, and lives under `LL`.
 - **The hand-offs,** one paste-ready line per verb, with the date and the words.
 - **One line of count in the report:** "5 notes read: 3 records, 1 hand-off, 4 can go."
+- **Then ask, once.** Show each new record in a line and use the app's choice prompt (protocol section 8). Any yes
+  accepts the records you showed, never a decision found in the notes. If they cannot answer now, all of it stays
+  `Proposed`, with the question in the report.
 - **For next time:** ask whoever takes the notes to mark "keep" beside a line while they work.
 
 ## 9. Worked example

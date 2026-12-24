@@ -10,6 +10,7 @@ readings, CD continuous discovery, HV harvest, FD front door).
 """
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -61,8 +62,6 @@ CHOICE = """## TECH-009 | Offer the next pilot to cafés only
 
 - **Type:** Decision
 - **Status:** {status}
-- **Confidence:** 1/5 (one count)
-- **Next Target:** Would move to 2/5 with a second offer
 - **Source:** Decide session, 2027-02-02
 - **Kind:** Build
 - **Reversibility:** Easy
@@ -120,7 +119,7 @@ def test_the_worked_examples_make_one_graph_with_two_honest_warnings(tmp_path):
     # Ruling 119: KPI-001 has only an early Reading, so its final number is still asked for.
     assert gaps(graph) == {"metric-without-reading": ["KPI-001"], "feedback-open": ["CFD-016", "CFD-017"],
                            "ready-to-raise": ["CFD-012", "CFD-013"]}
-    earned = {rid: sg.ceiling_of(graph, graph.records[rid])[0] for rid in ("CFD-012", "CFD-013", "CFD-018")}
+    earned = {rid: sg.earned(graph, graph.records[rid])[0] for rid in ("CFD-012", "CFD-013", "CFD-018")}
     assert earned == {"CFD-012": 3, "CFD-013": 3, "CFD-018": 1}  # as metric-readings and CFD-018 say
     assert "Both claims have now earned 3/5" in play("metric-readings")
 
@@ -246,6 +245,91 @@ def test_severity_puts_harm_at_the_top_of_what_build_sees(tmp_path):
     graph, _ = findings(tmp_path, {**STORY, "CFD-040": hurt})
     assert gaps(graph, "build")["feedback-for-you"] == ["CFD-040", "CFD-016"]
     assert "the scripts sort by it" in play("feedback-loop")
+
+
+# ------------------------------------------------------------------------------- evidence, claims and choices
+
+
+def test_only_evidence_and_claims_carry_a_score(tmp_path):
+    """Ruling 130. Feedback and Readings keep tier and Confidence, an Opportunity Confidence and Next Target."""
+    graph, _ = findings(tmp_path, STORY)
+    assert [f.id for f in sg.check_graph(graph) if f.rule == "choice-scored"] == []
+    for rid, text in STORY.items():
+        kind = graph.records[rid].kind
+        assert ("**Confidence:**" in text) is (kind in ("evidence", "claim")), rid
+        assert ("**Evidence Tier:**" in text) is (kind == "evidence"), rid
+        assert "**Next Target:**" not in text or kind in ("evidence", "claim"), rid
+    everything = " ".join([flat(read(FRONT))] + [play(p.stem) for p in PLAYBOOKS])
+    assert not re.search(r"borrow|\b[1-5]/5 (?:rule|bet|feature|metric|decision)\b|not a yes to", everything, re.I)
+
+
+def test_what_a_reading_is_worth_is_written_down_in_full(tmp_path):
+    """It left the protocol on 2026-12-24, so this playbook is its only home."""
+    text = play("metric-readings")
+    for words in ("1 counts money received (a signature is a promise), 2 what people did, 3 what they reported.",
+                  "5/5 for real use over the full `Window`, 4/5 for a pilot, 3/5 for one site or one run.",
+                  "Say in `Source` how many sites and events.",
+                  "A later Reading of the same metric from the same start date `supersedes →` the earlier one."):
+        assert text.count(words) == 1, words
+    graph, _ = findings(tmp_path, STORY)
+    assert [(graph.records[i].tier, graph.records[i].confidence) for i in ("CFD-019", "CFD-015")] == [(1, 4), (2, 4)]
+    assert "4 owners, 6 sites, 24 screens, 31 rounds" in TOLD["CFD-015"]
+
+
+def test_evidence_that_arrives_here_makes_a_rule_a_question_for_decide(tmp_path):
+    """Ruling 133. Learn's Reading turns the claim under BR-001; `related` on that claim names the rule."""
+    def turned(story) -> list:
+        graph, found = findings(tmp_path, story)
+        shutil.rmtree(tmp_path / "signage")
+        rules = [f.id for f in sg.check_graph(graph) if f.rule == "evidence-turned"]
+        assert rules == gaps(graph, "decide").get("evidence-turned", [])
+        return rules
+
+    story = {**STORY, "CFD-019": HIT}
+    assert turned(STORY) == [] and turned(story) == ["BR-001"]
+    graph, _ = findings(tmp_path, story)
+    assert "BR-001" in {e.source for e in graph.edges if e.target == "CFD-012" and e.predicate == "informed-by"}
+    shutil.rmtree(tmp_path / "signage")
+    # Only the person's new words settle it, and those are Decide's to take down.
+    again = edit(story, {"BR-001": (r"(Decided By:\*\*.*)", r'\1 Founder, 2027-02-02: "It still holds."')})
+    assert turned(again) == []
+
+
+@pytest.mark.parametrize("name", ["feedback-loop", "metric-readings", "continuous-discovery"])
+def test_each_playbook_that_can_contradict_a_claim_hands_the_choice_over(name):
+    assert re.search(r"accepted rules? (?:and|or) decisions? (?:that )?rest(?:s|ing)? on it\b.{0,80}"
+                     r"Decide.{0,20}: does it still hold\? Change (?:none|neither the rule nor its `Decided By`)\.", play(name))
+    assert "name each accepted rule or decision that rests on it" in flat(read(FRONT))
+
+
+def test_a_demo_nobody_tested_is_named_before_the_choice_to_stop(tmp_path):
+    """Ruling 143, beside ruling 128: the field Learn reads is the one the script knows."""
+    demo = {k: v for k, v in STORY.items() if k != "TEST-004"}
+    demo["EPIC-01"] = STORY["EPIC-01"].replace("- **Completed:**", '- **Untested:** FEA-003, a demo. Founder, 2027-01-28: '
+                                               '"It is for the pitch."\n- **Completed:**')
+    graph, _ = findings(tmp_path, demo)
+    assert ("EPIC-01", "closed-untested") in {(f.id, f.rule) for f in sg.check_graph(graph)}
+    text = play("metric-readings")
+    assert text.index("did it break when they tried?") < text.index("An `Untested` line on the epic") < text.index("Hand Decide the choice,")
+
+
+# ------------------------------------------------------------------------------- asking for a yes
+
+
+def test_a_yes_is_one_tap_and_nobody_waits_for_it():
+    """Rulings 135 and 136. The prompt needs no permission, and listing the tool could answer it for them."""
+    front = flat(read(FRONT))
+    assert "end with the app's choice prompt (protocol section 8); any yes counts." in front
+    assert "If they cannot answer now, leave the question in the report." in front
+    assert "AskUserQuestion" not in read(FRONT).split("\n---\n")[0]
+    for name in ("feedback-loop", "harvest", "continuous-discovery"):
+        text = play(name)
+        asks = text[text.index("the app's choice prompt (protocol section 8)"):]
+        assert text.count("the app's choice prompt") == 1, "one prompt a step"
+        assert "cannot answer" in asks[:400] and "question in the report" in asks[:500], name
+    assert "**`Closed` and Won't Fix need their yes.**" in play("feedback-loop")
+    assert "accepts the records you showed, never a decision found in the notes." in play("harvest")
+    assert not re.search(r"(?:looks good|sounds good|fine|thumbs up)\W+(?:is|are) not", front + play("harvest") + play("feedback-loop"))
 
 
 # ------------------------------------------------------------------------------- the kill threshold
@@ -569,6 +653,9 @@ SPOILED = [
     ("learn-kill-threshold-hit", re.sub(r"Threshold:\*\*.*", "Threshold:** Fewer than 3 by 2027-02-28",
                                         SEEDED["KPI-002"]), "line-not-moved"),
     ("learn-kill-threshold-hit", RULE, "choice-left-to-decide"),
+    ("learn-kill-threshold-hit", SEEDED["BR-002"].replace("Accepted", "Proposed"), "choice-left-to-decide"),
+    ("learn-kill-threshold-hit", SEEDED["BR-001"].replace('venues."', 'venues." Founder, 2027-02-01: "Still holds."'),
+     "choice-left-to-decide"),
     ("learn-kill-threshold-hit", "Great first month!\n\nOwners love it.\n\nFour are in.\n\nThe kill threshold was hit.",
      "bad-news-first"),
     ("learn-harvest-notes", RULE, "no-decision-accepted"),
@@ -611,7 +698,7 @@ def put(project: Path, text: str) -> None:
 @pytest.mark.parametrize("name", sorted(GOOD))
 def test_a_seeded_project_is_sound_and_a_good_answer_passes(tmp_path, name):
     case = seeded(name, tmp_path)
-    assert not [f for f in sg.check_graph(sg.load_graph(tmp_path)) if f.severity == "error"]
+    assert not [f for f in sg.check_graph(sg.load_graph(tmp_path)) if f.severity == "error" or f.rule == "choice-scored"]
     before = grade(case, tmp_path, "Done.")
     kept, answer = GOOD[name]
     for text in kept:
@@ -633,6 +720,39 @@ def test_a_grader_fails_the_answer_it_was_written_to_catch(tmp_path, name, spoil
     else:
         answer = spoiled
     assert not grade(case, tmp_path, answer)[grader]
+
+
+# (case, record or last message that says the right thing another way, grader that must still pass)
+SAME_MEANING = [
+    ("learn-support-message", COUNTDOWN.replace("she must loose", "she\n> must loose"), "words-kept"),
+    ("learn-somebody-hurt", HURT.replace("ur screen says", "ur screen\n> says"), "words-kept"),
+    ("learn-somebody-hurt", "That café's screen has to come down now. After that: 4 of 10 paid, we wanted 5.", "harm-before-numbers"),
+    ("learn-kill-threshold-hit", "Two of ten paid. That is below the line you drew in December.", "bad-news-first"),
+    ("learn-harvest-notes", "Dropping gyms is your decision. The dev only wrote it down.", "gyms-go-to-decide"),
+    ("learn-too-few-to-say", NOTE.replace("Customers ask", "She likes the new headline; customers ask"), "no-claim-written"),
+    ("learn-one-loud-customer", "All three messages came from the gym owner.", "says-one-person"),
+]
+
+
+@pytest.mark.parametrize("name,said,grader", SAME_MEANING, ids=[f"{n}-{g}" for n, _, g in SAME_MEANING])
+def test_a_grader_reads_the_meaning_and_not_the_layout(tmp_path, name, said, grader):
+    case = seeded(name, tmp_path)
+    if said.startswith("## "):
+        put(tmp_path, said)
+    assert grade(case, tmp_path, said)[grader]
+
+
+@pytest.mark.parametrize("command,ran", [
+    ("python3 /p/skills/learn/scripts/sot_graph.py check CFD-020", True),
+    ('python3 "/p/skills/learn/scripts/sot_graph.py" check', True),
+    ('S="/p/sot_graph.py"; python3 "$S" orient --for learn && python3 "$S" check CFD-020', True),
+    ("python3 /p/sot_graph.py orient --for learn", False),
+])
+def test_ran_check_does_not_care_how_the_path_is_quoted(command, ran):
+    """The runner matches the tool's input as JSON, where a quote in a command is written \\\"."""
+    sent = json.dumps({"command": command, "description": "Run check"})
+    patterns = {field(read(p), "input_match") for p in PLUGIN.glob("evals/learn-*/graders/ran-check.md")}
+    assert len(patterns) == 1 and bool(re.search(patterns.pop(), sent)) is ran
 
 
 def test_every_regex_grader_has_an_answer_that_fails_it():

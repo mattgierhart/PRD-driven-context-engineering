@@ -1,7 +1,7 @@
 # Playbook: feedback loop
 
 Turn one thing a user said or did into one record, get it to the right verb, and make sure the user hears
-back. It ends in a `Feedback` record with a `Disposition`, or in nothing. Feedback nobody acts on is noise.
+back. It ends in a `Feedback` record with a `Disposition`, or in nothing.
 
 Numbers marked † are uncalibrated working numbers with no source.
 
@@ -58,14 +58,14 @@ Harm decides; count only breaks ties. One report of lost data is Critical. Anger
 |---|---|---|
 | Critical | Somebody hurt, or could be; lost data; a security hole; a core journey blocked | Within 4 hours† |
 | High | A main feature hurt, or revenue at risk | Within 24 hours† |
-| Medium | It got worse, and there is a way round it | At the weekly review |
-| Low | An edge case, a small annoyance | At the weekly review |
+| Medium | It got worse, and there is a way round it | Weekly review |
+| Low | An edge case, a small annoyance | Weekly review |
 
 **Critical: first say what stops the harm now** ("take the screen down"). Then draft a warning to everybody else
 it could hit; the person sends it. The fix is Build's: write at once `Severity: Critical`, `Disposition: Build` and
 who was warned. Write `Severity` for any harm: the scripts sort by it.
 
-One person sorts the inbox: daily in the first week after release, then weekly†, every `Watch` included.
+One person sorts the inbox: daily in the first week, then weekly†, every `Watch` included.
 
 ## 4. Who gets it next
 
@@ -83,20 +83,20 @@ One person sorts the inbox: daily in the first week after release, then weekly�
 - **A disposition is a hand-off, not a promise.** `Build` means "this may be broken", never "add this".
 - **A request is their solution.** Ask "What would that let you do?" and record the job. Write no feature,
   even when the person tells you to add it: say who gets it and what would change that.
-- **A question that keeps coming back** may need a clearer sentence on the screen, not a feature.
+- **A question that keeps coming back** may need clearer words, not a feature.
 
 ## 5. One voice, or several
 
-- **One record is one voice.** One person with three tickets is one person.
+- **One person with three tickets is one person.**
 - **A need under it:** write an Opportunity ([continuous-discovery](continuous-discovery.md)), at 1/5 for one
   person. **Three different people**† make it a theme. Say "3 owners in 2 weeks", never "trending".
 - **Before you patch the same thing twice,** ask what is behind it. Was the spec clear? Did a real user see
   it before release? Was it tried on a real phone? Does anyone know it exists?
 - **What people do without telling you** (clicking again and again, leaving halfway) is Channel `Usage`: go
-  and look at that step. Errors go to Build. A feature they stopped using needs a conversation, through Explore.
+  and look at that step. A feature they stopped using needs a conversation, through Explore.
 - **NPS, ratings and surveys** are tier 3 at best, and have no target here. Give the unhappy and the silent
-  too: "7 of 11 said 9 or 10, 3 said 6 or less, 20 never answered". NPS is the first share minus the second.
-  Write a record only for a row that says what someone did, lost or needs.
+  too: "7 of 11 said 9 or 10, 3 said 6 or less, 20 never answered". Write a record only for a row that says what
+  someone did, lost or needs.
 - **Praise is not evidence of use.** "Love it" gets thanks and no record. A yes to a leading question ("Would
   you like…?") counts for nothing.
 
@@ -109,18 +109,20 @@ When `orient` says "Fixed, TEST-005 is Passing", ask first: **"Do they have the 
 no release. Then draft that message, and one to everybody you warned: try it. Once sent, set
 `Closed`, with the date and how it ended in brackets.
 
+**`Closed` and Won't Fix need their yes.** Ask with the app's choice prompt (protocol section 8): "Sent, close
+it", "Not yet", "Change the reply"; or "Won't fix, because…", "Keep watching". If they cannot answer now, leave it
+open, with the question in the report.
+
 <!-- MATT: how you tell a user no and keep them -->
 
 ## 7. Tripwires
 
-| Trap | Signal | Fix |
-|---|---|---|
-| One-message roadmap | An angry customer, and a feature by Friday | Reply today, log it, hand over the job |
-| Feedback graveyard | Collected, never acted on | Sort weekly. Nothing goes without a Disposition |
-| No closing loop | Users never hear back | Critical and High first, then the oldest |
-| Volume or anecdote | "We got 500 tickets", "One user said…" | How many different people, and how bad? |
-| Building in silence | Features ship, nobody looks | Ask two users about the last time they used it |
-| Only negative | Nothing good on file | Ask what they got done with it, and log that |
+- **One-message roadmap:** an angry customer, and a feature by Friday. Reply today, log it, hand over the job.
+- **Feedback graveyard:** collected, never acted on. Nothing goes without a Disposition.
+- **No closing loop:** users never hear back. Critical and High first, then the oldest.
+- **Volume or anecdote:** "We got 500 tickets", "One user said…". How many different people, and how bad?
+- **Building in silence:** features ship, nobody looks. Ask two users about the last time they used it.
+- **Only negative:** nothing good on file. Ask what they got done with it, and log that.
 
 ## 8. What to write
 
@@ -129,11 +131,13 @@ no release. Then draft that message, and one to everybody you warned: try it. On
   name goes in `Source`.
 - **Links:** `supports →` or `contradicts →` the claim it bears on. A defect always `informs →` its feature, or
   `open-fault` misses it. None fits: `check` warns, rightly.
+- **It contradicts a claim?** `related` on that claim lists the accepted rules and decisions resting on it. Name each
+  for Decide: does it still hold? Change none.
 - **Leave out** how we work, whose fault it was, and which file to change.
 
 ## 9. Worked example
 
-Fictional, on `examples/signage/after`, two weeks into the pilot.
+Fictional, on `examples/signage/after`.
 
 ```markdown
 ## CFD-016 | A gym's stick went offline and the screen showed last week's classes
@@ -182,5 +186,5 @@ owner is not in when the soup runs out.
 - `supports → CFD-018`
 ```
 
-Nobody wrote an "alerts" feature. `check` warns `open-fault` on CFD-016 until Build has a test that shows it. If the
-phone did list the gym's screen, that is no defect: it goes to Shape. CFD-018 and the link to it came a week later.
+Nobody wrote "alerts" as a feature. `check` warns `open-fault` on CFD-016 until Build has a test that shows it. If the
+phone did list the gym's screen, that is no defect: it goes to Shape. CFD-018 came later.

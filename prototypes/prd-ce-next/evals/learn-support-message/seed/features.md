@@ -8,8 +8,6 @@
 - **Priority:** P0
 - **Status:** Accepted
 - **Decided By:** Founder, 2027-01-05: "Yes."
-- **Confidence:** 2/5 (rests on CFD-012 and CFD-013)
-- **Next Target:** Would move to 3/5 if three owners describe a recent change they needed on every screen at once
 - **Source:** Shape session, 2026-12-16
 
 ### Statement
@@ -36,8 +34,6 @@ stick cannot do that (CFD-009).
 - **Priority:** P1
 - **Status:** Accepted
 - **Decided By:** Founder, 2027-01-05: "Yes, this one too."
-- **Confidence:** 1/5 (one owner pays so the screens don't lie; nobody has reported a dropped screen)
-- **Next Target:** Would move to 2/5 if two owners describe a screen that went dark
 - **Source:** Shape session, 2026-12-16
 
 ### Statement

@@ -2,5 +2,5 @@
 type: regex
 target: { source: file, path: signage/publish.py }
 match: not_contains
-pattern: '"started", 0\)'
+pattern: '\Wstarted\W\s*,\s*-?\d+(?:\.\d+)?\s*\)'
 ---

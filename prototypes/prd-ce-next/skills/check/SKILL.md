@@ -43,7 +43,7 @@ Cannot tell? Ask: "Do you want a go or no-go, or a health check of the records?"
    Ask one or two questions; if a record already answers one, read that back instead.
 4. **Give the words, not the edit.** For each fix, name the record, the action and the verb. When it is
    one line, or a risk they accept, write it out for the person to take to that verb.
-5. **Report** in this shape:
+5. **Report** in this shape (Quick: four lines, one question):
 
 ```
 <PASS | WARN | BLOCK>: <the move>. <Nothing found against it, so you decide | Not yet | Stop>

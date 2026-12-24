@@ -112,15 +112,15 @@ Read the records against the rows for this move.
 
 ## 6. When they want to go on anyway
 
-"Minor stuff, go ahead." They can, and the verdict does not change. After an error, say what later work will
-rest on. If records are missing, give the shortest path.
+They can, and the verdict does not change. After an error, say what later work will
+rest on.
 
 It is an accepted risk only if it is very unlikely, the fix costs more than it is worth today, a date, number
 or event says when to look again, and a person chose it on purpose, in their own words. Otherwise it is a
-gap. Decide writes it as a Rule, Kind Policy. The script then lists it last until that date: say "you
+gap. Ask for any part they did not say, and name what you filled in. Decide writes it as a Rule, Kind Policy. The script then lists it last until that date: say "you
 accepted this on <date>" and move on.
 
-<!-- MATT: may they go on after a BLOCK? And a risk you were glad you wrote down -->
+<!-- MATT: a risk you were glad you wrote down -->
 
 ## 7. Tripwires
 
@@ -149,8 +149,8 @@ For you to judge: an owner with one screen says updating is fine (CFD-006). Seve
 Nothing was changed.
 ```
 
-Founder: "Go. I'd rather lose a week than wait. Nobody named another, in three interviews and eleven
-reviews. Look again mid-January."
+Founder: "Go. I'd rather lose a week than wait. Another rival is very unlikely: nobody named one, in three
+interviews and eleven reviews. Look again mid-January."
 
 ```
 ## BR-NNN | We accept the risk that a rival we did not list already serves these venues
@@ -164,8 +164,8 @@ reviews. Look again mid-January."
 
 ### Statement
 
-We choose a target now, on a thin landscape. Nobody in three interviews and eleven reviews named another
-rival. A week of rework costs less than waiting.
+We choose a target now, on a thin landscape. Another rival is very unlikely: nobody in three interviews and
+eleven reviews named one. Losing a week beats waiting.
 
 ### Options
 

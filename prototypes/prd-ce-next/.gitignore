@@ -1,0 +1,2 @@
+# The repository ignores every build/ folder as production output. This one is a skill.
+!skills/build/

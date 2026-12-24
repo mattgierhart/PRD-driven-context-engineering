@@ -927,6 +927,38 @@ def test_a_users_fault_stops_build_and_learn_and_is_a_question_elsewhere(tmp_pat
         assert ("CFD-016", "open-fault") not in rules(verdict(write_graph(tmp_path / name, graph), "--to", "learn"))
 
 
+def test_somebody_hurt_leads_even_when_nobody_named_the_feature(tmp_path):
+    graph = broken()
+    graph["CFD-016"]["fields"]["Severity"] = "Low"
+    graph = change("CFD-044", like="CFD-016", links=["contradicts → CFD-018"], Disposition="Build", Severity="Critical (a burn)", graph=graph)
+    graph = change("CFD-015", Against_Target="Kill threshold hit", graph=graph)
+    root = write_graph(tmp_path / "hurt", graph)
+    for move in ("build", "learn"):
+        data = verdict(root, "--to", move)
+        assert [b["id"] for b in data["blockers"]][:2] == ["CFD-044", "CFD-015"], move
+        why, fix = text(root, "--to", move)[1:3]
+        assert "a user says something we built broke" in why and "write that test" not in why  # line 3 says so
+        assert fix == "Fix first: CFD-044: show the fault with a failing test, then fix it → Build."
+    assert "CFD-044" in {b["id"] for b in verdict(root, "--all")["blockers"]}
+    assert "CFD-044" not in {b["id"] for b in verdict(root, "TECH-001")["blockers"]}  # it says nothing about that
+
+
+def test_a_hit_does_not_hide_a_claim_that_is_in_doubt_anyway(tmp_path):
+    """Ruling 108: a question on the way to Decide only when the hit is the only reason for the doubt."""
+    graph = KILLED
+    for n in range(41, 46):
+        graph = change(f"CFD-0{n}", like="CFD-002", links=["contradicts → CFD-001"], Confidence="3/5 (specific)", graph=graph)
+    assert ("CFD-001", "contested") in rules(verdict(write_graph(tmp_path, graph), "--to", "decide"))
+
+
+def test_a_release_with_open_boxes_is_asked_about(tmp_path):
+    graph = change("EPIC-01")
+    graph["EPIC-01"]["sections"]["Slices"] = "- [x] Pair\n- [ ] Walk the journey on a real phone"
+    data = verdict(write_graph(tmp_path / "a", graph), "--to", "learn")
+    assert data["verdict"] == "PASS" and asked(data)["open-boxes"] == ["EPIC-01 has 1"]
+    assert "open-boxes" not in asked(verdict(write_graph(tmp_path / "b", SOUND), "--to", "learn"))
+
+
 def test_a_rule_that_limits_a_feature_is_read_out_before_build(tmp_path):
     """Ruling 113. The script cannot tell a limit from a ban, so it never changes the verdict."""
     graph = change("BR-004", like="BR-001", Kind="Policy", Status="Accepted", Decided_By=SIGNED, links=[
@@ -934,6 +966,10 @@ def test_a_rule_that_limits_a_feature_is_read_out_before_build(tmp_path):
     data = verdict(write_graph(tmp_path / "held", graph), "--to", "build")
     assert data["verdict"] == "PASS" and asked(data)["held-back"] == ["BR-004 (Title of BR-004) on FEA-001"]
     assert "held-back" not in asked(verdict(write_graph(tmp_path / "free", SOUND), "--to", "build"))
+    graph["BR-004"]["links"][1] = "constrains → EPIC-01, UJ-001"  # no feature named, and it counts all the same
+    root = write_graph(tmp_path / "epic", graph)
+    assert asked(verdict(root, "--to", "build"))["held-back"] == [f"BR-004 (Title of BR-004) on {i}" for i in ("EPIC-01", "UJ-001")]
+    assert "EPIC-01" not in str(asked(verdict(root, "--to", "build", "FEA-001"))["held-back"])
 
 
 def test_a_metric_that_has_its_answer_is_not_the_weakest_point(tmp_path):

@@ -68,7 +68,7 @@ to five behind it*, and three journeys*.
 
 ## 4. Read the verdict
 
-- **PASS:** say the weakest point, and any choice or feature that still waits for their yes.
+- **PASS:** say any rule that limits it, the weakest point, and what still waits for their yes.
 - **BLOCK:** fix the first item, then check again. Section 6 if they want to go on anyway.
 - **Something missing?** The script puts the first gap on the path at the top. Say how many moves away
   they are.

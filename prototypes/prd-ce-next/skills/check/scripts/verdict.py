@@ -451,7 +451,7 @@ def live_check(project: Project, move: str, named: List[str], scope: Scope) -> T
             return True
         if f.rule == "contested":  # on the way to Decide only one in doubt through a hit waits for that choice
             return not (move == "explore" or (move == "shape" and hand_to(graph, f.rule, f.id) == move)
-                        or any(r.id in hits for r in sg.support_sets(graph, f.id)[1]))
+                        or hits and not sg.in_doubt(graph, f.id, hits))
         return not (f.rule == KILL and move == "decide" or f.rule == "open-fault" and move in ("decide", "shape", "explore"))
 
     # Without IDs check_graph judges everything, so an empty scope must not be passed on.
@@ -468,7 +468,7 @@ def live_check(project: Project, move: str, named: List[str], scope: Scope) -> T
         if f.rule == KILL:  # nothing rests on a Reading, so the metric it reads brings it in
             return bool(scope.ids & set(graph.linked(f.id, ("monitors",))))
         if f.rule == "open-fault":  # nor on what a user said, so what broke brings it in
-            return bool(scope.ids & set(faults.get(f.id, ())))
+            return bool(scope.ids & set(faults[f.id])) if faults.get(f.id) else not named  # harm that names nothing
         return f.rule == "unsigned-rejection" and not move and not named
 
     rest += project.ours
@@ -488,9 +488,10 @@ def live_check(project: Project, move: str, named: List[str], scope: Scope) -> T
 
 def rank(project: Project, found: List[sg.Finding], move: str = "") -> List[dict]:
     """One blocker per record: errors first, then by how many active records rest on it. Text nobody
-    could read leads its group, then a Kill Threshold that was hit, then, on the way out of Build, what Build
-    left undone. An accepted risk closes it."""
+    could read leads its group, then somebody hurt, then a Kill Threshold that was hit, then, on the way out of
+    Build, what Build left undone. An accepted risk closes it."""
     graph, links, risks = project.graph, project.links, project.risks
+    hurt = lambda b: b["findings"][0]["rule"] == "open-fault" and sg.how_bad(graph.records[b["id"]]) == 0
     by_id: Dict[str, List[sg.Finding]] = defaultdict(list)
     for f in sorted(found, key=lambda f: (f.severity != "error", f.rule in ("complete-open-boxes", "unsigned-complete"))):  # a test says more
         if f.severity in ("error", "warn"):
@@ -506,7 +507,7 @@ def rank(project: Project, found: List[sg.Finding], move: str = "") -> List[dict
             "holds_up": [i for i in links.holds_up(rid) if i not in keepers],
             "hand_to": hand_to(graph, fs[0].rule, rid)})
     out.sort(key=lambda b: (b["severity"] != "error", bool(b["accepted"]) and not b["accepted"]["due"],
-                            b["findings"][0]["rule"] not in UNREAD, b["findings"][0]["rule"] != KILL,
+                            b["findings"][0]["rule"] not in UNREAD, not hurt(b), b["findings"][0]["rule"] != KILL,
                             move == "learn" and b["hand_to"] != "build", -len(b["holds_up"]), b["id"]))
     for b in out:  # many symptoms, one cause: which other flagged records does this one stand on?
         b["rests_on"] = [o["id"] for o in out if b["id"] in o["holds_up"] and o["id"] not in b["holds_up"]
@@ -573,7 +574,8 @@ def ask_about(project: Project, move: str, named: List[str], scope: Scope) -> Li
             [i for i, broken in sg.open_faults(graph).items() if not named or scope.ids & {i, *broken}])
     if move == "build":
         ask("held-back", "read these before you start: accepted rules that limit it",
-            sorted({f"{said} on {r.id}" for r in here if r.type in ("feature", "epic") for said in sg.limits_on(graph, r.id)}))
+            sorted({f"{said} on {r.id}" for r in here + ([] if named else graph.of_type("epic")) if r.status != "complete"
+                    and r.type in ("feature", "journey", "epic") for said in sg.limits_on(graph, r.id)}))
     ask("kill-date-passed", "did we run this test? The date it set itself has passed",  # `reading-due` has the metrics
         [r.id for r in here if over(r, "kill_criteria")])
     kill = lambda i: graph.records[i].fields.get("kill_threshold")
@@ -597,6 +599,9 @@ def ask_about(project: Project, move: str, named: List[str], scope: Scope) -> Li
     ask("small-print", "does the rest of the line take back its first word?",
         [f"{r.id} says `{textwrap.shorten(more, 60, placeholder='...')}`" for r in here for more in [small_print(r)] if more])
     if move == "learn":
+        left = {e.id: sg.open_boxes(e) for e in scope.epics if e.status == "testing"}
+        ask("open-boxes", "what is left to do or to walk through? Boxes not ticked",
+            [f"{i} has {n}" for i, n in left.items() if n])
         ask("built-then-retired", "is it still in the product? Built, then rejected or replaced",
             sorted({i for e in scope.epics if e.status == "complete" for i in graph.linked(e.id, ("implements",))
                     if i in graph.records and not graph.records[i].active}))
@@ -716,7 +721,7 @@ def headline(result: dict) -> List[str]:
         name = top["id"] + (f" ({textwrap.shorten(top['title'], 70, placeholder='...')})" if top["title"] else "")
         said, fix = top["findings"][0]["message"], FIXES.get(top["findings"][0]["rule"], "do what line 2 says")
         said = said.replace("; " + fix, "").split(" (or ")[0]
-        said = re.sub(r"(.*); (?:link|reread|run|write one|finish|add|take|fix) .*", r"\1", said)  # line 3 says how
+        said = re.sub(r"(.*); (?:link|reread|run|write (?:one|that)|finish|add|take|fix) .*", r"\1", said)  # line 3 says how
         what, fix = f"{name}: {said}", f"{top['id']}: {fix}"
     else:
         what, fix = top["what"], top["fix"]
@@ -781,7 +786,8 @@ def show(result: dict, limit: int) -> str:
         out.append("Ask about (no effect on the verdict):")
         out += [f"  - {q['label']}" + (f": {some(q['ids'])}" if q["ids"] else "") for q in result["questions"]]
     if result["scope"]["move"] == "learn":
-        out.append("Not checked: how you undo it, what alerts you, who reads the feedback, and whether the code matches the specs.")
+        out.append("Not checked: walk-throughs, how you undo it, what alerts you, who reads the feedback, and whether the code "
+                   "matches the specs.")
     size = len(result["scope"]["ids"])
     if result["proposed"]:
         others = [i for i in result["proposed"] if i not in result["waiting"]]

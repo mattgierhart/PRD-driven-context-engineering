@@ -11,6 +11,11 @@ every record type, and templates. It is not the released plugin. The release wou
 inside the existing `prd-ce` plugin as a major version, because a plugin's name is permanent and
 current users should get the upgrade.
 
+The verbs run in this order: Explore, then Decide (product type and target), Shape, Decide again
+(build, buy or reuse, only when a feature needs a technology choice), Build, Learn, and back to
+Explore. Check can run at any point. Asked "are we ready to build?", it names the first move that
+is not yet sound and sends you there, not further down the line.
+
 ## Try it
 
 From a PRD-CE project (or the example below):
@@ -64,7 +69,7 @@ python3 shared/sync.py --check      # exit 1 and name each copy that drifted
 python3 -m pytest tests -q
 ```
 
-Only the skill's name and description load into every session (about 70 tokens). The front door
+Only the skill's name and description load into every session (about 80 tokens). The front door
 loads when Explore runs; a playbook and the protocol load only when the work needs them. There are
 no hooks, so nothing runs in repositories that are not PRD-CE projects.
 
@@ -109,12 +114,13 @@ Prototype 0.2.0, December 2026. Explore is a preview; the shared layer is ground
 five verbs. Draft rules that need the author's judgment are marked "draft" in
 `shared/graph-protocol.md`: the record types, who writes what, one evidence record per source, the tier
 scale's direction, how a measured reading is rated, earned and borrowed confidence (including what
-counts as support), facts about your own systems, reconciling with older records and retiring accepted
-ones, who accepts a record, who starts an epic, accepted risks, the checks on values, features, journeys, tests
-and prerequisite loops, and the one-way-door warning. Headings, fields and links follow the V2 blueprint
+counts as support), who may raise a claim's score, facts about your own systems, reconciling with older
+records and retiring accepted ones, who accepts a record, when evidence is rejected, who starts an epic,
+accepted risks, features that others need, the checks on values, features, journeys, tests and
+prerequisite loops, and the one-way-door warning. Headings, fields and links follow the V2 blueprint
 (sections 6.6, 6.7); the 1 to 5 score, proposed records in the SoT, and epics as whole files are this
-prototype's own. The example project is fictional: every person, company, and
-number in it is invented to show the format.
+prototype's own. The example project is fictional: every person, company, and number in it is invented
+to show the format.
 
 ## License
 

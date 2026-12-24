@@ -1,6 +1,6 @@
 <!-- Authoring template for skills/<verb>/SKILL.md. Copy everything below this comment, replace each
 [bracket], and compare with skills/explore/SKILL.md, which is the pattern. Budgets: description at
-most 330 characters, body at most 900 words. The six descriptions must not compete for the same asks. -->
+most 330 characters, body at most 950 words. The six descriptions must not compete for the same asks. -->
 ---
 name: [verb, the same as the folder]
 description: [What it does, in one sentence.] Use to [the things people really type, in their words].
@@ -55,6 +55,8 @@ Awaiting your review: <proposed IDs>
 Next: <one concrete action>
 Hand-offs: <anything for another verb, as a suggestion>
 ```
+
+Leave out lines that do not apply.
 
 ## Ground rules
 

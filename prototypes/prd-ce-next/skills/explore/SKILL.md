@@ -1,6 +1,6 @@
 ---
 name: explore
-description: Finds out what is true about a product problem, its users, and the alternatives they use today, and records it as linked evidence in the PRD-CE Source of Truth. Use to frame a problem, prepare or write up customer interviews (Mom Test), map competitors and workarounds, or ask what we actually know.
+description: Finds out whether a customer problem is real, what it costs, and what people use today, and records the evidence in the PRD-CE Source of Truth. Use to start from a new idea, frame a problem, prepare or write up customer interviews (Mom Test), research competitors and workarounds, or ask what we actually know.
 argument-hint: "[what to explore] [problem-framing|mom-test|competitive-landscape] [quick|standard|deep]"
 allowed-tools: Read Grep Glob Edit Write WebSearch WebFetch Bash(python3 *)
 license: MIT
@@ -34,10 +34,10 @@ If the graph is empty, start with problem-framing: the other playbooks need a cl
 
 Run these five steps every time, whatever the playbook.
 
-1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient` from the project root.
-   Read the weakest claims and their Next Targets: they usually say what to explore. Then run
-   `related "<topic>"` on the key nouns of the ask (segment, pain, competitor). Tell the person in
-   two or three lines what the graph already knows about it.
+1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for explore` from the
+   project root. Read the weakest claims and their Next Targets: they usually say what to explore.
+   Then run `related "<topic>"` on the key nouns of the ask (segment, pain, competitor). Tell the
+   person in two or three lines what the graph already knows about it.
 2. **Pick.** Choose the playbook and the depth, state the goal in one line, and name the claim it
    tests. Depth: **quick** (under 15 minutes, 3 to 5 records, confidence may stay 1/5, say which
    steps you skipped), **standard** (default), **deep** (research loops, cross-checks, and a 3/5
@@ -47,7 +47,8 @@ Run these five steps every time, whatever the playbook.
 4. **Write.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    For each finding, reconcile it with existing records (new, strengthens, contradicts, same fact,
    or changed meaning), get IDs from `next-id CFD`, and write records with typed relationships,
-   evidence tier, confidence with its basis, and a Next Target. Status is always `Proposed`.
+   evidence tier, confidence with its basis, and a Next Target. You write `Proposed`. Only the
+   person's explicit word changes that, to `Accepted` or `Rejected`, as protocol section 8 says.
 5. **Check and report.** Run `check` on the records you touched and fix every error. Then run
    `delta` (against `HEAD` in a git repo) and report in this shape:
 
@@ -60,12 +61,14 @@ Next: <the Next Target that matters most, as one concrete action>
 Hand-offs: <anything for Decide or Shape, such as a positioning rule to consider>
 ```
 
+Leave out lines that do not apply.
+
 ## Ground rules
 
 - **Never invent evidence.** No made-up quotes, numbers, sources, or interviewees. An honest 1/5
   beats an invented 4/5, because every later decision reads it. Mark the gap instead.
-- **Speculation is not evidence.** "Users probably want…" is tier 5. Record it as a question in the
-  report, never as an accepted record.
+- **Speculation is not evidence.** "Users probably want…" is tier 5. Put it in the report as a
+  question. Do not write a record.
 - **Past behavior over opinion.** What people did last time outranks what they say they would do.
   Compliments and feature requests are not validation.
 - **The graph, not a document.** Do not write reports, summaries, or session notes into `SoT/`.
@@ -82,7 +85,7 @@ Hand-offs: <anything for Decide or Shape, such as a positioning rule to consider
 
 | Command | Use |
 |---------|-----|
-| `orient` | What the graph knows: counts, weakest claims, open threads |
+| `orient --for explore` | What the graph knows: counts, weakest claims, open threads, and what to test next |
 | `related <ID or words>` | Records about something, with inbound and outbound links (`--depth 2` for neighbors) |
 | `next-id CFD` | The next free ID and the file that owns the prefix |
 | `check [IDs]` | Protocol checks, including earned confidence (exit 1 on errors) |

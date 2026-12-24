@@ -1214,8 +1214,8 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
     check_delivery(graph, in_scope, add)
     for rid, hit in unanswered_hits(graph).items():
         if in_scope(rid):
-            add("kill-threshold-hit", rid, f"{hit}. Nobody has decided what happens next: take it to Decide, "
-                "where the accepted choice links `informed-by →` this Reading")
+            add("kill-threshold-hit", rid, f"{hit} and nobody has decided what happens next; take it to Decide, "
+                "where the accepted choice links `informed-by →` this one")
     for a, b in open_conflicts(graph):
         if in_scope(a) or in_scope(b):
             add("conflict", a, f"`conflicts-with → {b}` and both are active; ask the person which holds")
@@ -1254,10 +1254,8 @@ def unanswered_hits(graph: Graph) -> Dict[str, str]:
                  for i in graph.linked(r.id, ("monitors",), ("KPI",))}
         named = ", ".join(f"{i} ({line})" if line else i for i, line in lines.items())
         out[r.id] = "hit the Kill Threshold" + (f" of {named}" if named else "")
-        if newer:
-            out[r.id] += f"; {', '.join(n.id for n in newer)} replaced it, which does not settle it"
-        if answers:
-            out[r.id] += f"; {', '.join(c.id for c in answers)} is still a proposal"
+        out[r.id] += "".join(f", {n.id} only replaced it" for n in newer)
+        out[r.id] += "".join(f", {c.id} is only proposed" for c in answers)
     return out
 
 

@@ -67,14 +67,14 @@ def test_earned_confidence_thresholds(tmp_path):
     claim = record("CFD-010", "Problem", 1, "- `supported-by → CFD-011, CFD-012, CFD-013, CFD-014, CFD-015`")
     evidence = "".join(record(f"CFD-0{n}", "Interview", 3, tier=2 if n < 13 else 3) for n in range(11, 16))
     graph = sg.load_graph(write_project(tmp_path, claim + evidence))
-    ceiling, _ = sg.ceiling_of(graph, graph.records["CFD-010"])
+    ceiling, _ = sg.earned(graph, graph.records["CFD-010"])
     assert ceiling == 4  # five strong records, two of them tier 1-2
 
 
 def test_single_data_point_earns_one(tmp_path):
     body = record("CFD-001", "Problem", 1) + record("CFD-002", "Observation", 2, "- `supports → CFD-001`")
     graph = sg.load_graph(write_project(tmp_path, body))
-    assert sg.ceiling_of(graph, graph.records["CFD-001"])[0] == 1
+    assert sg.earned(graph, graph.records["CFD-001"])[0] == 1
 
 
 def test_over_claimed_is_an_error(tmp_path):

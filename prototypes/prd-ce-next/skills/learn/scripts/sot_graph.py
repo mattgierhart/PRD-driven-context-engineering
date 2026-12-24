@@ -33,7 +33,7 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   error  wrong-home             the Type belongs to another prefix (a Feature filed as CFD)
   error  missing-field          a required field is missing or empty
   error  invalid-value          a field holds a value outside its allowed list, or no 1/5 to 5/5 score
-  error  over-claimed           confidence above what the record's evidence earns or lends
+  error  over-claimed           a claim states more confidence than its evidence earns
   error  speculation            tier 5 evidence marked Accepted
   error  builder-assumes        a Value at Desire Tier 5 (the builder assumes it) is Accepted
   error  unsigned-acceptance    an accepted Rule or Decision has no Decided By
@@ -50,7 +50,7 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   unread-link            an ID under Relationships is not in a typed link
   warn   unresolved-link        a typed link points at a record that does not exist
   warn   template-flag          a file with records still says template_state: uninitialized
-  warn   next-target            confidence below 5/5 and no Next Target
+  warn   next-target            evidence or a claim below 5/5 with no Next Target
   warn   missing-tier           an evidence record has no Evidence Tier
   warn   orphan-evidence        an evidence record links to nothing
   warn   interview-goal         an Interview has no Goal
@@ -67,9 +67,13 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   feature-coverage       journeys exist, but no active one requires this active feature
   warn   core-journey-kpi       a Core journey has no `designed-for` link to a KPI
   warn   mega-journey           a journey has 15 or more numbered steps
-  warn   one-way-door           a One-way rule or decision rests on 2/5 or less
+  warn   one-way-door           a One-way rule or decision with 2/5 or less behind it
+  warn   evidence-turned        an accepted Rule or Decision rests on a claim that something newer than its
+                                Decided By has put in doubt
   warn   unsigned-rejection     a rejected Rule, Decision or Epic has no Decided By
   warn   unsigned-complete      an Epic is Complete with no Completed (who said so, when, in their words)
+  warn   closed-untested        an Epic was closed with specs the person chose not to test (its Untested line)
+  warn   unsigned-start         PRD.md says the project Starts At a later verb, with no person, date and words
   warn   early-start            an Epic is In Progress or Testing, and one it `depends-on` is not Complete
   warn   open-fault             a user reported a fault in what a Complete Epic built, handed it to Build, and
                                 no Test is `informed-by` that Feedback
@@ -88,6 +92,7 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
                                 is a Reading that hit its Kill Threshold)
   warn   kill-threshold-hit     a Reading hit its Kill Threshold, and no Rule or Decision accepted since says
                                 it is `informed-by` it; a later Reading does not clear it
+  info   choice-scored          a choice or design states a Confidence; the script shows the evidence behind it
   info   awaiting-review        the record is Proposed
 
 A list cut at --limit says so. A reader that stops early (`| head`) changes nothing.
@@ -130,6 +135,7 @@ MORE_IDS_RE = re.compile(r"(?:(?:to|and|through|or|&|,|/)\s*)?" + ID_PATTERN + r
 ODD_ID_RE = re.compile(r"[\W_]*([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z][A-Za-z0-9]*)?)[-‐-―](\d+)(?!\w)\s*([|:]?)")
 # An EPIC file is one record: its H1 names it and the body runs to the end of the file.
 EPIC_HEADING_RE = re.compile(r"^ {0,3}#\s+(EPIC-\d{2,5})(?![A-Za-z0-9-])\s*(?:[|:—–-]\s*)?(.*?)\s*$")
+STARTS_AT_RE = re.compile(r"^\s*(?:>\s*|[-*]\s+)?\*\*Starts At(?::\*\*|\*\*\s*:)\s*(.*?)\s*$", re.I)
 FIELD_RE = re.compile(r"^\s*(?:[-*]\s+)?\*\*([^*\n]+?)(?::\*\*|\*\*\s*:)\s*(.*?)\s*$")
 EPIC_PLAIN_FIELD_RE = re.compile(r"^(State|Goal):\s*(.*?)\s*$")
 PLAIN_CONFIDENCE_RE = re.compile(r"^\s*(?:[-*]\s+)?(Confidence):\s*(.*?)\s*$")
@@ -222,7 +228,8 @@ class TypeSpec(NamedTuple):
     next_target: bool = False       # expects a Next Target while confidence is below 5/5
 
 
-SOURCED = ("status", "confidence", "source")
+SOURCED = ("status", "source")
+SCORED = ("status", "confidence", "source")  # evidence and claims; a choice or design has no score of its own
 STATUS = {"status": STATUSES}
 RULE_KINDS = ("Product Type", "Target", "Avoid", "Wedge", "Focus", "Policy")
 DECISION_KINDS = ("Build", "Buy", "Integrate", "Reuse")
@@ -240,22 +247,22 @@ def _choice(name: str, prefix: str, kinds: Tuple[str, ...], *links: LinkRule) ->
         name, "decision", "decide", prefix, SOURCED + ("kind",),
         ("reversibility", "review_trigger", "options"),
         dict(STATUS, kind=kinds, reversibility=REVERSIBILITY),
-        (_basis("no `informed-by →` link to the evidence it rests on"),) + links, next_target=True)
+        (_basis("no `informed-by →` link to the evidence it rests on"),) + links)
 
 
 # One row per record type in graph-protocol.md, section 3. `check`, `orient --for`, `next-id`
 # and `delta` all read this table, so a new type is a new row.
 _ROWS = (
     # Explore. Its other checks (interview-goal, problem-elements, ...) live in check_explore.
-    TypeSpec("Interview", "evidence", "explore", "CFD", SOURCED, next_target=True),
-    TypeSpec("Observation", "evidence", "explore", "CFD", SOURCED, next_target=True),
-    TypeSpec("Competitor", "evidence", "explore", "CFD", SOURCED, next_target=True),
-    TypeSpec("Problem", "claim", "explore", "CFD", SOURCED, next_target=True),
-    TypeSpec("Pattern", "claim", "explore", "CFD", SOURCED, next_target=True),
-    TypeSpec("Hypothesis", "claim", "explore", "CFD", SOURCED, next_target=True),
-    TypeSpec("Landscape", "claim", "explore", "CFD", SOURCED, next_target=True),
+    TypeSpec("Interview", "evidence", "explore", "CFD", SCORED, next_target=True),
+    TypeSpec("Observation", "evidence", "explore", "CFD", SCORED, next_target=True),
+    TypeSpec("Competitor", "evidence", "explore", "CFD", SCORED, next_target=True),
+    TypeSpec("Problem", "claim", "explore", "CFD", SCORED, next_target=True),
+    TypeSpec("Pattern", "claim", "explore", "CFD", SCORED, next_target=True),
+    TypeSpec("Hypothesis", "claim", "explore", "CFD", SCORED, next_target=True),
+    TypeSpec("Landscape", "claim", "explore", "CFD", SCORED, next_target=True),
     # Shape
-    TypeSpec("Value", "claim", "shape", "CFD", SOURCED,
+    TypeSpec("Value", "claim", "shape", "CFD", SCORED,
              ("framing", "value_unit", "desire_tier"),
              dict(STATUS, framing=("Negative Removal", "Positive Gain", "Capability Unlock",
                                    "Risk Reduction"),
@@ -276,8 +283,7 @@ _ROWS = (
                        unless_needed=True),
               LinkRule("expected-link", ("designed-for",), ("KPI",),
                        "no `designed-for → KPI` link; which metric should it move?",
-                       when=("priority", ("P0", "P1")), unless_needed=True)),
-             next_target=True),
+                       when=("priority", ("P0", "P1")), unless_needed=True))),
     TypeSpec("Persona", "intent", "shape", "PER", SOURCED, (), STATUS,
              (_basis("no `informed-by →` link to the evidence that describes this person"),)),
     TypeSpec("Journey", "intent", "shape", "UJ", SOURCED,
@@ -306,16 +312,16 @@ _ROWS = (
              (LinkRule("test-verifies-nothing", ("verifies",), (),
                        "no `verifies →` link; name the spec it checks"),)),
     # Learn
-    TypeSpec("Feedback", "evidence", "learn", "CFD", SOURCED, ("channel", "disposition"),
+    TypeSpec("Feedback", "evidence", "learn", "CFD", SCORED, ("channel", "disposition"),
              dict(STATUS, channel=("In-app", "Support", "Community", "Survey", "Direct", "Usage"),
                   disposition=STILL_OPEN + ("Watch", "Won't Fix", "Closed")),
              next_target=True),
-    TypeSpec("Reading", "evidence", "learn", "CFD", SOURCED, ("value", "window", "against_target"),
+    TypeSpec("Reading", "evidence", "learn", "CFD", SCORED, ("value", "window", "against_target"),
              dict(STATUS, against_target=("Met", "Short", KILL_HIT, "Too early")),
              (LinkRule("reading-without-metric", ("monitors",), ("KPI",),
                        "no `monitors → KPI` link; which metric did you read?"),),
              next_target=True),
-    TypeSpec("Opportunity", "claim", "learn", "CFD", SOURCED, (), STATUS,
+    TypeSpec("Opportunity", "claim", "learn", "CFD", SCORED, (), STATUS,
              (LinkRule("expected-link", ("designed-for",), ("KPI",),
                        "no `designed-for → KPI` link; which metric would it move?"),),
              next_target=True),
@@ -327,10 +333,11 @@ TYPES: Dict[str, TypeSpec] = {row.name.lower(): row for row in _ROWS}
 TYPE_ALIASES = {"business rule": "rule"}  # the V2 blueprint's name for a Rule
 SECTION_ALIASES = {"goal": ("objective",)}  # an Epic may carry its goal as `## Objective`
 CLAIM_TYPES = {k for k, t in TYPES.items() if t.kind == "claim"}
-BORROWS = ("intent", "decision")  # the kinds that borrow their confidence; claims earn it
+CHOICES = ("intent", "decision")  # calls somebody made: no score, only the evidence behind them
 EXPLORE_TYPES = {k for k, t in TYPES.items() if t.verb == "explore"}
 SHAPE_TYPES = {k for k, t in TYPES.items() if t.verb == "shape"}
 TYPED_PREFIXES = {t.prefix for t in TYPES.values()}
+PATH = ("decide", "shape", "build", "learn")  # the verbs a project that is already live may start at
 VERBS = ("explore", "shape", "decide", "build", "learn", "check")
 
 RULES = {
@@ -347,20 +354,22 @@ RULES = {
     "landscape-quota": "warn", "unsupported-claim": "warn", "expected-field": "warn",
     "expected-link": "warn", "table-stakes-p0": "warn", "scope-bloat": "warn",
     "feature-coverage": "warn", "core-journey-kpi": "warn", "mega-journey": "warn",
-    "one-way-door": "warn", "unsigned-rejection": "warn", "decision-serves-nothing": "warn",
-    "unsigned-complete": "warn", "early-start": "warn", "open-fault": "warn", "failing-test": "warn", "complete-open-boxes": "warn", "undated-result": "warn",
+    "one-way-door": "warn", "evidence-turned": "warn", "unsigned-rejection": "warn", "decision-serves-nothing": "warn",
+    "unsigned-complete": "warn", "closed-untested": "warn", "unsigned-start": "warn", "early-start": "warn",
+    "open-fault": "warn", "failing-test": "warn", "complete-open-boxes": "warn", "undated-result": "warn",
     "dependency-loop": "warn", "rests-on-retired": "warn", "no-target-link": "warn",
     "conflict": "warn", "still-active": "warn", "contested": "warn", "kill-threshold-hit": "warn",
-    "awaiting-review": "info",
+    "choice-scored": "info", "awaiting-review": "info",
 }
 
 # What `orient` shows about the health of the graph; the rest waits for `check`.
 OPEN_THREADS = (
     "over-claimed", "kill-threshold-hit", "contested", "orphan-evidence", "unsupported-claim", "landscape-quota",
     "unresolved-link", "template-flag", "conflict", "orphan-feature", "unsigned-acceptance",
-    "builder-assumes", "one-way-door", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
+    "builder-assumes", "one-way-door", "evidence-turned", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
     "reading-without-metric", "unreadable-heading", "unclosed-block", "unknown-type", "unread-link",
-    "still-active", "decision-serves-nothing", "open-fault", "failing-test", "complete-untested", "early-start",
+    "still-active", "decision-serves-nothing", "open-fault", "failing-test", "complete-untested", "closed-untested",
+    "early-start", "unsigned-start",
     "dependency-loop", "rests-on-retired")
 
 # Where each prefix lives when .claude/domain-profile.yaml is missing or does not say.
@@ -551,8 +560,8 @@ class Record:
 
 
 class Limit(NamedTuple):
-    """The most a claim, choice or design may state (see confidence_limits)."""
-    most: int
+    """What a claim has earned, or the evidence behind a choice or design (see weigh)."""
+    most: int                          # 1 to 5 for a claim, 0 to 5 for a choice: 0 is nothing behind it
     why: str
     counted: List[Tuple[Record, int]]  # the support that counts, and the confidence each brings
     ignored: List[str]                 # linked as support, but it does not count
@@ -572,7 +581,8 @@ class Graph:
     files: List[str] = field(default_factory=list)
     uninitialized_with_records: List[str] = field(default_factory=list)
     mentioned_ids: Set[str] = field(default_factory=set)
-    limits: Optional[Dict[str, Limit]] = None               # filled by confidence_limits
+    start: str = ""                                         # what PRD.md says after `Starts At`
+    limits: Optional[Dict[str, Limit]] = None               # filled by weigh
     touching: Optional[Dict[str, List[Edge]]] = None        # edges by record, filled by edges_of
 
     @property
@@ -799,12 +809,28 @@ def add_file(graph: Graph, rel: str, text: str) -> None:
             graph.files.append(rel)
         return
     graph.files.append(rel)
+    if rel == "PRD.md":
+        graph.start = start_line(text)
     folder, _, name = rel.rpartition("/")
     if folder not in epic_folders(graph.owners):
         parse_text(graph, rel, text)
     elif not parse_epic(graph, rel, text):
         parse_text(graph, rel, text)
         note_odd_heading(graph, rel, 1, "-".join(name.split("-")[:2]).replace(".md", ""), {"EPIC"})
+
+
+def start_line(text: str) -> str:
+    """What PRD.md says after `**Starts At**:`, with the lines it wraps onto. Not from a comment or an example."""
+    said: List[str] = []
+    for _, line in readable_lines(Graph(root=Path()), "PRD.md", text):
+        found = STARTS_AT_RE.match(line)
+        if found and not said:
+            said = [found.group(1)]
+        elif said and (not line.strip(" >") or "**" in line or HEADING_RE.match(line)):
+            break
+        elif said:
+            said.append(line.strip(" >"))
+    return " ".join(said)
 
 
 def parse_epic(graph: Graph, rel: str, text: str) -> bool:
@@ -1027,22 +1053,23 @@ def only_about(graph: Graph, rid: str, design: Record) -> bool:
     return bool(rec and rec.type in ("feedback", "reading") and rid not in design.rests_on)
 
 
-def confidence_limits(graph: Graph) -> Dict[str, Limit]:
-    """The most each claim, choice (Rule, Decision) and design (Feature, Journey, Metric, Persona)
-    may state, and why. Only active records count, each once.
+def weigh(graph: Graph) -> Dict[str, Limit]:
+    """What each claim has earned, and what stands behind each choice (Rule, Decision) and design
+    (Feature, Journey, Metric, Persona). Only active records count, each once.
 
-    DRAFT rules for Matt to tune (graph-protocol.md, section 5):
+    DRAFT rules for Matt to tune (graph-protocol.md, sections 4 and 5):
       A claim EARNS what evidence_ladder gives for the records that support it or that it is
       `informed-by`: evidence at the confidence it states, and other claims at no more than they
       have earned themselves. A claim counts only when its own support reaches evidence, and never
       for a claim it rests on itself, so claims cannot vouch for each other.
-      A choice or design BORROWS, through SOURCE_LINKS, the higher of
-        (a) the strongest claim, choice or design, at what that record states and has itself
-            earned or borrowed
-        (b) what the linked evidence would earn a claim, so one 4/5 interview lends 1/5, not 4/5
-      and 1/5 with neither. What users said or a metric read after release is `only_about` a design
+      A choice or design has no score: somebody made that call, and it can be wrong when its evidence
+      was. BEHIND IT stands, through SOURCE_LINKS, the higher of
+        (a) the strongest claim, at what it states and has itself earned, reached directly or through
+            another choice or design
+        (b) what the linked evidence would earn a claim, so one 4/5 interview puts 1/5 there, not 4/5
+      and nothing with neither. What users said or a metric read after release is `only_about` a design
       until the design itself names it.
-    Limits start at nothing and rise until they settle, so a circle of choices stays at 1/5."""
+    Limits start at nothing and rise until they settle, so a circle of choices has nothing behind it."""
     if graph.limits is not None:
         return graph.limits
     records = graph.records
@@ -1053,7 +1080,7 @@ def confidence_limits(graph: Graph) -> Dict[str, Limit]:
         if rec.kind == "claim":
             linked[rid] = [i for i, says in stances(graph, rid).items() if says == "supports"]
             claims.add(rid)
-        elif rec.kind in BORROWS:
+        elif rec.kind in CHOICES:
             linked[rid] = [i for i in graph.linked(rid, SOURCE_LINKS) if not only_about(graph, i, rec)]
         if rid in linked and rec.active:
             live.add(rid)
@@ -1087,36 +1114,58 @@ def confidence_limits(graph: Graph) -> Dict[str, Limit]:
             users.setdefault(i, []).append(rid)
 
     limits: Dict[str, Limit] = {}
+    lends: Dict[str, Dict[str, int]] = {}  # what each claim, choice or design puts behind a choice
     todo = list(sources)
     while todo:
         rid = todo.pop()
-        counted, others = [], []
+        counted, others = [], {}
         for src in (records[i] for i in sources[rid]):
             stated, known = src.confidence or 0, limits.get(src.id)
             if src.id in evidence or src.status == "superseded":  # only answers_hit lets a replaced one in
                 counted.append((src, stated))
-            elif rid not in claims:
-                others.append((src, min(stated, known.most if known else 1)))
+            elif rid not in claims:  # another choice passes on what is behind it; a claim nothing supports is a guess
+                others[src.id] = 0 if not known else known.most if src.id not in claims else \
+                    min(stated, known.most) if known.counted else 0
             elif known and known.counted:
                 counted.append((src, min(stated, known.most)))
-        most, why = evidence_ladder(counted)
+        most, why = evidence_ladder(counted) if counted or rid in claims else (0, "")
         if rid not in claims:
-            why = f"directly linked evidence: {why}" if counted else ""
-            for src, brings in others:
-                if brings > most or (brings == most and not why):
-                    most, why = brings, f"strongest record it rests on: {src.id}"
-        used = {src.id for src, _ in counted + others}
+            most, why = max([most, *others.values()]), ""
+        used = {src.id for src, _ in counted} | {i for i, n in others.items() if n}
         new = Limit(most, why, counted, [i for i in linked[rid] if i in records and i not in used])
+        lends[rid] = others
         if new != limits.get(rid):
             limits[rid] = new
             todo += users.get(rid, [])
+
+    def trail(rid: str) -> str:
+        """The nearest claim or evidence as strong as what is behind this choice, and the choice it came through."""
+        seen, queue = {rid}, [(rid, "")]
+        for at, through in queue:
+            most, counted = limits[at].most, limits[at].counted
+            if not most:
+                return ""
+            strongest = [i for i, n in lends[at].items() if n == most]
+            roots = [i for i in strongest if i in claims] or (
+                [src.id for src, _ in counted] if counted and evidence_ladder(counted)[0] == most else [])
+            if roots:
+                return ", ".join(roots) + through
+            for i in strongest:
+                if i not in seen:
+                    seen.add(i)
+                    queue.append((i, through or f", through {i}"))
+        return ""
+
+    for rid in lends:
+        if rid not in claims:
+            limits[rid] = limits[rid]._replace(why=trail(rid))
     graph.limits = limits
     return limits
 
 
 def support_sets(graph: Graph, rid: str) -> Tuple[List[Record], List[Record]]:
     """The records that count for a claim, and the active ones that contradict it."""
-    limit = confidence_limits(graph).get(rid)
+    limit = weigh(graph).get(rid)
     against = [graph.records[i] for i, says in stances(graph, rid).items()
                if says == "contradicts" and i in graph.records]
     return ([r for r, _ in limit.counted] if limit else [],
@@ -1126,19 +1175,31 @@ def support_sets(graph: Graph, rid: str) -> Tuple[List[Record], List[Record]]:
 def in_doubt(graph: Graph, rid: str, leave_out: Iterable[str] = ()) -> bool:
     """A claim with as many records against it as strong ones for it, or one that failed the test agreed in
     advance, which more support does not outweigh. `leave_out` asks what it would be without those records."""
-    limit = confidence_limits(graph).get(rid)
+    limit = weigh(graph).get(rid)
     against = [r for r in support_sets(graph, rid)[1] if r.id not in leave_out]
     strong = sum(1 for _, brings in limit.counted if brings >= 3) if limit else 0
     return bool(against) and (len(against) >= max(1, strong) or any(map(hit_the_line, against)))
 
 
-def ceiling_of(graph: Graph, rec: Record) -> Optional[Tuple[int, str]]:
-    """The most a record may state and why, or None for types that state their own confidence."""
-    limit = confidence_limits(graph).get(rec.id)
+def earned(graph: Graph, rec: Record) -> Optional[Tuple[int, str]]:
+    """The most a claim may state and why, or None for a record of another kind."""
+    limit = weigh(graph).get(rec.id) if rec.kind == "claim" else None
     if limit is None:
         return None
-    why = limit.why or "it rests on no active claim, choice or evidence; link one with `informed-by →`"
-    return limit.most, why + (f"; not counted: {', '.join(limit.ignored)}" if limit.ignored else "")
+    return limit.most, limit.why + (f"; not counted: {', '.join(limit.ignored)}" if limit.ignored else "")
+
+
+def evidence_behind(graph: Graph, rec: Record) -> Optional[Tuple[int, str]]:
+    """How strong the evidence behind a choice or design is, 0 to 5, and where it comes from. None for a record
+    of another kind."""
+    limit = weigh(graph).get(rec.id) if rec.kind in CHOICES else None
+    return (limit.most, limit.why) if limit else None
+
+
+def behind_words(graph: Graph, rec: Record) -> str:
+    """The same in words, or nothing for evidence, a claim, an epic, a test or a lesson."""
+    found = evidence_behind(graph, rec)
+    return "" if not found else f"evidence behind it {found[0]}/5 ({found[1]})" if found[0] else "no evidence behind it"
 
 
 @dataclass
@@ -1203,13 +1264,16 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
                 and not answers_hit(rec, records[i])] if in_force else []
         if gone and any(map(in_scope, [rid] + gone)):
             add("rests-on-retired", rid, f"rests on {', '.join(retired_name(graph, i, rec) for i in gone)}; "
-                f"{REREAD} and rescore it")
+                f"{REREAD}{' and rescore it' if rec.kind == 'claim' else ''}")
         # A finished epic may have built something since retired. One still open should stop.
         is_open = rec.type == "epic" and rec.spec and rec.active and rec.status != "complete"
         for does, predicate in (("builds", "implements"), ("waits for", "depends-on")) if is_open else ():
             gone = [i for i in graph.linked(rid, (predicate,)) if i in records and not records[i].active]
             if gone and any(map(in_scope, [rid] + gone)):
                 add("rests-on-retired", rid, f"{does} {', '.join(retired_name(graph, i, rec) for i in gone)}; {REREAD}")
+    if graph.start and not starts_at(graph) and file_in_scope("PRD.md"):
+        add("unsigned-start", "PRD.md", "its **Starts At** line does not count: it needs Decide, Shape, Build or Learn, then "
+            "who said so, the date and their words")
     for rel in graph.uninitialized_with_records:
         if file_in_scope(rel):
             add("template-flag", rel, "file holds records but still says template_state: uninitialized, "
@@ -1240,6 +1304,10 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
         if in_scope(rid):
             add("kill-threshold-hit", rid, f"{hit} and nobody has decided what happens next; take it to Decide, "
                 "where the accepted choice links `informed-by →` this one")
+    for rid, how in turned(graph).items():
+        if in_scope(rid):
+            add("evidence-turned", rid, f"{how}; ask the person if it still holds, and put their new dated answer in "
+                "**Decided By:**")
     for a, b in open_conflicts(graph):
         if in_scope(a) or in_scope(b):
             add("conflict", a, f"`conflicts-with → {b}` and both are active; ask the person which holds")
@@ -1279,9 +1347,8 @@ def stands(graph: Graph, rec: Record) -> bool:
 
 def came_after(choice: Record, reading: Record) -> bool:
     """Whether the person can have known this Reading when they chose. With no dates, take their word."""
-    signed = re.sub(r'"[^"]*"|“[^”]*”', "", choice.fields.get("decided_by", ""))  # a date they mention is not the day
-    said, read = ISO_DATE_RE.findall(signed), reading.dates(date.max, ("source",))
-    return not said or not read or max(said) >= max(read).isoformat()  # its first date may be when the count began
+    said, read = signed_on(choice), reading.dates(date.max, ("source",))
+    return not said or not read or said >= max(read).isoformat()  # its first date may be when the count began
 
 
 def unanswered_hits(graph: Graph) -> Dict[str, str]:
@@ -1443,19 +1510,17 @@ def journey_features(graph: Graph) -> Set[str]:
 
 
 def check_confidence(graph: Graph, rec: Record, add) -> None:
-    """Earned confidence for claims, borrowed confidence for everything decided or designed."""
-    ceiling = ceiling_of(graph, rec) if rec.active else None
-    if ceiling is None:
+    """A claim states no more than it earned. A choice or design states nothing: the script shows what is behind it."""
+    if not rec.active:
         return
-    (most, why), conf, rid = ceiling, rec.confidence, rec.id
-    over = conf is not None and conf > most
+    rid, conf = rec.id, rec.confidence
     if rec.kind == "claim":
-        limit = confidence_limits(graph)[rid]
+        (most, why), limit = earned(graph, rec), weigh(graph)[rid]
         contradicting = support_sets(graph, rid)[1]
         if not limit.counted:
             add("unsupported-claim", rid, "no evidence supports this claim yet"
                 + (f" (not counted: {', '.join(limit.ignored)})" if limit.ignored else ""))
-        if over:
+        if conf is not None and conf > most:
             add("over-claimed", rid, f"states {conf}/5 but its linked evidence earns {most}/5 ({why})")
         if contradicting:
             hits = [r.id for r in contradicting if hit_the_line(r)]  # agreed in advance, so not one vote of many
@@ -1463,13 +1528,53 @@ def check_confidence(graph: Graph, rec: Record, add) -> None:
                 f"({', '.join(r.id for r in contradicting)}) vs {len(limit.counted)} supporting"
                 + (f"; {', '.join(hits)} hit the Kill Threshold, and more support does not outweigh that" if hits else ""),
                 "warn" if in_doubt(graph, rid) else "info")
-        return
-    if over:
-        add("over-claimed", rid, f"states {conf}/5 but can borrow only {most}/5 ({why})")
-    worth = min(conf or 1, most)
-    if rec.value("reversibility") == "One-way" and worth <= 2:
-        add("one-way-door", rid, f"cannot be undone and rests on {worth}/5; get stronger evidence "
-            "or make it reversible first")
+    elif rec.kind in CHOICES:
+        if rec.fields.get("confidence"):
+            add("choice-scored", rid, "has a **Confidence:** line, which only evidence and claims carry; take it out. The "
+                f"script shows this instead: {behind_words(graph, rec)}")
+        if rec.value("reversibility") == "One-way" and evidence_behind(graph, rec)[0] <= 2:
+            add("one-way-door", rid, f"cannot be undone, with {behind_words(graph, rec)}; get stronger evidence "
+                "or make it reversible first")
+
+
+def on_their_word(text: str) -> bool:
+    """Whether a line holds somebody's dated words, as in `Founder, 2026-12-24: "It is for Friday's pitch."`"""
+    return bool(ISO_DATE_RE.search(text) and re.search(r'["“][^"“”]*\w[^"“”]*["”]', text))
+
+
+def starts_at(graph: Graph) -> Optional[Tuple[str, str]]:
+    """The verb this project started at, when a person said it was live before its records were, and the whole
+    line. `> **Starts At**: Build. Founder, 2026-12-24: "Live since 2024."` in PRD.md. None without their word."""
+    verb = next((v for v in PATH if re.match(rf"\W*{v}\b", graph.start, re.I)), "")
+    return (verb, graph.start) if verb and on_their_word(graph.start) else None
+
+
+def signed_on(choice: Record) -> str:
+    """The last day in Decided By, or nothing. A date inside their words is not the day they said them."""
+    return max(ISO_DATE_RE.findall(re.sub(r'"[^"]*"|“[^”]*”', "", choice.fields.get("decided_by", ""))), default="")
+
+
+def turned(graph: Graph) -> Dict[str, str]:
+    """Accepted rules and decisions resting on a claim that was put in doubt after the person chose, and how.
+
+    A choice is made from evidence, so it can be wrong because the evidence was. It may also still be
+    right, so the person is asked: new dated words in Decided By settle it, and so does a new choice."""
+    out: Dict[str, str] = {}
+    for rec in graph.records.values():
+        chosen = signed_on(rec) if rec.kind == "decision" and rec.status == "accepted" else ""
+        if not chosen:
+            continue
+        said = []
+        for i in graph.linked(rec.id, SOURCE_LINKS, active=True):
+            if graph.records[i].kind != "claim" or not in_doubt(graph, i):
+                continue
+            told = lambda r: max(r.dates(date.max, ("source",)), default=date.min).isoformat()
+            since = [r.id for r in support_sets(graph, i)[1] if told(r) > chosen]
+            if since:
+                said.append(f"{', '.join(since)} {'have' if since[1:] else 'has'} put {i} in doubt since")
+        if said:
+            out[rec.id] = f"decided {chosen}, and {' and '.join(said)}"
+    return out
 
 
 def check_scope(graph: Graph, in_scope, add) -> None:
@@ -1523,6 +1628,13 @@ def check_delivery(graph: Graph, in_scope, add) -> None:
                 "finish that first, or take the link out if it is not true")
         if epic.status != "complete" or not in_scope(epic.id):
             continue
+        said = epic.fields.get("untested", "")
+        waived = {i for i in ID_RE.findall(said) if i in specs} if on_their_word(said) else set()
+        specs = specs - waived
+        passed = {i for t in tests if t.value("result") == "Passing" for i in graph.linked(t.id, ("verifies",))}
+        if waived - passed:
+            add("closed-untested", epic.id, f"it was closed with {', '.join(sorted(waived - passed))} untested, on somebody's "
+                "word; test it before people rely on it")
         on_it = {t.id: t for t in tests if specs & set(graph.linked(t.id, ("verifies",)))}
         waiting = [t for t in on_it.values() if t.value("result") not in ("Passing", "Failing")]  # failing-test has the rest
         tested = {i for t in on_it.values() for i in graph.linked(t.id, ("verifies",))}
@@ -1535,12 +1647,15 @@ def check_delivery(graph: Graph, in_scope, add) -> None:
                 + (f", and no test checks {', '.join(bare)}" if bare else "")
                 + f"; run {'them' if waiting[1:] else 'it'}{', write what is missing' if bare else ''}, or reopen the epic",
                 "warn" if any(t.value("result") == "Passing" for t in on_it.values()) else None)
-        elif not on_it:
+        elif not on_it and (specs or not waived):
             add("complete-untested", epic.id, "it is Complete, and no test checks what it built; write one and run "
                 "it, or reopen the epic")
         elif bare:
             add("complete-untested", epic.id, f"it is Complete, but no test checks {', '.join(bare)}; write one and run it, "
                 "or reopen the epic", "warn")
+        if said and not waived and not (specs <= passed):
+            add("closed-untested", epic.id, "its **Untested:** line does not count: name the specs in this epic, then who said so, "
+                "the date and their words")
         boxes = open_boxes(epic)
         if boxes:
             add("complete-open-boxes", epic.id, f"it is Complete, with {boxes} of its boxes not ticked; finish them, "
@@ -1658,22 +1773,17 @@ def open_conflicts(graph: Graph) -> List[Tuple[str, str]]:
 # ----------------------------------------------------------------------------- commands
 
 
-def ceiling_word(rec: Record) -> str:
-    return "earned" if rec.kind == "claim" else "borrowed"
-
-
 def fmt_card(rec: Record, graph: Optional[Graph] = None) -> str:
     bits = [rec.id]
     if rec.type:
         bits.append(rec.type.title())
     if rec.status:
         bits.append(rec.status)
-    if rec.confidence is not None:
-        c = f"{rec.confidence}/5"
-        limit = ceiling_of(graph, rec) if graph is not None else None
-        if limit:
-            c += f" ({ceiling_word(rec)} {limit[0]})"
-        bits.append(c)
+    if rec.confidence is not None and rec.kind not in CHOICES:
+        limit = earned(graph, rec) if graph is not None else None
+        bits.append(f"{rec.confidence}/5" + (f" (earned {limit[0]})" if limit else ""))
+    if graph is not None and rec.active and behind_words(graph, rec):
+        bits.append(behind_words(graph, rec))
     if rec.tier is not None:
         bits.append(f"tier {rec.tier}")
     return " · ".join(bits) + f" | {rec.title}"
@@ -1800,6 +1910,8 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         gap("open-choices", "Proposed rules and decisions waiting for the person",
             [r for r in rules if r.status == "proposed"])
         gap("review-due", "Review triggers that have passed", sorted(due), due)
+        moved = turned(graph)
+        gap("evidence-turned", "Choices whose evidence has turned since; ask if they still hold", sorted(moved), moved)
         gap("contested-claims", "Contested claims", sorted(contested),
             {i: "contradicted by " + ", ".join(r.id for r in c) for i, c in contested.items()})
         gap("conflicts", "Records that conflict", [f"{a} and {b}" for a, b in open_conflicts(graph)])
@@ -1827,9 +1939,9 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
                    if i in graph.records and graph.records[i].spec and graph.records[i].status == "proposed"]
         gap("no-feature", "No active Feature yet, so nothing to build from",
             [] if any(r.prefix == "FEA" and r.active for r in graph.records.values()) else ["take it to Shape"])
-        waiting.sort(key=lambda r: (r.confidence or 0, r.id))
+        waiting.sort(key=lambda r: ((evidence_behind(graph, r) or (0, ""))[0], r.id))
         gap("spec-not-accepted", "Specs in an epic that is not Complete, still waiting for the person's yes", waiting,
-            {r.id: "Proposed" + (f", {r.confidence}/5" if r.confidence else "") for r in waiting})
+            {r.id: "Proposed" + (f", {behind_words(graph, r)}" if behind_words(graph, r) else "") for r in waiting})
         gap("feature-without-epic", "Features in no epic (accepted, or P0 or P1)",
             [r for r in graph.of_type("feature") if r.id not in scoped | mentioned
              and (r.status == "accepted" or r.value("priority") in ("P0", "P1"))])
@@ -1888,9 +2000,9 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
                                f"{r.fields['next_target']}")
         gap("stale-claims", f"Claims whose Next Target has not moved in {stale_days} days", sorted(stale), stale)
         gap("undated-claims", "Claims with no date, so their age is unknown", undated)
-    ready = {}  # every verb sees these, because a choice borrows no more than the claim states
+    ready = {}  # every verb sees these, because what is behind a choice is no more than the claim states
     for r in graph.of_type(*CLAIM_TYPES):
-        most, why = ceiling_of(graph, r)
+        most, why = earned(graph, r)
         contradicting = support_sets(graph, r.id)[1]
         if r.confidence and most > r.confidence and not in_doubt(graph, r.id):
             against = ", ".join(x.id for x in contradicting)
@@ -1919,8 +2031,8 @@ def cmd_orient(graph: Graph, args) -> int:
     proposed = [r.id for r in graph.records.values() if r.status == "proposed"]
     data = {
         "root": str(graph.root), "files": len(graph.files), "records": len(graph.records),
-        "by_prefix": by_prefix, "by_status": by_status,
-        "claims": [dict(r.card(), earned=ceiling_of(graph, r)[0],
+        "by_prefix": by_prefix, "by_status": by_status, "starts_at": (starts_at(graph) or [None])[0],
+        "claims": [dict(r.card(), earned=earned(graph, r)[0],
                         next_target=r.fields.get("next_target"),
                         supports=len(support_sets(graph, r.id)[0]),
                         contradicts=len(support_sets(graph, r.id)[1])) for r in claims],
@@ -1941,6 +2053,8 @@ def cmd_orient(graph: Graph, args) -> int:
         print("  Empty graph. Start with problem-framing: there is nothing to relate to yet."
               + (" If people already use the product, log what they say first." if args.verb == "learn" else ""))
         return 0
+    if starts_at(graph):
+        print(f"  Already live when its records began. Starts at {starts_at(graph)[1]}")
     print("  By prefix: " + " · ".join(f"{k} {v}" for k, v in sorted(by_prefix.items())))
     print("  By status: " + " · ".join(f"{k} {v}" for k, v in sorted(by_status.items())))
     if claims:
@@ -2039,18 +2153,18 @@ def print_neighborhood(graph: Graph, rec: Record, args) -> int:
                     inbound=[dict(predicate=e.predicate, source=e.source,
                                   source_card=graph.records[e.source].card() if e.source in graph.records else None)
                              for e in in_edges])
-        limit = ceiling_of(graph, rec)
-        if limit:
-            data[f"{ceiling_word(rec)}_confidence"] = limit[0]
+        for name, found in (("earned_confidence", earned(graph, rec)), ("evidence_behind", evidence_behind(graph, rec))):
+            if found:
+                data[name] = found[0]
         print(json.dumps(data, indent=2))
         return 0
     print(fmt_card(rec, graph))
     print(f"  at {rec.file}:{rec.line}")
     if rec.fields.get("next_target"):
         print(f"  next: {rec.fields['next_target']}")
-    limit = ceiling_of(graph, rec)
+    limit = earned(graph, rec)
     if limit:
-        print(f"  {ceiling_word(rec)} confidence: {limit[0]}/5 ({limit[1]})")
+        print(f"  earned confidence: {limit[0]}/5 ({limit[1]})")
 
     def show(label: str, edges: List[Edge], other: str) -> None:
         if not edges:
@@ -2220,11 +2334,12 @@ def cmd_delta(graph: Graph, args) -> int:
     keyset = lambda g: {e.key() for e in g.edges if e.typed or args.all_edges}
     new_edges = sorted(keyset(graph) - keyset(before))
     gone_edges = sorted(keyset(before) - keyset(graph))
-    moved: Dict[str, list] = {"earned": [], "borrowed": []}
-    for rid, rec in graph.records.items():
-        a, b = (ceiling_of(g, g.records[rid]) if rid in g.records else None for g in (before, graph))
-        if a and b and a[0] != b[0]:
-            moved[ceiling_word(rec)].append((rid, a[0], b[0]))
+    moved: Dict[str, list] = {"earned_confidence": [], "evidence_behind": []}
+    for rid in graph.records:
+        for name, reads in (("earned_confidence", earned), ("evidence_behind", evidence_behind)):
+            a, b = (reads(g, g.records[rid]) if rid in g.records else None for g in (before, graph))
+            if a and b and a[0] != b[0]:
+                moved[name].append((rid, a[0], b[0]))
     if args.json:
         print(json.dumps({
             "against": label,
@@ -2233,8 +2348,8 @@ def cmd_delta(graph: Graph, args) -> int:
                         for r, d in changed],
             "edges_added": [dict(source=s, predicate=p, target=t) for s, p, t in new_edges],
             "edges_removed": [dict(source=s, predicate=p, target=t) for s, p, t in gone_edges],
-            **{f"{word}_confidence_changes": [dict(id=i, before=a, after=b) for i, a, b in rows]
-               for word, rows in moved.items()},
+            **{f"{name}_changes": [dict(id=i, before=a, after=b) for i, a, b in rows]
+               for name, rows in moved.items()},
         }, indent=2))
         return 0
     print(f"Graph delta against {label}: +{len(added)} records, -{len(removed)}, "
@@ -2245,10 +2360,11 @@ def cmd_delta(graph: Graph, args) -> int:
         print(f"  - {r.id} | {r.title}")
     for r, diffs in changed:
         print(f"  ~ {r.id}: " + "; ".join(f"{a} {x} → {y}" for a, x, y in diffs))
-    for word, rows in moved.items():
+    for name, rows in moved.items():
         for rid, a, b in rows:
-            against = len(support_sets(graph, rid)[1]) if word == "earned" and b > a else 0
-            print(f"  {'↑' if b > a else '↓'} {rid}: {word} confidence {a}/5 → {b}/5"
+            against = len(support_sets(graph, rid)[1]) if name == "earned_confidence" and b > a else 0
+            print(f"  {'↑' if b > a else '↓'} {rid}: {name.replace('_', ' ')} {'it ' if name == 'evidence_behind' else ''}"
+                  f"{a}/5 → {b}/5"
                   + (f", with {against} record(s) against it" if against else ""))
     if new_edges:
         print("  Links added:")

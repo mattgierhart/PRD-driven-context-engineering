@@ -48,7 +48,7 @@ Run these five steps every time, whatever the playbook.
    For each finding, reconcile it with existing records (new, strengthens, contradicts, same fact,
    or changed meaning), get IDs from `next-id CFD`, and write records with typed relationships,
    evidence tier, confidence with its basis, and a Next Target. You write `Proposed`. Only the
-   person's explicit word changes that, to `Accepted` or `Rejected`, as protocol section 8 says.
+   person's yes or no changes that, to `Accepted` or `Rejected` (protocol section 8).
 5. **Check and report.** Run `check` on the records you touched and fix every error. Then run
    `delta` (against `HEAD` in a git repo) and report in this shape. The first line answers what the
    person asked, before any record ID: "Is it any good?" is not answered by a list of records.
@@ -63,7 +63,8 @@ Next: <the Next Target that matters most, as one concrete action>
 Hand-offs: <anything for Decide or Shape, such as a positioning rule to consider>
 ```
 
-Leave out lines that do not apply, but never the first.
+Leave out lines that do not apply, but never the first. If records await review, end by asking with
+the app's choice prompt (protocol section 8), so that accepting takes one tap. Any yes counts.
 
 ## Ground rules
 
@@ -78,7 +79,7 @@ Leave out lines that do not apply, but never the first.
   source to gain support. Only a Competitor record may draw on an Interview already on file
   (protocol section 1).
 - **Never pad.** Do not add links, duplicate records, or raise confidence to clear a score. If
-  `check` says a claim is over-claimed, lower it or go get evidence.
+  `check` says a claim is over-claimed, lower it or go get evidence. A choice has no score at all.
 - **A contested claim that Explore wrote is yours to narrow:** a new one that `supersedes →` it, says who it
   holds for, and answers each record against it. Say so before anything new rests on it.
 - **Ask before changing accepted records.** Proposed records are yours to edit; accepted ones,

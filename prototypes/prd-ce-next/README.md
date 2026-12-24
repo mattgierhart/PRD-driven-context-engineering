@@ -43,7 +43,7 @@ python3 skills/explore/scripts/sot_graph.py --repo examples/signage/after delta 
 prd-ce-next/
 ├── .claude-plugin/plugin.json
 ├── shared/                         the one place to edit what every verb shares
-│   ├── graph-protocol.md           how records, evidence, confidence and links are written
+│   ├── graph-protocol.md           how evidence, claims, choices and links are written
 │   ├── scripts/sot_graph.py        read-only graph lens: orient, related, next-id, check, delta
 │   ├── templates/                  authoring templates for a front door and a playbook
 │   └── sync.py                     copies the protocol and the script into every skill
@@ -77,9 +77,11 @@ no hooks, so nothing runs in repositories that are not PRD-CE projects.
 3. **Work**: ask the playbook's questions with the person and run its research moves.
 4. **Write**: reconcile each finding with existing records (new, strengthens, contradicts, same
    fact, or changed meaning) and write records with typed links, evidence tier, confidence, and a
-   Next Target. Everything starts as Proposed until the person accepts it.
+   Next Target. Everything starts as Proposed until the person says yes, which can be one tap on a
+   choice prompt.
 5. **Check and report**: `check` enforces the protocol, including **earned confidence**: a claim
-   cannot state more confidence than its linked evidence supports. `delta` shows what changed. The
+   cannot state more confidence than its linked evidence supports. A choice has no score; the script
+   shows the evidence behind it. `delta` shows what changed. The
    report opens with a plain answer to what the person asked, bad news first.
 
 The script uses only the Python standard library and never calls a model, so checks are fast,
@@ -112,10 +114,10 @@ No case has been run yet.
 Prototype 0.2.0, December 2026. Every verb in `skills/` is a preview. Draft rules that need the
 author's judgment are marked "draft" in `shared/graph-protocol.md`: the record types, who writes
 what, which Target rule a design was made for, one evidence record per source and its exception for
-competitors, the tier scale's direction, how a measured reading is rated, earned and borrowed
-confidence (including what counts as support), who may raise a claim's score, facts about your own
-systems, reconciling with older records and retiring accepted ones, who accepts a record, when
-evidence is rejected, who starts an epic, accepted risks, features that others need, the checks on
+competitors, the tier scale's direction, how a measured reading is rated, what a claim
+earns and what counts as support, what stands behind a choice, who may raise a claim's score, facts about your own
+systems, reconciling with older records and retiring accepted ones, what counts as a yes, when
+evidence is rejected, projects that start in the middle, demos closed without a test, who starts an epic, accepted risks, features that others need, the checks on
 values, features, journeys, tests and prerequisite loops, and the one-way-door warning. Headings,
 fields and links follow the V2 blueprint (sections 6.6, 6.7); the 1 to 5 score, proposed records in
 the SoT, and epics as whole files are this prototype's own. The example project is fictional: every

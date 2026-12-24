@@ -23,8 +23,8 @@ Numbers marked † are working numbers, uncalibrated: no source stands behind th
    Context Windows are its slices.
 2. Read the open rows under Assumptions & Ambiguities and ask once: **"Row 2 is still open: [the options].
    Which one?"** No answer? Start on another slice.
-3. **State this session's goal in one sentence with specific IDs:** "TEST-002 to TEST-005 pass, for FEA-001
-   and UJ-003". If you cannot, go to [test-planning](test-planning.md).
+3. **State this session's goal in one sentence with specific IDs:** "TEST-002, TEST-003, TEST-005 pass,
+   for FEA-001 and UJ-003". If you cannot, go to [test-planning](test-planning.md).
 4. Before the first code of a session, read [behavioral-examples](../references/behavioral-examples.md). It is
    older: its API and DBT IDs are your FEA, UJ and BR IDs, and its `@tests` is our `@verifies`. Where they
    differ, this page wins: on an `AMBIGUITY`, write no code, tick no box.
@@ -84,7 +84,7 @@ move the tags and links.
 // @implements FEA-001
 // @see UJ-003 (a change here could touch it)
 
-// @verifies FEA-001 (TEST-002)
+// @verifies FEA-001 (TEST-003)
 ```
 
 - **A rule the code enforces takes its `BR` ID,** everything else its `FEA` or `UJ`.
@@ -98,9 +98,9 @@ After every slice, and before any stop, rewrite all four fields: a session can e
 
 | Field | Good (a made-up project) | Bad |
 |-------|------|-----|
-| Last Action | "Added BR-005 rate limiting to signup flow" | "Made some changes" |
+| Last Action | "Wrote TEST-008: BR-005 rate limiting on signup" | "Made some changes" |
 | Stopping Point | "TEST-008 failing: expected 429, got 200" | "Tests failing" |
-| Next Steps | "1. Add rate limiter middleware per BR-005. 2. Run TEST-008" | "Continue working" |
+| Next Steps | "1. Add rate limiter middleware per BR-005. 2. Run `npm test`" | "Continue working" |
 | Context | Decisions the code does not show, blockers, open questions | Obvious facts, settled issues |
 
 - **Clean stop:** the slice is done. Next Steps opens the next one.
@@ -132,7 +132,7 @@ done?"** On their yes, set `Complete`, write `Completed`, and accept the tests y
   real thing. Still no? Their word is enough. Tick the box, "untested" beside it, leave each `Result` alone,
   and name every spec with no passing test under the epic's `Type`:
 
-  `- **Untested:** FEA-002, a demo. Founder, 2026-12-24: "It is for Friday's pitch."`
+  `- **Untested:** FEA-002, UJ-004, a demo. Founder, 2027-03-04: "For Friday's pitch."`
 
   Then close it as above. `check` warns until a test passes; so does your report. Never for a spec that touches
   money, safety, personal data or a login.
@@ -155,7 +155,7 @@ done?"** On their yes, set `Complete`, write `Completed`, and accept the tests y
 
 ## 8. What to write
 
-- **In each `Test`:** `Result`, a value and a date, nothing else; `Evidence`, the command, or who saw what,
+- **In each `Test`:** `Result`, a value and a date, nothing else; `Evidence`, what ran, or who saw what,
   and what was real.
 
 ## 9. Worked example

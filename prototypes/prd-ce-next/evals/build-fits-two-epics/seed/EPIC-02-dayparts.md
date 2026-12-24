@@ -10,11 +10,11 @@ readiness_inputs:
 
 - **Type:** Epic
 - **Goal:** Every screen changes to the lunch menu at the time she set, and nobody touches one.
-- **Why Now:** Not yet. KPI-001's first reading decides between this and fixing the publish step
+- **Why Now:** Not yet. KPI-001's final reading decides between this and fixing the publish step
 
 ## Session State
 
-- **Next Steps:** When KPI-001 has a reading, show it to the founder and ask whether to start
+- **Next Steps:** After KPI-001's final reading, show it to the founder and ask whether to start
 
 ### Assumptions & Ambiguities
 

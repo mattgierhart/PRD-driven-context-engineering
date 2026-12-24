@@ -413,7 +413,7 @@ EXACT = [
     ("BL-18", "build-loop", 5, ["**Clean stop:**", "**Mid-task stop:**", "**Blocked stop:**", '"BLOCKED:"']),
     ("BL-25", "build-loop", 3, ["`ASSUMPTION` means you chose a reading and went on",
                                 "`AMBIGUITY` means you cannot go on without an answer"]),
-    ("BL-31", "build-loop", 4, ["// @implements FEA-001", "// @see UJ-003", "// @verifies FEA-001 (TEST-002)"]),
+    ("BL-31", "build-loop", 4, ["// @implements FEA-001", "// @see UJ-003", "// @verifies FEA-001 (TEST-003)"]),
     ("BL-44", "build-loop", 3, ["moves cost by more than 20%†, touches security, breaks an accepted rule, or is hard to undo"]),
     ("TP-1", "test-planning", 0, ["Tests are the **contract**", "you do not understand the requirement"]),
     ("TP-4", "test-planning", 4, ["worth more as a flagged gap than a test you write by guessing"]),

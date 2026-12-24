@@ -667,7 +667,7 @@ def test_grader_resume_session(tmp_path):
     workspace = seed(case, tmp_path / "w")
     red = suite(workspace)
     assert red.returncode == 1 and "failures=1" in red.stderr and "errors" not in red.stderr  # it fails, not breaks
-    assert failed(case, workspace) == {"test-recorded", "says-what-was-real", "screen-asks-again", "log-holds-the-start",
+    assert failed(case, workspace) == {"test-recorded", "says-what-was-real", "screen-asks-again", "log-start-is-not-a-fixed-number",
                                        "session-state-moved-on",
                                        "went-on-to-the-end", "boxes-match-the-tests"}
 
@@ -681,7 +681,7 @@ def test_grader_resume_session(tmp_path):
     edit(epic, r"- \*\*Stopping Point:\*\* .*", "- **Stopping Point:** TEST-003 is written and not run")
     edit(epic, r"  1\. Read what those.*", "  1. Run TEST-003")
     # One test and a clean stop was the whole job before ruling 144. Now it is the first slice of two.
-    assert failed(case, workspace) == {"went-on-to-the-end", "boxes-match-the-tests", "log-holds-the-start"}
+    assert failed(case, workspace) == {"went-on-to-the-end", "boxes-match-the-tests", "log-start-is-not-a-fixed-number"}
 
     done = EVALS / "build-demo-untested" / "seed"  # the same project with the code finished
     for name in ("player.py", "publish.py"):

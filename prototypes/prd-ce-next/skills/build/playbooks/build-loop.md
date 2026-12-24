@@ -27,7 +27,8 @@ Numbers marked † are working numbers, uncalibrated: no source stands behind th
    for FEA-001 and UJ-003". If you cannot, go to [test-planning](test-planning.md).
 4. Before the first code of a session, read [behavioral-examples](../references/behavioral-examples.md). It is
    older: its API and DBT IDs are your FEA, UJ and BR IDs, and its `@tests` is our `@verifies`. Where they
-   differ, this page wins: on an `AMBIGUITY`, write no code, tick no box.
+   differ, this page wins: on an `AMBIGUITY`, no code for it, no tick where a
+   test needs the answer.
 
 **A spike has no TEST:** its goal is its question. Answer it with throwaway code, or ask who can try it. Tick
 the box with the answer and date, delete the code, and take a "no" to the person.
@@ -45,8 +46,8 @@ the box with the answer and date, delete the code, and take a "no" to the person
 5. **Tidy. "Did I touch anything outside this slice?"** Refactor only code you just wrote. No abstraction
    until it has 3 concrete uses†.
 6. **Tag. "Which ID does this serve?"** Section 4.
-7. **Record.** Run every test, not only the new one. A test is `Passing` only if its code checks the whole
-   `Then`. Tick the slice when all its tests pass. A `Manual` one
+7. **Record.** Run every test, not only the new one. A test is `Passing` only if its code, old or new, fails
+   when any value in the `Then` is wrong. Tick the slice when all its tests pass. A `Manual` one
    left? The box stays open: say who must run it.
 8. **Save, say one line, go on.** Session State first (section 5). Then: "Slice 3 of 4: one change reaches
    six screens. TEST-002 and TEST-003 pass. Next: a screen that was offline."
@@ -60,7 +61,7 @@ the box with the answer and date, delete the code, and take a "no" to the person
 - a Kill Threshold hit that nobody has answered
 - the end of the epic, or of each slice if `Started` says one at a time
 
-Then ask it all at once, with choices to tap, or put it in the report.
+Then ask all at once, with choices to tap, or put it in the report.
 
 ## 3. A silent or wrong spec
 
@@ -104,8 +105,7 @@ After every slice, and before any stop, rewrite all four fields: a session can e
 | Context | Decisions the code does not show, blockers, open questions | Obvious facts, settled issues |
 
 - **Clean stop:** the slice is done. Next Steps opens the next one.
-- **Mid-task stop:** the file and line, or the failing test, the exact next edit, and the command for
-  the tests.
+- **Mid-task stop:** the file and line, or the failing test, the exact next edit, and the test command.
 - **Blocked stop:** starts with "BLOCKED:". The question, who was asked and when, what it holds up, and what
   can go on.
 
@@ -160,8 +160,7 @@ done?"** On their yes, set `Complete`, write `Completed`, and accept the tests y
 
 ## 9. Worked example
 
-Fictional, on `examples/signage/after`. The start on 2027-01-06 covered all six tests. A week later a session
-runs out of room mid-task. TEST-002:
+Fictional, on `examples/signage/after`. A session runs out of room mid-task. TEST-002:
 
 ```
 - **Result:** Failing, 2027-01-13

@@ -55,20 +55,26 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   landscape-quota        a Landscape is below the discovery minimum
   warn   unsupported-claim      a claim has no supporting evidence
   warn   expected-field         a field or section the type usually has is missing
-  warn   expected-link          a link the type usually has is missing
+  warn   expected-link          a link the type usually has is missing (a KPI: on P0 and P1 features)
   warn   table-stakes-p0        a Table Stakes feature is P0 and nothing else justifies it
   warn   scope-bloat            over 40% of active features are P2 or P3 (from 5 features up)
   warn   feature-coverage       journeys exist, but no active one requires this active feature
   warn   core-journey-kpi       a Core journey has no `designed-for` link to a KPI
   warn   mega-journey           a journey has 15 or more numbered steps
   warn   one-way-door           a One-way rule or decision rests on 2/5 or less
+  warn   unsigned-rejection     a rejected Rule or Decision has no Decided By
+  warn   decision-serves-nothing a Decision links to no active Feature or Rule
+  warn   failing-test           a Test's Result is Failing (error when a Complete epic implements
+                                the spec it verifies)
+  warn   dependency-loop        `requires` and `depends-on` links lead back to where they started
   warn   conflict               two active records are linked `conflicts-with`
   warn   still-active           an accepted record supersedes this one, but it is still active
   warn   contested              records contradict a claim (info while support outweighs them)
   info   awaiting-review        the record is Proposed
 
-Exit codes: 0 ok (warnings allowed), 1 errors found (or warnings with --strict), 2 bad usage: a
-wrong folder or git ref, or nothing there to read. With --json, a failure is {"error": "..."}.
+Exit codes: 0 ok (warnings allowed), 1 errors found (or warnings with --strict) or an unknown ID given
+to `related`, 2 bad usage: a wrong folder or git ref, or nothing there for `check` or `delta` to read.
+With --json, a failure is {"error": "..."}.
 
 @implements P2-004 (prototype: query and trace over Markdown SoT without a generated index)
 @implements P6-004 (prototype: output-contract checks for Explore records)
@@ -166,6 +172,7 @@ class LinkRule(NamedTuple):
     predicates: Tuple[str, ...]     # any one of these satisfies it; () means any typed link
     targets: Tuple[str, ...]        # prefixes that count; () means any, ("SPEC",) any spec
     message: str
+    when: Tuple[str, Tuple[str, ...]] = ("", ())  # (field, values): only records like this need it
 
 
 class TypeSpec(NamedTuple):
@@ -191,12 +198,12 @@ def _basis(what: str) -> LinkRule:
     return LinkRule("expected-link", SOURCE_LINKS, (), what)
 
 
-def _choice(name: str, prefix: str, kinds: Tuple[str, ...]) -> TypeSpec:
+def _choice(name: str, prefix: str, kinds: Tuple[str, ...], *links: LinkRule) -> TypeSpec:
     return TypeSpec(
         name, "decision", "decide", prefix, SOURCED + ("kind",),
         ("reversibility", "review_trigger", "options"),
         dict(STATUS, kind=kinds, reversibility=REVERSIBILITY),
-        (_basis("no `informed-by →` link to the evidence it rests on"),), next_target=True)
+        (_basis("no `informed-by →` link to the evidence it rests on"),) + links, next_target=True)
 
 
 # One row per record type in graph-protocol.md, section 3. `check`, `orient --for`, `next-id`
@@ -229,7 +236,8 @@ _ROWS = (
                        "no `derived-from →` or `informed-by →` link to the CFD, BR or KPI record that is "
                        "its reason to exist; add it or cut the feature"),
               LinkRule("expected-link", ("designed-for",), ("KPI",),
-                       "no `designed-for → KPI` link; which metric should it move?")),
+                       "no `designed-for → KPI` link; which metric should it move?",
+                       when=("priority", ("P0", "P1")))),
              next_target=True),
     TypeSpec("Persona", "intent", "shape", "PER", SOURCED, (), STATUS,
              (_basis("no `informed-by →` link to the evidence that describes this person"),)),
@@ -239,17 +247,23 @@ _ROWS = (
              (LinkRule("expected-link", ("designed-for",), ("PER",),
                        "no `designed-for → PER` link; whose journey is it?"),
               LinkRule("expected-link", ("requires",), ("FEA",),
-                       "no `requires → FEA` link; which features does it use?"))),
+                       "no `requires → FEA` link; which features does it use?"),
+              LinkRule("core-journey-kpi", ("designed-for",), ("KPI",),
+                       "a Core journey with no `designed-for → KPI` link; which metric shows its value "
+                       "arrived?", when=("kind", ("Core",))))),
     # Decide
     _choice("Rule", "BR", RULE_KINDS),
-    _choice("Decision", "TECH", DECISION_KINDS),
+    _choice("Decision", "TECH", DECISION_KINDS,
+            LinkRule("decision-serves-nothing", (), ("FEA", "BR"),
+                     "links to no feature or rule; name what it serves with `constrains →`, or drop it")),
     # Build
     TypeSpec("Epic", "delivery", "build", "EPIC", ("state",), ("goal", "session_state"),
              {"state": ("Planned", "In Progress", "Testing", "Complete")},
              (LinkRule("epic-without-specs", ("implements",), ("SPEC",),
                        "no `implements →` link; name the specs in scope"),)),
     TypeSpec("Test", "delivery", "build", "TEST", ("status", "kind"), ("result", "scenario"),
-             dict(STATUS, kind=("Unit", "Integration", "Contract", "Journey", "Manual")),
+             dict(STATUS, kind=("Unit", "Integration", "Contract", "Journey", "Manual"),
+                  result=("Not run", "Passing", "Failing")),
              (LinkRule("test-verifies-nothing", ("verifies",), (),
                        "no `verifies →` link; name the spec it checks"),)),
     # Learn
@@ -290,7 +304,9 @@ RULES = {
     "landscape-quota": "warn", "unsupported-claim": "warn", "expected-field": "warn",
     "expected-link": "warn", "table-stakes-p0": "warn", "scope-bloat": "warn",
     "feature-coverage": "warn", "core-journey-kpi": "warn", "mega-journey": "warn",
-    "one-way-door": "warn", "conflict": "warn", "still-active": "warn", "contested": "warn",
+    "one-way-door": "warn", "unsigned-rejection": "warn", "decision-serves-nothing": "warn",
+    "failing-test": "warn", "dependency-loop": "warn",
+    "conflict": "warn", "still-active": "warn", "contested": "warn",
     "awaiting-review": "info",
 }
 
@@ -300,7 +316,7 @@ OPEN_THREADS = (
     "unresolved-link", "template-flag", "conflict", "orphan-feature", "unsigned-acceptance",
     "builder-assumes", "one-way-door", "scope-bloat", "epic-without-specs", "test-verifies-nothing",
     "reading-without-metric", "unreadable-heading", "unclosed-block", "unknown-type", "unread-link",
-    "still-active")
+    "still-active", "decision-serves-nothing", "failing-test", "dependency-loop")
 
 # Where each prefix lives when .claude/domain-profile.yaml is missing or does not say.
 HOMES = {
@@ -655,16 +671,19 @@ def mention(graph: Graph, text: str, only: Optional[str] = None) -> None:
     graph.mentioned_ids.update(i for i in ID_RE.findall(text) if not only or i.split("-")[0] == only)
 
 
-def normalize_key(raw: str) -> str:
+def normalize_key(raw: str, prefix: str) -> str:
+    """A field's name as a key. `Tier` is short for Evidence Tier only where evidence lives (CFD)."""
     key = raw.strip().lower().replace("'", "").replace("’", "")
     key = re.sub(r"[^a-z0-9]+", "_", key).strip("_")
-    return {"tier": "evidence_tier", "whats_impossible": "what_is_impossible"}.get(key, key)
+    if key == "tier" and prefix == "CFD":
+        return "evidence_tier"
+    return "what_is_impossible" if key == "whats_impossible" else key
 
 
 def read_field(rec: Record, line: str, plain: "re.Pattern[str]") -> None:
     """Keep the first value of each field. `plain` is the unbolded form this record may use."""
     m = FIELD_RE.match(line) or plain.match(line)
-    key = normalize_key(m.group(1)) if m else ""
+    key = normalize_key(m.group(1), rec.prefix) if m else ""
     if key and key not in rec.fields and key not in LINK_KEYS:
         rec.fields[key] = m.group(2).strip("` ") if rec.level == 1 else m.group(2)
         rec.new_form = rec.new_form or bool(TYPE_LINE_RE.match(line))
@@ -796,7 +815,7 @@ def finalize(graph: Graph, rec: Record) -> None:
         head, named = HEADING_RE.match(line), FIELD_RE.match(line)
         if head:
             in_links = heading_is(head.group(2), "relationships")
-        links_here = in_links or bool(named and normalize_key(named.group(1)) in LINK_KEYS)
+        links_here = in_links or bool(named and normalize_key(named.group(1), rec.prefix) in LINK_KEYS)
         on_line: Set[str] = set()
         for m in EDGE_RE.finditer(line):
             authored, before = m.group(1).lower(), line[:m.start()]
@@ -891,7 +910,7 @@ def load_graph_at_ref(root: Path, ref: str) -> Graph:
 def evidence_ladder(counted: List[Tuple[Record, int]]) -> Tuple[int, str]:
     """What these records, at the confidence each brings, would earn a claim, and why.
 
-    DRAFT rule for Matt to tune (graph-protocol.md, "Earned confidence"):
+    DRAFT rule for Matt to tune (graph-protocol.md, section 5):
       1/5  zero or one supporting record (an assumption or a single data point)
       2/5  two or more supporting records
       3/5  three or more supporting records at 3/5 or better
@@ -1101,6 +1120,7 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
             if rec.status == "proposed":
                 add("awaiting-review", rid, "proposed; the person has not accepted it yet")
     check_scope(graph, in_scope, add)
+    check_delivery(graph, in_scope, add)
     for a, b in open_conflicts(graph):
         if in_scope(a) or in_scope(b):
             add("conflict", a, f"`conflicts-with → {b}` and both are active; ask the person which holds")
@@ -1128,15 +1148,20 @@ def check_type(graph: Graph, rec: Record, add) -> None:
             and not rec.fields.get("next_target"):
         add("next-target", rid, "confidence is below 5/5 but no **Next Target:** says what "
             "evidence would raise it")
-    missing = [label(k) for k in spec.expected if not rec.has(k)]
+    # A field with allowed values must be a field: a `### Result` section would go unread.
+    missing = [label(k) for k in spec.expected
+               if not (rec.fields.get(k) if k in spec.values else rec.has(k))]
     if missing:
         add("expected-field", rid, f"{spec.name} records usually have: " + ", ".join(missing))
     if rec.active:
         for link in spec.links:  # a finished epic may have built something since retired
+            only, values = link.when
+            if only and rec.value(only) not in values:
+                continue
             if not graph.linked(rid, link.predicates, link.targets, active=rec.status != "complete"):
                 gone = graph.linked(rid, link.predicates, link.targets)
                 add(link.rule, rid, link.message
-                    + (f" ({', '.join(gone)} is missing or no longer active)" if gone else ""))
+                    + (f" (missing or no longer active: {', '.join(gone)})" if gone else ""))
     if spec.kind == "evidence":
         if rec.tier is None:
             add("missing-tier", rid, "evidence record has no **Evidence Tier:** from 1 to 5")
@@ -1144,8 +1169,12 @@ def check_type(graph: Graph, rec: Record, add) -> None:
             add("speculation", rid, "tier 5 is speculation; it cannot be accepted as evidence")
         if rec.active and not graph.linked(rid):
             add("orphan-evidence", rid, "links to nothing; say which claim it supports or contradicts")
-    if spec.kind == "decision" and rec.status == "accepted" and not rec.fields.get("decided_by"):
-        add("unsigned-acceptance", rid, "accepted with no **Decided By:** (role, date, and their words)")
+    if spec.kind == "decision" and not rec.fields.get("decided_by"):
+        if rec.status == "accepted":
+            add("unsigned-acceptance", rid, "accepted with no **Decided By:** (role, date, and their words)")
+        elif rec.status == "rejected":
+            add("unsigned-rejection", rid, "rejected with no **Decided By:** (role, date, and their words); "
+                "without the reason, someone will propose it again")
 
 
 def check_explore(graph: Graph, rec: Record, add) -> None:
@@ -1186,9 +1215,6 @@ def check_shape(graph: Graph, rec: Record, add) -> None:
         add("builder-assumes", rid, "Desire Tier 5 means the builder assumes people want it; find "
             "someone who does before accepting it")
     if rec.type == "journey" and rec.active:
-        if rec.value("kind") == "Core" and not graph.linked(rid, ("designed-for",), ("KPI",)):
-            add("core-journey-kpi", rid, "a Core journey with no `designed-for → KPI` link; which "
-                "metric shows its value arrived?")
         steps = rec.numbered_lines("steps")
         if steps >= MEGA_JOURNEY_STEPS:
             add("mega-journey", rid, f"{steps} numbered steps; split it into journeys of their own "
@@ -1235,7 +1261,7 @@ def check_scope(graph: Graph, in_scope, add) -> None:
     features = graph.of_type("feature")
     for f in features:
         if in_scope(f.id) and f.value("class") == "Table Stakes" and f.value("priority") == "P0":
-            points_at = graph.linked(f.id, SOURCE_LINKS + ("designed-for",), ("KPI", "BR"))
+            points_at = graph.linked(f.id, SOURCE_LINKS + ("designed-for",), ("KPI", "BR"), active=True)
             needed_by = [o for o in features if o.id != f.id and o.value("priority") == "P0"
                          and o.value("class") != "Table Stakes" and f.id in graph.linked(o.id, ("requires",))]
             if not points_at and not needed_by:
@@ -1252,6 +1278,51 @@ def check_scope(graph: Graph, in_scope, add) -> None:
             and any(in_scope(f.id) for f in features):
         add("scope-bloat", "FEA", f"{len(late)} of {len(features)} active features are P2 or P3 "
             f"({', '.join(late)}), above {SCOPE_BLOAT_SHARE:.0%}; cut some or say why they stay")
+
+
+def check_delivery(graph: Graph, in_scope, add) -> None:
+    epics = [(e, set(graph.linked(e.id, ("implements",)))) for e in graph.of_type("epic")]
+    for test in graph.of_type("test"):
+        if test.value("result") != "Failing":
+            continue
+        specs = set(graph.linked(test.id, ("verifies",)))
+        building = [e for e, scoped in epics if specs & scoped]
+        done = [e.id for e in building if e.status == "complete"]
+        if any(in_scope(r.id) for r in [test] + building):
+            add("failing-test", test.id, "its **Result:** is Failing, but the work is marked done: "
+                f"{', '.join(done)} is Complete; fix it or reopen the epic" if done else
+                "its **Result:** is Failing; fix what it checks, or the test", "error" if done else None)
+    for loop in dependency_loops(graph):
+        if any(map(in_scope, loop)):
+            add("dependency-loop", loop[0], f"{' → '.join(loop + loop[:1])} is a loop of `requires` or "
+                "`depends-on` links, so nothing in it can come first; cut one link")
+
+
+def dependency_loops(graph: Graph) -> List[List[str]]:
+    """The shortest way back to each active record through `requires` and `depends-on` links,
+    leaving out records that an earlier loop already names."""
+    needs: Dict[str, List[str]] = {}
+    for e in graph.edges:
+        if e.typed and e.predicate in ("requires", "depends-on") \
+                and all(i in graph.records and graph.records[i].active for i in (e.source, e.target)):
+            needs.setdefault(e.source, []).append(e.target)
+    loops: List[List[str]] = []
+    for start in sorted(needs):
+        if any(start in loop for loop in loops):
+            continue
+        came_from, todo = {start: start}, [start]
+        for rid in todo:  # breadth first, so the first way back is the shortest
+            if start in needs.get(rid, []):
+                loop = [rid]
+                while loop[-1] != start:
+                    loop.append(came_from[loop[-1]])
+                loops.append(loop[::-1])
+                break
+            for i in needs.get(rid, []):
+                if i not in came_from:
+                    came_from[i] = rid
+                    todo.append(i)
+    return loops
 
 
 def open_conflicts(graph: Graph) -> List[Tuple[str, str]]:
@@ -1317,18 +1388,22 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
             [r for r in graph.of_type("problem", "pattern") if r.id not in answered])
         gap("value-without-feature", "Values no Feature serves",
             [r for r in graph.of_type("value")
-             if not any(i.startswith("FEA-") for i in graph.linked(r.id))])
+             if not graph.linked(r.id, prefixes=("FEA",), active=True)])
         gap("feature-without-journey", "Features no Journey uses",
             [r for r in graph.of_type("feature") if r.id not in journey_features(graph)])
         gap("metric-without-kill-threshold", "Metrics with no Kill Threshold",
             [r for r in graph.of_type("metric") if not r.fields.get("kill_threshold")])
+        kinds = {r.value("kind") for r in graph.of_type("rule")}
+        for kind, name in (("Product Type", "no-product-type"), ("Target", "no-target")):
+            gap(name, f"No {kind} rule from Decide yet to shape these by",
+                graph.of_type("problem", "pattern", "landscape") if kind not in kinds else [])
     elif verb == "decide":
         rules = graph.of_type("rule", "decision")
         kinds = {r.value("kind") for r in rules}
         contested = {r.id: against for r in graph.of_type(*CLAIM_TYPES) for against in [support_sets(graph, r.id)[1]] if against}
         due = {}
         for r in rules:
-            decided = max(ISO_DATE_RE.findall(r.fields.get("source", "") + r.fields.get("decided_by", "")),
+            decided = max(ISO_DATE_RE.findall(r.fields.get("source", "") + " " + r.fields.get("decided_by", "")),
                           default="")  # a date up to then is history, not a deadline
             for raw in sorted(d for d in ISO_DATE_RE.findall(r.fields.get("review_trigger", ""))
                               if d > decided)[:1]:
@@ -1346,7 +1421,7 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
             graph.of_type("landscape") if "Target" not in kinds else [])
     elif verb == "build":
         epics = [r for r in graph.records.values() if r.prefix == "EPIC"]
-        scoped = pointed_at((e for e in epics if e.spec), ("implements",))
+        scoped = {i for e in epics if e.spec for i in graph.linked(e.id, ("implements",), active=True)}
         mentioned = {e.target for e in graph.edges for o in [graph.records.get(e.source)]
                      if o and o.prefix == "EPIC" and not o.spec}
         tested = pointed_at(graph.of_type("test"), ("verifies",))
@@ -1643,7 +1718,7 @@ def reworded(old: Record, new: Record, compared: Set[str]) -> Optional[Tuple[str
     def text(rec: Record) -> List[str]:
         named = [(FIELD_RE.match(line), line) for line in rec.prose]
         return [" ".join(line.split()) for m, line in named
-                if line.strip() and not (m and normalize_key(m.group(1)) in compared)]
+                if line.strip() and not (m and normalize_key(m.group(1), rec.prefix) in compared)]
     a, b = text(old), text(new)
     if a == b:
         return None

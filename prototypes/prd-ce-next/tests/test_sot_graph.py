@@ -189,3 +189,6 @@ def test_delta_before_the_first_commit(tmp_path):
     data = json.loads(run("--repo", str(project), "--json", "delta", "--since", "HEAD").stdout)
     assert len(data["added"]) == len(sg.load_graph(project).records) and not data["removed"]
     assert run("--repo", str(project), "delta", "--since", "v1").returncode == 2
+    shutil.rmtree(project / ".git")
+    said = run("--repo", str(project), "delta", "--since", "HEAD")
+    assert said.returncode == 2 and "cannot read 'HEAD' from git" in said.stderr + said.stdout

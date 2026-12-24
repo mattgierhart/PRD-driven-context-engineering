@@ -17,7 +17,7 @@ who said yes. Evidence belongs to Explore, features and metrics to Shape.
 
 ## Pick a playbook
 
-Read only the one you need. Usual order: type, target, Shape, then technology if a feature needs it.
+Read only the one you need. Usual order: type, target, Shape, then technology if needed.
 
 | The person wants to… | Playbook | Writes |
 |----------------------|----------|--------|
@@ -30,8 +30,8 @@ These need only the loop:
 - **Records waiting, or "accept everything".** First show each in one line, weakest on top: ID, what it
   says, what is behind it and against it. Then ask once (step 4), with no lecture. For evidence ask "Is this
   what happened?", not whether they like it.
-- **A choice to look at again** (`orient` lists them). Show what changed and ask if it still stands. If it
-  does and only its evidence turned, add their new dated words to `Decided By`. If not, or a Kill Threshold
+- **A choice to look at again** (`orient` lists them). Show what changed and ask if it still stands. If so,
+  add their new dated words to `Decided By`. If not, or a Kill Threshold
   was hit, write a new record, `informed-by` what changed. If a date came and nothing fired, move it.
 - **A choice already made.** Ask who made it, when, in what words, and which holds if an accepted rule
   disagrees. It stays `Proposed` until they confirm.
@@ -57,16 +57,17 @@ These need only the loop:
    - "What must be true for this to work?" Link a record, or name the gap after `Still missing:`.
    - "Who disagrees with you on this?" Their best case goes under Options.
    - "What's the worst-case scenario?" This sets Reversibility.
-   - "What would change your mind?" This is the Review Trigger: a number or event, and an ISO date. Mark
-     your own numbers.
+   - "What would change your mind?" This is the Review Trigger: each number or event, with the ISO
+     date to check it and no other. Mark your own numbers.
 
    **Add a short pre-mortem** for a Costly or One-way choice, a product type, a target, or "what could go
-   wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, likeliest
-   first, yours marked. Write each down as the Review Trigger, a question for Explore after
-   `Still missing:`, a limit for Shape in the Statement, or an accepted risk. No risk list.
+   wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, the
+   likeliest named, yours marked. Each becomes the Review Trigger, a question for Explore after
+   `Still missing:`, a limit for Shape in the Statement, or an accepted risk. Tell them where
+   each is now.
 4. **Write, check, ask.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    Reconcile with the rules on record, take the ID from `next-id`, write it `Proposed` with no score, run
-   `check`, and fix every error. Then show, briefly: your pick and the other options, what it limits, how to
+   `check`, and fix every error. Then show your pick and the other options, what it limits, how to
    undo it, the Review Trigger, what is missing or still `Proposed` under it, and the evidence behind it in
    the script's words (`related <ID>`).
 

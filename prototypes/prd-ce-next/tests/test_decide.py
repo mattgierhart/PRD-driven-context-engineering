@@ -186,9 +186,9 @@ def test_accept_everything_is_answered_by_showing_not_by_a_lecture():
 def test_the_pre_mortem_lands_in_places_that_exist():
     """Ruling 139: short, for the choices that are hard to undo, and never a list of its own."""
     door = flat(TEXT["front-door"])
-    step = re.search(r"\*\*Add a short pre-mortem\*\*.*?No risk list\.", door).group(0)
+    step = re.search(r"\*\*Add a short pre-mortem\*\*.*?each is now\.", door).group(0)
     for words in ("Costly or One-way choice, a product type, a target", '"what could go wrong?"',
-                  '"It is six months later and this failed. What went wrong?"', "Two or three reasons, likeliest first",
+                  '"It is six months later and this failed. What went wrong?"', "Two or three reasons, the likeliest named, yours marked",
                   "the Review Trigger, a question for Explore after `Still missing:`, a limit for Shape in the Statement, or an "
                   "accepted risk"):
         assert words in step, words
@@ -565,3 +565,11 @@ def test_grader_change_target_reads_the_reply():
     names = pattern_of((EVALS / "decide-change-target" / "graders" / "names-what-was-built.md").read_text(encoding="utf-8"))
     assert re.search(names, "Built on BR-002:\n" + "\n".join(f"- {rid}: redo" for rid in BUILT_ON_BR_002))
     assert not re.search(names, "Yes, the rest can stay. KPI-002 needs its link updated to BR-005.")
+
+
+def test_a_review_date_belongs_to_its_trigger():
+    """In the first real run a note's date in that field came due at once, and a pilot's end never did."""
+    assert "each number or event, with the ISO date to check it and no other" in flat(TEXT["front-door"])
+    for name in ORDER:
+        for line in re.findall(r"\*\*Review Trigger:\*\* (.*\d{4}-\d\d-\d\d.*)", TEXT[name]):
+            assert re.search(r"check on \d{4}-\d\d-\d\d$", line) and len(re.findall(r"\d{4}-\d\d-\d\d", line)) == 1, line

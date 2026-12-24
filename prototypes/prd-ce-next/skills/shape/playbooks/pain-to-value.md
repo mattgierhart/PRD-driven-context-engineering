@@ -54,7 +54,7 @@ the exposure removed, not with hours saved.
 **Show the sum, then claim the low end.** Add small costs up until the number is one somebody would
 act on. If the records said 15 to 30 minutes, 2 to 4 times a week, that would be 30 to 120 minutes a
 week, or about 2 to 9 hours a month: claim "2 hours or more". One measurement has no low end: give the
-sum and say whose it is.
+sum, say whose it is, and keep it out of the title.
 
 **Put the money beside the hours** when a record gives a rate, and name the record: 5 hours a week is
 about 250 hours a year, or $12,500 at $50 an hour. Never supply a rate yourself.

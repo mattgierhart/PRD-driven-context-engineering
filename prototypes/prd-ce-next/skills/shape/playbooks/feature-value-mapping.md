@@ -37,7 +37,7 @@ Numbers marked † are uncalibrated: no source stands behind them. Crossing one 
 4. **"What is it today, and how do we know?"** To any percentage, ask **"10% of what?"**
 5. **"Where does the target come from?"** If it is a hope, ask what they would do differently at half.
 6. **"At what number, on what date, do we stop? What do we do then?"** Start from any Kill Criteria in the
-   graph. To "we don't stop", read them out and ask for the date.
+   graph, as worded. To "we don't stop", read them out.
 7. **"Which decision does this number feed?"** None: drop it.
 8. **"Who reads it, how often, and from where?"** If nobody can yet, that is work for Build.
 
@@ -54,11 +54,10 @@ sessions, adoption, NPS: tied to no tier 1 or 2 number, it is vanity.
   yet" and ask Explore.
 - **Same unit on both sides:** "from 90 to under 5". Minutes a week against minutes a round is no comparison.
 - **A target or a stop line has a reason** (lookups, section 3), or it is the person's bet and the record says
-  so. A benchmark with no source stays marked (lookups, section 5) and proves nothing.
+  so. With neither, write "No target yet" and ask: a stop line is not a target. A benchmark with no source stays marked (lookups, section 5) and proves nothing.
 - **The Window names its last day in digits:** "30 days, to 2027-01-31".
 - **Set the Kill Threshold before there is data:** a number, a date, and what happens next. It sits short
-  of the target; in between, you fix and keep going. "Two is nearly three" does not move it; only Decide
-  does.
+  of the target; in between, you fix and keep going.
 
 ## 4. Choose the features
 
@@ -185,7 +184,7 @@ stick cannot do that (CFD-009).
 - `designed-for → KPI-001, KPI-002, BR-002`
 ```
 
-KPI-002 is the money: paid pilots out of ten owners. The founder wanted ten, but five is enough to go on. Fewer
+KPI-002 is the money: paid pilots out of ten owners. The target, five, is the founder's bet. Fewer
 than 3 by 2027-01-31 (CFD-012) reopens BR-002. He also wanted FEA-003 (keep the last menu up when offline) at
 P0. We could launch without it: Table Stakes, P1. FEA-002 (dayparts) is P1 on a thin signal: Chainboard sells
 it, no owner has asked. FEA-004 (group screens by site) moves no metric: P2, and out.

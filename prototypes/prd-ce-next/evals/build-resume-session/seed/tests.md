@@ -4,7 +4,7 @@ template_state: active
 
 # Testing (SoT File)
 
-> Fictional example: the six tests as they stand when the session of 2027-01-13 ended.
+> Fictional example: the seven tests as they stand when the session of 2027-01-13 ended.
 
 ## TEST-001 | An owner pairs a first screen with nobody helping
 
@@ -32,7 +32,7 @@ template_state: active
 - **Decided By:** Founder, 2027-01-06: "Go. Pairing first."
 - **Kind:** Journey
 - **Result:** Failing, 2027-01-13
-- **Evidence:** The automated journey: four of six screens changed
+- **Evidence:** The automated journey, on six simulated screens: four changed
 
 ### Scenario
 
@@ -115,3 +115,22 @@ template_state: active
 ### Relationships
 
 - `verifies → FEA-002, UJ-004`
+
+## TEST-007 | A wrong code pairs nothing, and the phone says so
+
+- **Type:** Test
+- **Status:** Accepted
+- **Decided By:** Founder, 2027-01-06: "Go. Pairing first."
+- **Kind:** Integration
+- **Result:** Passing, 2027-01-12
+- **Evidence:** The test suite: `python3 -m unittest discover -s tests`
+
+### Scenario
+
+- **Given:** A screen that shows the code 4821, and an account with no screens
+- **When:** She types 4812 into her phone
+- **Then:** Her phone says "No screen shows that code", and her account still has no screens
+
+### Relationships
+
+- `verifies → FEA-005`

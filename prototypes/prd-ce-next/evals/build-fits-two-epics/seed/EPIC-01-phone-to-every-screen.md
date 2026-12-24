@@ -24,7 +24,7 @@ readiness_inputs:
 ## Slices
 
 - [ ] Spike: does one stick of each make show a page sent from a phone? Ships nothing
-- [ ] Pair a screen (UJ-002). Done when an owner does it alone
+- [ ] Pair a screen and put today's menu on it (UJ-002). Done when an owner does it alone, and a wrong code pairs nothing
 - [ ] Publish to six screens and see which have it (UJ-001)
 
 ## Out of Scope

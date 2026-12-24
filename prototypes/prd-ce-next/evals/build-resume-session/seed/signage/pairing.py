@@ -2,6 +2,7 @@
 """She types the code a screen shows, and that screen joins her account."""
 
 PROMPT = "Enter teh code you see on the screen"
+WRONG_CODE = "No screen shows that code"
 
 
 def Pair(account, codes, typed) :

@@ -1,7 +1,7 @@
 # Playbook: test planning
 
-Write down what must be true for a feature to be done, so plainly that a test can say yes or no. Run it
-before any code. It ends in `Test` records. It writes no test code: [build-loop](build-loop.md) does that.
+Write down what must be true for a feature to be done, so plainly that a test can say yes or no. Run it before
+any code. It ends in `Test` records. It writes no test code: [build-loop](build-loop.md) does that.
 
 Tests are the **contract** that defines "done". If you cannot write the test, you do not understand the
 requirement.
@@ -22,8 +22,8 @@ Numbers marked † are working numbers, uncalibrated: no source stands behind th
 ## 1. Read first
 
 - The epic, and every feature, journey and rule in the slice you are about to build. Not the whole product.
-- **A feature with no `### Done When`?** Stop and hand it to Shape. Fill it in yourself and you are setting
-  your own exam.
+- **A feature with no `### Done When`** goes to Shape first. Fill it in yourself and you are setting your own
+  exam.
 - A spec that is still `Proposed` is fine. Writing its test is the cheapest way to find out what it does not
   say.
 
@@ -34,15 +34,19 @@ What the spec says comes before any scenario, because a scenario written first h
 1. **"What exactly appears, where, and how fast? Where is that written?"** "Returns an error" is not enough:
    which one, in what words? Say "FEA-001 does not say [the gap]" and ask. Never supply the detail.
 2. For each Done When line: **"What is true before, what one thing happens, and what is true after?"**
-3. **"What is the most likely way this goes wrong for a real person, and what should they see?"**
+3. **"What is the most likely way this goes wrong for a real person, and what should they see?"** Start from
+   the journey's `### Friction`: each guess there gets a test, or a line in the epic that says why not. Then
+   bad input, somebody who is not allowed in, and a thing that is not there.
 4. For yourself: **"Which details here did I make up?"** Read out every number, format and message, and name
    its record.
 5. For yourself: **"Would this still pass if we changed how it works inside, but not what it does?"**
 6. **"Can a machine check this, or does it need a person or real hardware? Who, and when?"**
 7. **"Does a metric depend on something this epic must write down?"** Then one test proves it is written, or
    nobody can ever read that metric.
-8. To the person, last: **"These are the checks that will tell us it is done. Is anything missing that would
-   make you say it is not?"**
+8. To the person, last, and once: **"These are the checks that will tell us it is done. Is anything missing
+   that would make you say it is not?"**
+
+Bring the gaps as one list, each with its options.
 
 <!-- MATT: what you always check by hand before you let a real user near it -->
 
@@ -50,7 +54,7 @@ What the spec says comes before any scenario, because a scenario written first h
 
 | Record | At least |
 |--------|----------|
-| `Feature` | Every line under `### Done When`, and one test where it goes wrong |
+| `Feature` | Every line under `### Done When`, and one test where it goes wrong. With API endpoints: one right and one wrong for each |
 | `Journey` | One test, from the Trigger to the Value Moment |
 | `Rule` that code enforces | One test with three cases: allowed, blocked, and exactly at the limit |
 | Data that must never be lost, doubled or mixed up | One test, on the feature it belongs to |
@@ -66,13 +70,14 @@ What the spec says comes before any scenario, because a scenario written first h
 ## 4. Write the scenario
 
 - **Given:** what exists and what does not, who is signed in, which settings. Someone else could set it up.
-- **When:** one clear action.
-- **Then:** what appears, what is stored, what else happened. Each one can be measured.
+- **When:** one clear action, or one event: a time arrives, another service calls.
+- **Then:** what appears, what is stored, what else happened. Each one can be measured. When it goes wrong,
+  also say what must not have changed.
 
 | Weak | Better |
 |------|--------|
 | "The system is working. User does something. It works correctly" | "She has 3 reports and creates one. She now has 4, with the new one at the top" |
-| "An error is shown" | "At the limit of 5 reports she tries a sixth. The message says how to get more, the Create button is off, and the way to upgrade is on the screen" |
+| "An error is shown" | "At the limit of 5 reports she tries a sixth. The screen says "Upgrade to create more reports", the Create button is off, and an Upgrade button shows" |
 | "bcrypt.hash called with 12 rounds" | "The stored password is not the one she typed" |
 
 The last weak test breaks when somebody changes the hashing library, though nothing a user relies on has
@@ -105,6 +110,8 @@ more as a flagged gap than a test you write by guessing.
 
 - **A critical test needs a way to run by itself.** If it must be Manual, automate the part that can be.
 - **A journey is checked twice:** by its test, and by a person who walks it once before `Complete`.
+- **`Passing` on a stand-in** (a pretend screen, a test copy of a payment service) is not `Passing` for the
+  real thing. `Evidence` says what was real; that walk, or a `Manual` test, shows the rest.
 
 <!-- MATT: what else you want tested before a beta: speed, load, security, a bad connection? -->
 
@@ -126,15 +133,21 @@ Good looks like: a stranger could set up each Given, and would agree with you on
 - **One `Test` per check,** `Proposed`, with `**Result:** Not run` and `verifies →` its spec. The title says
   what a person sees, not which part of the code runs.
 - **In the epic:** the TEST IDs beside the slice they finish, and a row for each gap.
-- **Hand-offs:** a missing Done When line or detail to Shape, a missing limit to Decide.
+- **Hand-offs:** a missing line, detail or edge case to Shape, a missing limit to Decide. The spec changes
+  first, always, on the person's yes.
 - **Nothing to write** when a test on record already covers it.
-- **Next:** "Shall I start?", as the front door says.
+- **Next:** the front door's step 4, with question 8 in it.
 
 ## 8. Worked example
 
 Fictional, on `examples/signage/after`: the tests for one slice of EPIC-01, "Publish to six screens and see
-which have it". Question 7 found a hole. KPI-001 is read from a publish log, and no spec asked for one. Shape
-added a line to FEA-001 on the founder's yes, and TEST-002 checks it.
+which have it". Question 3 gave TEST-003, from UJ-001's Friction: one stick is offline. In the slice before,
+it found FEA-005 silent about a wrong code: TEST-007. Question 7 found a hole, now a row in the epic, and
+TEST-002 checks the line Shape added:
+
+```
+| 1 | KPI-001 | AMBIGUITY | It is read from a publish log that no spec asks for | FEA-001 had two Done When lines, neither about a log | Shape added a line to FEA-001 on the founder's yes, 2027-01-05 |
+```
 
 ```markdown
 ## TEST-002 | One change on a phone shows on six screens at two sites in under 5 minutes

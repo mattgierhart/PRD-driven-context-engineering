@@ -4,7 +4,7 @@ template_state: active
 
 # Testing (SoT File)
 
-> Fictional example: the six tests as they stand on 2027-01-27.
+> Fictional example: the seven tests as they stand on 2027-01-27.
 
 ## TEST-001 | An owner pairs a first screen with nobody helping
 
@@ -13,7 +13,7 @@ template_state: active
 - **Decided By:** Founder, 2027-01-06: "Go. Pairing first."
 - **Kind:** Manual
 - **Result:** Passing, 2027-01-12
-- **Evidence:** The founder watched one café owner do it. Nobody spoke
+- **Evidence:** The founder watched one café owner do it. Nobody spoke. The founder walked it again, 2027-01-27
 
 ### Scenario
 
@@ -32,7 +32,7 @@ template_state: active
 - **Decided By:** Founder, 2027-01-06: "Go. Pairing first."
 - **Kind:** Journey
 - **Result:** Passing, 2027-01-19
-- **Evidence:** The automated journey, then once by hand at both cafés: 3 minutes
+- **Evidence:** The automated journey, on six simulated screens. On 2027-01-27 the founder did it on the real ones: 3 minutes
 
 ### Scenario
 
@@ -52,7 +52,7 @@ template_state: active
 - **Decided By:** Founder, 2027-01-06: "Go. Pairing first."
 - **Kind:** Integration
 - **Result:** Passing, 2027-01-20
-- **Evidence:** The test suite
+- **Evidence:** The test suite, on simulated screens. The founder saw it on the real ones, 2027-01-27
 
 ### Scenario
 
@@ -89,7 +89,7 @@ template_state: active
 - **Decided By:** Founder, 2027-01-06: "Go. Pairing first."
 - **Kind:** Journey
 - **Result:** Passing, 2027-01-26
-- **Evidence:** The automated journey; it failed on 2027-01-25
+- **Evidence:** The automated journey, on simulated screens; it failed on 2027-01-25. The founder walked it with a real stick, 2027-01-27
 
 ### Scenario
 
@@ -117,3 +117,22 @@ template_state: active
 ### Relationships
 
 - `verifies → FEA-002, UJ-004`
+
+## TEST-007 | A wrong code pairs nothing, and the phone says so
+
+- **Type:** Test
+- **Status:** Accepted
+- **Decided By:** Founder, 2027-01-06: "Go. Pairing first."
+- **Kind:** Integration
+- **Result:** Passing, 2027-01-12
+- **Evidence:** The test suite: `python3 -m unittest discover -s tests`
+
+### Scenario
+
+- **Given:** A screen that shows the code 4821, and an account with no screens
+- **When:** She types 4812 into her phone
+- **Then:** Her phone says "No screen shows that code", and her account still has no screens
+
+### Relationships
+
+- `verifies → FEA-005`

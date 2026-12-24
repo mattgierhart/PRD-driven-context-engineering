@@ -84,7 +84,7 @@ catch: it can keep an old price up, so the phone must say which screens are behi
 - **Class:** Table Stakes
 - **Priority:** P0
 - **Status:** Accepted
-- **Decided By:** Founder, 2027-01-05: "No pairing, no pilot. Yes."
+- **Decided By:** Founder, 2027-01-05: "No pairing, no pilot. Yes, and tell her when the code is wrong."
 - **Confidence:** 1/5 (no evidence of its own)
 - **Next Target:** Would move to 2/5 if two owners pair a screen without help
 - **Source:** Shape session, 2026-12-17
@@ -97,6 +97,7 @@ no pilot can start.
 ### Done When
 
 - An owner pairs a first screen with nobody helping
+- A wrong code pairs nothing, and her phone says "No screen shows that code"
 
 ### Relationships
 

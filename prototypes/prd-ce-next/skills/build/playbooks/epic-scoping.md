@@ -1,14 +1,12 @@
 # Playbook: epic scoping
 
-Split agreed scope into pieces small enough to finish and prove, and put them in order. It ends in `Epic`
-files, each holding its slices.
+Split agreed scope into pieces small enough to finish and prove, and put them in order.
 
-An epic is not a big user story. It is a **cognitive boundary**: a scope of work that fits in working
-memory, human or AI. Never ask "How long will this take?" Ask **"Can an agent complete this without
-needing more context than fits in a session?"**
+An epic is not a big user story. It is a **cognitive boundary**: a scope of work that fits in working memory,
+human or AI. Never ask "How long will this take?" Ask **"Can an agent complete this without needing more
+context than fits in a session?"**
 
-Numbers marked † are working numbers, uncalibrated: no source stands behind them. Crossing one means
-"look again".
+Numbers marked † are working numbers, uncalibrated: no source stands behind them.
 
 ## Contents
 
@@ -23,37 +21,35 @@ Numbers marked † are working numbers, uncalibrated: no source stands behind th
 
 ## 1. Read first
 
-- `orient --for build` shows features in no epic and epics already open. Read those features, and the
-  journeys that use them.
-- P0 features come first, then P1. A P2 or P3 gets no epic yet. If the best order would change a
-  priority, that is Shape's call.
-- An epic implements features, journeys, and only the rules that code must enforce: never a Target or
-  Product Type rule, never a `TECH` record.
+- `orient --for build` shows features in no epic and epics already open. Read those features, and the journeys
+  that use them.
+- P0 features come first, then P1. A P2 or P3 gets no epic yet. If the best order would change a priority,
+  that is Shape's call.
+- An epic implements features, journeys, and only the rules that code must enforce: never a Target or Product
+  Type rule, never a `TECH` record.
 
 ## 2. Questions, in order
 
-The goal comes first, because nobody can size or order a thing they cannot name. Look for answers to the
-first two in the journeys, then ask.
+The goal comes first, because nobody can size or order a thing they cannot name. Draft the answers from the
+records, show them with the plan, and ask only what is still missing.
 
-1. **"What will a real person be able to do at the end of this that they cannot do now?"** That is the
-   goal. If it does not fit in one sentence, the epic is too big.
-2. **"What must be built first, and what does it open up?"** Follow the journeys' `depends-on` links
-   before guessing.
-3. **"After which epic does a real user touch it? Can that be sooner?"** Name that epic in the plan. The
-   point of the order is a beta in users' hands fast, tested on the way.
-4. **"Which part are we least sure we can build? What is the smallest thing that would tell us?"** This
-   becomes slice 0.
-5. **"What do we need from outside the code, and who brings it?"** Accounts, hardware, an owner's time.
-   Write them in `Needs`, each ready or blocked.
+1. **"What will a real person be able to do at the end of this that they cannot do now?"** That is the goal.
+   If it does not fit in one sentence, the epic is too big.
+2. **"What must be built first, and what does it open up?"** Follow the journeys' `depends-on` and the
+   features' `requires` links before guessing.
+3. **"After which epic does a real user touch it? Can that be sooner?"** Name that epic in the plan. The point
+   of the order is a beta in users' hands fast, tested on the way.
+4. **"Which part are we least sure we can build? What is the smallest thing that would tell us?"** A real
+   doubt becomes slice 0.
+5. **"What do we need from outside the code, and who brings it?"** Accounts, hardware, an owner's time. Write
+   them in `Needs`, each ready or blocked.
 6. **"What are we leaving out, and which epic takes it?"**
-7. For yourself: does anything fit in two epics (section 3)? Then ask the question at the top of every epic.
+7. For yourself: does anything fit in two epics (section 3)? Then ask the question at the top of this page.
 
-<!-- MATT: where you draw the beta line: the least that has to work before you hand it to a real user -->
-<!-- MATT: what you do with the riskiest part: first, or after something that already works? -->
+<!-- MATT: the least that has to work before you hand it to a real user -->
+<!-- MATT: the riskiest part first, or after something that already works? -->
 
 ## 3. Size
-
-Test the one-sentence goal first, then count.
 
 | Size | Looks like | Do this |
 |------|------------|---------|
@@ -62,8 +58,8 @@ Test the one-sentence goal first, then count.
 | Too small | One endpoint, and nothing anybody could see | Merge it with what it serves |
 
 - **More than two journeys?** Say in the epic why they belong together, or split.
-- **Over 5 SoT files or 10 code files† to understand it:** probably too big. Do not estimate this up front;
-  watch for it as you work. If a session fills up, stop and write Session State at once.
+- **Over 5 record files or 10 code files† to understand it:** probably too big. Do not estimate this up front;
+  watch for it as you work. If a session fills up, stop, write Session State at once, then cut it smaller.
 - **Most first versions need 3 to 7 epics†.** Question more than that. Two is fine. Never add one "just in
   case": an unneeded epic costs more than a slightly larger one that still fits.
 
@@ -74,20 +70,20 @@ first, tell the person, and write the line: "FEA-003 placed here because [reason
 
 ## 4. Order
 
-Shared groundwork, then the data everything uses, then the journey that moves the metric, then the rest.
+First the journey that moves the metric, with the groundwork and data it needs as tasks inside it. Then the
+rest. Groundwork gets its own epic only when two epics wait on each other.
 
 | If… | Then… |
 |-----|-------|
 | B needs data from A | A before B |
 | A screen shows data from several features | Those features first, then the screen |
-| Several features share a part | Build it in the first epic that needs it |
-| Several need the same outside service | Set it up in the first epic that uses it |
+| Several features share a part or an outside service | Build it, or set it up, in the first epic that needs it |
 | You are not sure the approach works | A spike as slice 0: it answers one question and ships nothing |
 | A spec is at 1/5 | First, whatever could prove it wrong most cheaply |
 
 - **Four things make one epic wait for another:** data, an API, sign-in, or something from outside.
-- **The longest chain of waits is the critical path.** A delay there delays everything. Epics that do not
-  wait for each other can run side by side, one per person building.
+- **The longest chain of waits is the critical path.** A delay there delays everything. Epics that do not wait
+  for each other can run side by side, one per person building.
 - **Two epics that wait on each other:** move what both need into a third, with the next free ID, and make
   both depend on it.
 
@@ -97,9 +93,12 @@ Shared groundwork, then the data everything uses, then the journey that moves th
 screen are tasks inside a slice, never slices of their own.
 
 - **Each names what shows it is finished:** "TEST-002 and TEST-003 pass", or "can complete UJ-002 end to end".
+- **It can pass before the next one is built.** If its test needs a later slice, cut it differently.
 - **One slice a session,** so every session ends with something done.
 - **Clear to someone who never saw this conversation.** If they will write the code, name the files and the
   exact change. "Based on your findings, fix it" is not a slice.
+- **The first epic in a project** also gets one command each to check, fix, test and build, run once on a
+  clean copy.
 
 <!-- MATT: do you cut by journey, by risk or by layer, and when does that change? -->
 
@@ -114,7 +113,8 @@ screen are tasks inside a slice, never slices of their own.
 | Layers as slices | "All the tables", then "all the screens" | One journey, top to bottom |
 | Silent placement | Nobody knows why it is in this epic | Write the "placed here because" line |
 
-Good looks like: every P0 and P1 has a home, and the person can say which epic puts it in a user's hands.
+Good looks like: every P0 and P1, and every journey that uses them, has a home, and the person can say which
+epic puts it in a user's hands.
 
 ## 7. What to write
 
@@ -159,13 +159,14 @@ readiness_inputs:
 ## Slices
 
 - [ ] Spike: does one stick of each make show a page sent from a phone? Ships nothing
-- [ ] Pair a screen (UJ-002). Done when an owner does it alone: TEST-001
+- [ ] Pair a screen and put today's menu on it (UJ-002). Done when an owner does it alone, and a wrong code pairs nothing: TEST-001, TEST-007
 - [ ] Publish to six screens and see which have it (UJ-001): TEST-002, TEST-003
 - [ ] Lose the network and catch up (UJ-003): TEST-004, TEST-005
 
 ## Out of Scope
 
 - Menus that change by the hour: EPIC-02
+- The café's wifi password (Friction in UJ-002): outside the product, so no test
 
 ## Context & IDs
 

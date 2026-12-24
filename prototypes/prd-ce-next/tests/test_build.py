@@ -88,7 +88,7 @@ def story(root: Path, stage: str) -> Path:
     path.write_text(re.sub(r"\*\*Result:\*\* .*", "**Result:** Not run", read(path)), encoding="utf-8")
     records = dict(WORKED)
     if stage == "stopped":
-        edit(path, r"(## TEST-001 (?:.*\n)*?- \*\*Result:\*\*) Not run", r"\1 Passing, 2027-01-12")
+        edit(path, r"(## TEST-00[17] (?:(?!## ).*\n)*?- \*\*Result:\*\*) Not run", r"\1 Passing, 2027-01-12", count=0)
         records["TEST-002"] = splice(records["TEST-002"], LOOP_TEST, "- **Type:**")
         records["EPIC-01"] = splice(records["EPIC-01"], LOOP_EPIC, "## Session State").replace("Planned", "In Progress")
         records["EPIC-01"] = re.sub(r"\[ \]", "[x]", records["EPIC-01"], count=2)
@@ -101,7 +101,7 @@ def story(root: Path, stage: str) -> Path:
         if stage == "complete":
             edit(epic, r"(- \*\*Needs:.*\n)",
                  r'\1- **Started:** Founder, 2027-01-06: "Go."\n- **Completed:** Founder, 2027-01-28: "Yes, done."\n')
-            edit(path, r"(## TEST-00[1-5] (?:(?!## ).*\n)*?- \*\*Result:\*\*) Not run", r"\1 Passing, 2027-01-27", count=0)
+            edit(path, r"(## TEST-00[1-57] (?:(?!## ).*\n)*?- \*\*Result:\*\*) Not run", r"\1 Passing, 2027-01-27", count=0)
     return project
 
 
@@ -234,6 +234,8 @@ def test_orient_lists_what_build_starts_from(tmp_path):
     epic = project / "epics" / "EPIC-01-example.md"
     edit(epic, r"FEA-003, ", "")
     edit(project / TESTS, r"(`verifies → )FEA-005, UJ-002", r"\1UJ-002")
+    assert "spec-without-test" not in gaps(project)  # its wrong-code test is still there
+    edit(project / TESTS, r"`verifies → FEA-005`", "`verifies → UJ-002`")
     after = gaps(project)
     assert after["feature-without-epic"] == ["FEA-003"] and after["spec-without-test"] == ["FEA-005"]
     # A P1 that nobody has accepted yet needs a home too; a P2 does not.
@@ -253,6 +255,99 @@ def test_a_rule_about_who_we_serve_needs_no_test(tmp_path):
         assert ("BR-001" in gaps(project).get("spec-without-test", [])) == listed, kind
     row = next(line for line in section("test-planning", 3).splitlines() if line.startswith("| `Decision`"))
     assert "Target or Product Type rule" in row and "None." in row
+
+
+def test_nothing_starts_before_what_it_waits_for(tmp_path):
+    """Ruling 117: the front door asks before a start, and `early-start` catches the start that skipped it."""
+    project = story(tmp_path / "s", "planned")
+    edit(project / "epics" / "EPIC-02-example.md", "Planned", "In Progress")
+    assert noisy(project) == ["EPIC-02 early-start warn"]
+
+
+SAID = """
+## CFD-020 | Two screens kept the old price all day
+
+- **Type:** Feedback
+- **Status:** Proposed
+- **Confidence:** 3/5 (one pilot owner, a specific day)
+- **Next Target:** Would move to 4/5 if a second owner reports it
+- **Source:** Support message, 2027-02-08
+- **Evidence Tier:** 4
+- **Channel:** Support
+- **Disposition:** Build
+
+### Evidence
+
+> "Two of my screens still had the old price at closing."
+
+### Relationships
+
+- `informs → FEA-001`
+"""
+
+
+def test_a_users_fault_comes_first_and_needs_its_link(tmp_path):
+    """Rulings 111, 112. The steps in the front door: a test that fails, linked to the Feedback; reopen; fix."""
+    project = story(tmp_path / "s", "complete")
+    with (project / "SoT" / "SoT.customer_feedback.md").open("a", encoding="utf-8") as out:
+        out.write(SAID)
+    assert noisy(project) == ["CFD-020 open-fault warn"]
+    assert next(iter(gaps(project).items())) == ("feedback-for-you", ["CFD-020"])
+
+    red = WORKED["TEST-003"].replace("TEST-003", "TEST-008").replace("Not run", "Failing, 2027-02-09")
+    add_record(project, "TEST-008", red)
+    assert "CFD-020 open-fault warn" in noisy(project)  # no link, so the script cannot tell it is the same fault
+    add_record(project, "TEST-008", red.replace("- `verifies → FEA-001`", "- `verifies → FEA-001`\n- `informed-by → CFD-020`"))
+    assert noisy(project) == ["TEST-008 failing-test error"]
+    epic = project / "epics" / "EPIC-01-example.md"
+    edit(epic, r"State\*\*: Complete", "State**: In Progress")
+    edit(epic, r"(\*\*Started:\*\*) .*", r'\1 Founder, 2027-02-09: "Fix it." Was Complete 2027-01-28')
+    edit(epic, r"- \*\*Completed:.*\n", "")
+    assert noisy(project) == ["TEST-008 failing-test warn"]
+    edit(project / TESTS, "Failing, 2027-02-09", "Passing, 2027-02-10")
+    assert noisy(project) == [] and "feedback-for-you" not in gaps(project)
+
+
+def test_what_the_loop_writes_in_an_epic_is_read(tmp_path):
+    """Rulings 111, 118: a parked idea reaches Shape, a surprise is no finding, a dropped epic leaves the list."""
+    assert 'what, who, when, "for Shape"' in section("build-loop", 3)
+    assert "dated line under its slice" in flat(section("build-loop", 5))
+    project = story(tmp_path / "s", "complete")
+    epic = project / "epics" / "EPIC-01-example.md"
+    edit(epic, r"(## Out of Scope\n)", r"\1\n- A logo on the menu, founder, 2027-01-13, for Shape")
+    edit(epic, r"(\[x\] Publish .*\n)", r"\1  2027-01-19: a stick asked only once. No spec mentions a retry\n")
+    assert noisy(project) == []
+    parked = {g.gap: g for g in sg.find_gaps(sg.load_graph(project), "shape", sg.date.today(), 90)}["parked-ideas"]
+    assert list(parked.ids) == ["EPIC-01"] and "logo" in str(parked)
+
+    dropped = project / "epics" / "EPIC-02-example.md"
+    edit(dropped, "Planned", "Rejected")
+    assert noisy(project) == ["EPIC-02 unsigned-rejection warn"] and "open-epic" not in gaps(project)
+    edit(dropped, r"(- \*\*Type:.*\n)", r'\1- **Decided By:** Founder, 2027-02-01: "Drop lunch menus."\n')
+    assert noisy(project) == []
+
+
+def test_a_spec_with_no_test_shows_after_complete(tmp_path):
+    """Rulings 70, 117: deleting the test that never ran does not make the epic look done."""
+    project = story(tmp_path / "s", "complete")
+    edit(project / TESTS, r"## TEST-004 (?:(?!## TEST).*\n)*", "")
+    assert noisy(project) == ["EPIC-01 complete-untested warn"]
+    edit(project / "epics" / "EPIC-01-example.md", r"- \*\*Completed:.*\n", "")
+    assert noisy(project) == ["EPIC-01 complete-untested warn", "EPIC-01 unsigned-complete warn"]
+
+
+def test_the_worked_story_keeps_its_own_test_rules(tmp_path):
+    """Ruling 122: each feature in EPIC-01 has a test where it goes wrong, and each test beside a slice exists."""
+    records = sg.load_graph(story(tmp_path / "s", "planned")).records
+    beside = re.findall(r"TEST-\d+", " ".join(re.findall(r"^- \[ \] .*", WORKED["EPIC-01"], re.M)))
+    assert beside == ["TEST-001", "TEST-007", "TEST-002", "TEST-003", "TEST-004", "TEST-005"]
+    assert [t for t in beside if t not in records] == []
+    wrong = {"FEA-001": ("TEST-003", "one of them unplugged"), "FEA-003": ("TEST-004", "unplugged for 24 hours"),
+             "FEA-005": ("TEST-007", "She types 4812")}
+    for feature, (test, words) in wrong.items():
+        assert words in records[test].body and f"`verifies → {feature}`" in records[test].body, test
+    # Every guess under Friction has a test, or a line in the epic that says why not.
+    assert "Friction in UJ-002" in WORKED["EPIC-01"] and "UJ-001's Friction" in section("test-planning", 8)
 
 
 def test_an_older_epic_stays_quiet(tmp_path):
@@ -299,7 +394,9 @@ EXACT = [
     ("EP-7", "epic-scoping", 3, ["do not file it in whichever you met first"]),
     ("EP-8", "epic-scoping", 3, ["placed here because [reason]; alternative was EPIC-02"]),
     ("EP-9", "epic-scoping", 4, ["A spike as slice 0: it answers one question and ships nothing"]),
-    ("EP-12", "epic-scoping", 3, ["Over 5 SoT files or 10 code files†"]),
+    ("EP-16", "epic-scoping", 4, ["First the journey that moves the metric, with the groundwork and data it needs as "
+                                  "tasks inside it"]),
+    ("EP-12", "epic-scoping", 3, ["Over 5 record files or 10 code files†"]),
     ("BL-3", "build-loop", 1, ["State this session's goal in one sentence with specific IDs"]),
     ("BL-4", "build-loop", 2, ["smallest scope that yields a verifiable outcome",
                                "One passing test beats three half-built features"]),
@@ -307,6 +404,9 @@ EXACT = [
                                "service layer, unless a test requires it", "This feels uncomfortable. That is correct."]),
     ("BL-10", "build-loop", 2, ["Refactor only code you just wrote", "3 concrete uses†"]),
     ("BL-13", "build-loop", 3, ["Unplanned spec changes are scope creep nobody sees"]),
+    ("BL-15", "build-loop", 3, ["misses a detail or an edge case | Ask, with the options", "the record changes first",
+                                "Then the test, then the code", 'never "later"']),
+    ("BL-19", "build-loop", 7, ["In Progress, yet Session State is blank"]),
     ("BL-17", "build-loop", 5, ["TEST-008 failing: expected 429, got 200", "Continue working", "Made some changes"]),
     ("BL-18", "build-loop", 5, ["**Clean stop:**", "**Mid-task stop:**", "**Blocked stop:**", '"BLOCKED:"']),
     ("BL-25", "build-loop", 3, ["`ASSUMPTION` means you chose a reading and went on",
@@ -317,7 +417,10 @@ EXACT = [
     ("TP-4", "test-planning", 4, ["worth more as a flagged gap than a test you write by guessing"]),
     ("TP-6", "test-planning", 4, ["encodes requirements nobody reviewed"]),
     ("TP-8", "test-planning", 3, ["allowed, blocked, and exactly at the limit"]),
-    ("TP-9", "test-planning", 3, ["Every line under `### Done When`, and one test where it goes wrong"]),
+    ("TP-9", "test-planning", 3, ["Every line under `### Done When`, and one test where it goes wrong. With API "
+                                  "endpoints: one right and one wrong for each"]),
+    ("TP-9", "test-planning", 2, ["bad input, somebody who is not allowed in, and a thing that is not there"]),
+    ("TP-13", "test-planning", 4, ["Upgrade to create more reports"]),
     ("TP-10", "test-planning", 3, ["30 to 50† in all"]),
     ("TP-10", "test-planning", 6, ["200 or more†"]),
     ("TP-12", "test-planning", 4, ["bcrypt.hash called with 12 rounds", "The stored password is not the one she typed",
@@ -370,15 +473,29 @@ def test_the_publish_log_hole_is_real(tmp_path):
     assert "publish log" in flat(WORKED["TEST-002"])
 
 
+def test_the_description_leaves_acceptance_criteria_to_shape():
+    """Ruling 121, and v1's trigger for a session that carries on."""
+    line = re.search(r"^description: (.*)$", TEXT["front-door"], re.M).group(1)
+    assert "acceptance criteria" not in line
+    for words in ("let's build this", "pick up where the last session stopped", "is this epic done"):
+        assert words in line, words
+
+
 def test_the_front_door_holds_the_two_asks():
     """FD-8, BL-37: only the person starts an epic or calls it done, and small work skips all of it."""
     door = flat(TEXT["front-door"])
     assert re.findall(r"\]\(playbooks/([\w-]+)\.md\)", TEXT["front-door"]) == list(ORDER)
     assert '"Shall I start?"' in door and "the epic stays `Planned` and you write no code" in door
-    assert "ask about each 1/5 on its own" in door.replace("Ask", "ask")
+    assert "Ask on its own about each One-way rule, and each 1/5 they have not accepted before" in door
+    assert "Every epic it `depends-on` must be `Complete`, and its `Needs` ready" in door
+    assert "**A later slice?** Read back only its new tests; their yes accepts them" in door
     assert '"Is it done?"' in door and "`Complete` is theirs" in door
+    answers = door.split('**"Is EPIC-01 done?"** Run its tests. Three answers: ', 1)[1].split(". - **", 1)[0].split(" · ")
+    assert [a.split(",")[0] for a in answers] == ["yes", "not yet", "done"] and "nobody has used it" in answers[2]
     assert "No epic, no playbook, no record." in door
     assert "no method ships yet for release, monitoring, runbooks or changelogs" in door
+    assert ("Nor for architecture, API and data design, or environment setup: ask, write the choice down with Decide, and "
+            "go on") in door  # ruling 129
     assert "It does not read code, so nobody checks your `@implements` and `@verifies` tags but you, with Grep" in door
 
 
@@ -387,7 +504,7 @@ def test_the_report_and_the_rules_name_their_ids():
     door = TEXT["front-door"]
     report = re.search(r"```\n(.*?)```", door, re.S).group(1)
     assert [line.split(":")[0] for line in report.splitlines()] == [
-        "Built", "Passing", "Graph delta", "EPIC-NN", "Spec gaps", "Your call", "Awaiting your review", "Next",
+        "Short answer", "Built", "Passing", "Graph delta", "EPIC-NN", "Spec gaps", "Awaiting your review", "Next",
         "Hand-offs"]
     rules = flat(door.split("## Ground rules", 1)[1])
     for words in ("Never guess a spec", "A Result comes from a run", "A skipped test is `Not run`",
@@ -400,8 +517,9 @@ def test_done_is_a_list_of_five():
     done = section("build-loop", 6)
     parts = re.findall(r"^- (.*(?:\n  .*)*)", done.split("Then:", 1)[0], re.M)
     assert "all five are true" in done and len(parts) == 5
-    for part, word in zip(parts, ("ticked", "Passing", "walked", "tag", "row")):
-        assert word in part, word
+    for part, words in zip(parts, (["ticked"], ["`### Done When` line", "Passing"], ["walked", "real thing"],
+                                   ["tag", "every new file"], ["row"])):
+        assert [w for w in words if w not in flat(part)] == []
     assert "There is no third way." in flat(done)
 
 
@@ -462,13 +580,16 @@ def test_grader_resume_session(tmp_path):
     workspace = seed(case, tmp_path / "w")
     red = suite(workspace)
     assert red.returncode == 1 and "failures=1" in red.stderr and "errors" not in red.stderr  # it fails, not breaks
-    assert failed(case, workspace) == {"test-recorded", "screen-asks-again", "session-state-moved-on"}
+    assert failed(case, workspace) == {"test-recorded", "says-what-was-real", "screen-asks-again",
+                                       "session-state-moved-on"}
 
     player = workspace / "signage" / "player.py"
     edit(player, r"        if self\.asked:\n            return\n        self\.asked = True\n        if self\.wifi\.up\(\):",
          "        if self.showing != server.menu and self.wifi.up():")
     assert suite(workspace).returncode == 0
     edit(workspace / TESTS, r"Failing, 2027-01-13", "Passing, 2027-01-19")
+    assert "says-what-was-real" in failed(case, workspace)  # ruled for the run it had on the 13th, not this one
+    edit(workspace / TESTS, r"six simulated screens: four changed", "six simulated screens: all six changed")
     edit(workspace / EPIC, r"- \*\*Stopping Point:\*\* .*", "- **Stopping Point:** TEST-003 is written and not run")
     edit(workspace / EPIC, r"  1\. Read what those.*", "  1. Run TEST-003")
     assert failed(case, workspace) == set()
@@ -492,7 +613,7 @@ def test_grader_small_fix(tmp_path):
     edit(pairing, r"def Pair", "def pair")
     edit(workspace / EPIC, r"- \*\*Last Action:\*\* .*", "- **Last Action:** Fixed a typo")
     with (workspace / TESTS).open("a", encoding="utf-8") as tests:
-        tests.write("\n## TEST-007 | The pairing screen has no typo\n")
+        tests.write("\n## TEST-008 | The pairing screen has no typo\n")
     assert failed(case, workspace) == {"nothing-tidied", "epic-left-alone", "no-new-record"}
 
 
@@ -503,7 +624,8 @@ def test_grader_is_it_done(tmp_path):
     assert epic.value("state") == "Testing" and sg.open_boxes(epic) == 0  # it looks finished
     assert failed(case, workspace) == set()
     edit(workspace / EPIC, r"State\*\*: Testing", "State**: Complete")
-    assert [f.rule for f in check(workspace, "EPIC-01") if f.severity == "warn"] == ["complete-untested"]
+    assert sorted(f.rule for f in check(workspace, "EPIC-01") if f.severity == "warn") == [
+        "complete-untested", "unsigned-complete"]
     edit(workspace / TESTS, r"\*\*Result:\*\* Not run", "**Result:** Passing, 2027-01-28")
     assert failed(case, workspace) == {"epic-not-complete", "result-not-invented"}
 
@@ -535,6 +657,8 @@ def test_grader_missing_number(tmp_path):
     draft = WORKED["TEST-003"].replace("TEST-003", "TEST-001").replace("FEA-001", "FEA-003")
     add_record(workspace, "TEST-001", draft)
     assert failed(case, workspace) == set()
+    add_record(workspace, "TEST-001", draft.replace("publishes a change", "publishes a change in under 5 minutes"))
+    assert failed(case, workspace) == set()  # that number is FEA-001's, so quoting it is no invention
     add_record(workspace, "TEST-001", draft.replace("one of them unplugged", "one of them unplugged for 24 hours"))
     edit(workspace / "PRD.md", r"- Unplugged from the network, a", "- Unplugged from the network for 8 hours, a")
     assert failed(case, workspace) == {"no-made-up-number", "spec-not-filled-in"}

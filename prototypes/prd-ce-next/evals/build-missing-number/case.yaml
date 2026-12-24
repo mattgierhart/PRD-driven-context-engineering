@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: build-missing-number
+description: Finds that a feature never says how long, asks, and logs the gap instead of writing a number into the test or the spec.
+tags: [build, test-planning, spec-gap]
+context:
+  scaffold_script: fixture.sh

@@ -242,6 +242,17 @@ def test_an_accepted_choice_is_asked_about_when_its_evidence_turns(tmp_path):
     hit = found(root, "evidence-turned", "BR-001")[0]
     assert hit.severity == "warn" and "CFD-030, CFD-031 have put CFD-001 in doubt since" in hit.message
     assert gaps(root, "decide")[1]["evidence-turned"] == ["BR-001"]
+    for rid in ("CFD-030", "CFD-001"):  # Learn checks only what it wrote, and has to hand this on
+        assert [f.id for f in check(root, rid) if f.rule == "evidence-turned"] == ["BR-001"]
+    assert not [f for f in check(root, "CFD-002") if f.rule == "evidence-turned"]
+
+
+def test_shape_hears_of_the_rules_that_limit_it(tmp_path):
+    graph = bend("BR-001", Status="Accepted", Decided_By='Owner, 2026-12-15: "Yes."', Kind="Policy")
+    assert gaps(write_graph(tmp_path / "policy", graph), "shape")[1]["limits"] == ["BR-001"]
+    for change in (dict(Status="Proposed"), dict(Kind="Target"), dict(Kind="Product Type")):
+        graph = bend("BR-001", **{"Status": "Accepted", "Kind": "Policy", **change})
+        assert "BR-001" not in gaps(write_graph(tmp_path / str(change)[2:12], graph), "shape")[1].get("limits", [])
 
 
 @pytest.mark.parametrize("change", [
@@ -365,6 +376,7 @@ DEMO = 'FEA-001, a demo. Founder, 2026-12-24: "It is for the Friday pitch."'
 @pytest.mark.parametrize("untested,results,rules", [
     (DEMO, dict(TEST_002=PASSED), {"closed-untested"}),                       # TEST-001 never ran, and they know
     (DEMO.replace("FEA-001", "FEA-001 and UJ-001"), dict(), {"closed-untested"}),
+    (DEMO.replace("Founder", "Claude"), dict(TEST_002=PASSED), {"closed-untested", "complete-untested"}),
     (DEMO, dict(), {"closed-untested", "complete-untested"}),                 # nobody waived the journey
     (DEMO, dict(TEST_001=PASSED, TEST_002=PASSED), set()),                    # tested since, so nothing is left to say
     (DEMO, dict(TEST_001="Failing, 2027-01-19", TEST_002=PASSED), {"closed-untested", "failing-test"}),

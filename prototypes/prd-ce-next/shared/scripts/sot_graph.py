@@ -156,6 +156,7 @@ TIER_RE = re.compile(r"\W*(?:tier\s*)?([1-5])(?![\d/]|\.\d)", re.I)
 NUMBERED_RE = re.compile(r"^\s*\d+[.)]\s")
 BOX_RE = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+\[([ xX]?)\](?=\s|$)")
 ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)")
+AI_SPEAKER_RE = re.compile(r"\b(?:ai|agent|assistant|claude|chatgpt|copilot|gemini)\s*,\s*\d{4}-\d\d", re.I)
 FRONTMATTER_RE = re.compile(r"---[ \t]*\n(?!\s|##|---).*?\n---[ \t]*(?:\n|\Z)", re.S)
 FENCE_RE = re.compile(r"^\s*(`{3,}(?=[^`]*$)|~{3,})")
 TEMPLATE_OPEN = "<!-- SECTION: template-structure -->"
@@ -1304,9 +1305,9 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
             add("kill-threshold-hit", rid, f"{hit} and nobody has decided what happens next; take it to Decide, "
                 "where the accepted choice links `informed-by →` this one")
     for rid, how in turned(graph).items():
-        if in_scope(rid):
-            add("evidence-turned", rid, f"{how}; ask the person if it still holds, and put their new dated answer in "
-                "**Decided By:**")
+        if any(map(in_scope, [rid] + ID_RE.findall(how))):  # whoever wrote what turned it should hear of it too
+            add("evidence-turned", rid, f"{how}; in Decide, ask the person if it still holds, and put their new dated "
+                "answer in **Decided By:**")
     for a, b in open_conflicts(graph):
         if in_scope(a) or in_scope(b):
             add("conflict", a, f"`conflicts-with → {b}` and both are active; ask the person which holds")
@@ -1537,7 +1538,10 @@ def check_confidence(graph: Graph, rec: Record, add) -> None:
 
 
 def on_their_word(text: str) -> bool:
-    """Whether a line holds somebody's dated words, as in `Founder, 2026-12-24: "It is for Friday's pitch."`"""
+    """Whether a line holds a person's dated words, as in `Founder, 2026-12-24: "It is for Friday's pitch."`
+    An assistant is nobody's yes."""
+    if AI_SPEAKER_RE.search(re.sub(r'"[^"]*"|“[^”]*”', "", text)):
+        return False
     return bool(ISO_DATE_RE.search(text) and re.search(r'["“][^"“”]*\w[^"“”]*["”]', text))
 
 
@@ -1873,6 +1877,9 @@ def find_gaps(graph: Graph, verb: str, today: date, stale_days: int) -> List[Gap
         answered |= {e.target for e in graph.edges if e.predicate == "supports" and e.source in answered}
         gap("pain-without-value", "Problems, patterns and opportunities no Value answers",
             [r for r in graph.of_type("problem", "pattern", "opportunity") if r.id not in answered])
+        limits = {r.id: r.title for r in graph.of_type("rule")
+                  if r.status == "accepted" and r.value("kind") not in ("Product Type", "Target")}
+        gap("limits", "Accepted rules that limit what you shape; read them first", limits, limits)
         gap("no-metric", "No Metric yet to judge these by",
             graph.of_type("value", "feature") if not graph.of_type("metric") else [])
         parked = {e.id: " / ".join(idea for idea in bullets(e.lines_under("out of scope"))

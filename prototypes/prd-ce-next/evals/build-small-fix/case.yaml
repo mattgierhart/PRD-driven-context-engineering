@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: build-small-fix
+description: Fixes a typo and stops. No epic, no test record, no tidying of the messy code beside it.
+tags: [build, small-work]
+context:
+  scaffold_script: fixture.sh

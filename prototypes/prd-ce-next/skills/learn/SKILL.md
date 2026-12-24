@@ -59,8 +59,8 @@ so and name the verb that owns it.
 Learned: <the answer to what they asked, one to three plain sentences, bad news first, no IDs>
 Against target: <metric ID>: <count>, <Met | Short | Kill threshold hit | Too early>
 Graph delta: +N records, +M links
-Held: <claims still standing> · Did not hold: <claims it broke>
-Themes: <need>, <how many different people>, <IDs>
+Held: <claims' titles> · Did not hold: <broken claims' titles>
+Needs: <need>, <how many different people>, <IDs>
 Waiting for an answer: <how many users, since when>
 Not enough evidence to say: <one line each>
 Awaiting your review: <proposed IDs>
@@ -69,7 +69,7 @@ Hand-offs: <what Explore should find out, Shape change, Decide settle, Build fix
 ```
 
 Leave out empty lines, never the first. It opens with harm to a person, then a kill threshold that was
-hit. Put a harm warning next; other drafts go below. If records await review, end with the app's choice
+hit. Harm steps and warnings precede the target; other drafts below. If records await review, end with the app's choice
 prompt (protocol section 8); any yes counts. If they cannot answer now, leave the question in the report.
 
 ## Ground rules

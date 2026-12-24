@@ -3,7 +3,7 @@
 Turn one thing a user said or did into one record, get it to the right verb, and make sure the user hears
 back. It ends in a `Feedback` record with a `Disposition`, or in nothing.
 
-Numbers marked † are uncalibrated working numbers with no source.
+Numbers marked † are uncalibrated: no source.
 
 ## Contents
 
@@ -31,7 +31,7 @@ that record. Someone else: a new one.
 
 ## 2. Questions, in order
 
-Words first, because the rest is read off them. Then harm, because it cannot wait. Look up 6 to 8 in the graph.
+Words first: the rest is read off them. Then harm: it cannot wait. Look up 6 to 8 in the graph.
 
 1. **"What exactly did they say or do, when, and how did it reach you?"** Paste the words as they are, with
    `[name]` for a personal detail.
@@ -46,7 +46,7 @@ Words first, because the rest is read off them. Then harm, because it cannot wai
 7. **"Who else has said this?"** Count people, not messages.
 8. **"Which record does it confirm or break?"** A claim, a feature's Done When, a rule's Review Trigger.
 9. **"Who gets it next?"** Section 4.
-10. **"Who tells them, and by when?"** One person, one day.
+10. **"Who tells them, and by when?"**
 
 <!-- MATT: a message that sounded small and was not, and what gave it away -->
 
@@ -88,8 +88,8 @@ One person sorts the inbox: daily in the first week, then weekly†, every `Watc
 ## 5. One voice, or several
 
 - **One person with three tickets is one person.**
-- **A need under it:** write an Opportunity ([continuous-discovery](continuous-discovery.md)), at 1/5 for one
-  person. **Three different people**† make it a theme. Say "3 owners in 2 weeks", never "trending".
+- **A need under it:** name it in the `### Statement`: "The need: …". From a second person, or when you plan the
+  week, it becomes an Opportunity ([continuous-discovery](continuous-discovery.md)). **Three different people**† make a theme. Say "3 owners in 2 weeks", never "trending".
 - **Before you patch the same thing twice,** ask what is behind it. Was the spec clear? Did a real user see
   it before release? Was it tried on a real phone? Does anyone know it exists?
 - **What people do without telling you** (clicking again and again, leaving halfway) is Channel `Usage`: go
@@ -110,8 +110,8 @@ no release. Then draft that message, and one to everybody you warned: try it. On
 `Closed`, with the date and how it ended in brackets.
 
 **`Closed` and Won't Fix need their yes.** Ask with the app's choice prompt (protocol section 8): "Sent, close
-it", "Not yet", "Change the reply"; or "Won't fix, because…", "Keep watching". If they cannot answer now, leave it
-open, with the question in the report.
+it", "Not yet", "Change the reply"; or "Won't fix, because…", "Keep watching". If they cannot answer now, leave it open, with
+the question in the report.
 
 <!-- MATT: how you tell a user no and keep them -->
 
@@ -122,7 +122,7 @@ open, with the question in the report.
 - **No closing loop:** users never hear back. Critical and High first, then the oldest.
 - **Volume or anecdote:** "We got 500 tickets", "One user said…". How many different people, and how bad?
 - **Building in silence:** features ship, nobody looks. Ask two users about the last time they used it.
-- **Only negative:** nothing good on file. Ask what they got done with it, and log that.
+- **Only negative:** nothing good on file. Ask what they got done with it.
 
 ## 8. What to write
 
@@ -187,4 +187,4 @@ owner is not in when the soup runs out.
 ```
 
 Nobody wrote "alerts" as a feature. `check` warns `open-fault` on CFD-016 until Build has a test that shows it. If the
-phone did list the gym's screen, that is no defect: it goes to Shape. CFD-018 came later.
+phone did list the gym's screen, that is no defect: it goes to Shape.

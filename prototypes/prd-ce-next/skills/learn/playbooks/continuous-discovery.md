@@ -160,7 +160,7 @@ No metric fits: KPI-001 starts at the first change, so it never sees a change wa
 is honest, and Shape is asked for a metric. Nobody writes "staff accounts" yet. The week, in the report:
 
 ```
-Themes: staff change screens without the owner's login, 1 of 4 owners, CFD-018
+Needs: staff change screens without the owner's login, 1 of 4 owners, CFD-018
 Next: by 2027-02-26, ask the gym owner about the last time someone else had to change his screens
 Hand-offs: Explore, that conversation and one with an owner who said no. Shape, a metric for how long a change waits.
 ```

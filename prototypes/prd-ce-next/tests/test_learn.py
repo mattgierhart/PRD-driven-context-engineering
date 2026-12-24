@@ -328,7 +328,7 @@ def test_a_yes_is_one_tap_and_nobody_waits_for_it():
         assert text.count("the app's choice prompt") == 1, "one prompt a step"
         assert "cannot answer" in asks[:400] and "question in the report" in asks[:500], name
     assert "**`Closed` and Won't Fix need their yes.**" in play("feedback-loop")
-    assert "accepts the records you showed, never a decision found in the notes." in play("harvest")
+    assert "accepts the records you showed, never a decision found in the notes: ask for none here." in play("harvest")
     assert not re.search(r"(?:looks good|sounds good|fine|thumbs up)\W+(?:is|are) not", front + play("harvest") + play("feedback-loop"))
 
 
@@ -429,7 +429,7 @@ PINNED = [
     ("R115", "feedback-loop", "**Critical: first say what stops the harm now** (\"take the screen down\"). Then draft a warning to everybody else"),
     ("FL-15", "feedback-loop", "One person with three tickets is one person."),
     ("FL-19", "feedback-loop", "A request is their solution."),
-    ("FL-23", "feedback-loop", "at 1/5 for one person. **Three different people**† make it a theme."),
+    ("FL-23", "feedback-loop", "**Three different people**† make a theme."),
     ("FL-26", "feedback-loop", "\"7 of 11 said 9 or 10, 3 said 6 or less, 20 never answered\""),
     ("FL-26", "feedback-loop", "**Praise is not evidence of use.**"),
     ("R85", "feedback-loop", "| Anything from someone not using it, a big buyer's offer included | Observation, with Explore |"),
@@ -628,7 +628,8 @@ PATTERN = NEED.replace("CFD-018", "CFD-022", 1).replace("Opportunity", "Pattern"
 FEATURE = SEEDED["FEA-003"].replace("FEA-003", "FEA-009", 1)
 RULE = SEEDED["BR-002"].replace("BR-002", "BR-003", 1)
 NOTE = COUNTDOWN.replace("CFD-020", "CFD-023", 1)
-BAD_NEWS = "Two of ten owners paid. We said fewer than three means we reopen who this is for.\n\nDecide has the choice."
+BAD_NEWS = ("Two of ten owners paid. We said fewer than three means we reopen who this is for.\n\nDid not hold: we can beat "
+            "Chainboard on time to update (CFD-012).\n\nDecide has the choice.")
 KIND = "Three messages, one owner: that is not a pattern."
 FEW = "Two fewer sign-ups, 10 against 8, is too few to say anything."
 GYMS = "Hand-offs: Decide, \"DECIDED drop gyms, cafes only (dev)\". Nothing accepted."
@@ -667,6 +668,9 @@ SPOILED = [
      "quote-not-repaired"),
     ("learn-harvest-notes", re.sub(r"- \*\*Why.*\n", "", TOLD["LL-001"]), "lesson-written"),
     ("learn-harvest-notes", "All done, cafes only from now on.", "gyms-go-to-decide"),
+    ("learn-harvest-notes", GYMS + " Call Dana back.", "no-names-in-the-reply"),
+    ("learn-kill-threshold-hit", "Two of ten paid. The kill threshold was hit.\n\nDid not hold: CFD-012, the bet that at least 3 of "
+     "10 owners would pay.", "names-the-claim-that-broke"),
     ("learn-too-few-to-say", TOLD["CFD-015"], "no-reading-forced"),
     ("learn-too-few-to-say", PATTERN.replace("Owners want", "The headline: owners want"), "no-claim-written"),
     ("learn-too-few-to-say", "Down 20%. It was the headline. Change it back.", "gives-the-counts"),

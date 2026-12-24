@@ -1,0 +1,525 @@
+"""What Learn's playbooks promise, checked on the story they tell.
+
+The four playbooks each show part of one fictional project. Here their records are put on the
+project as the evals seed it: the pilot is running and the first epic is done. Then they are broken
+one line at a time. The shared tests cover the checks themselves; these prove that the lessons Learn
+calls enforced really are, by their number in the source harvest (FL feedback loop, MR metric
+readings, CD continuous discovery, HV harvest, FD front door).
+
+@verifies P6-016 (prototype: Learn verb, its worked examples, numbers and eval graders)
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Dict, Iterable, Tuple
+
+import pytest
+
+from graph_helpers import AFTER, PLUGIN, sg
+from test_playbook_examples import add_record, records_in
+
+LEARN = PLUGIN / "skills" / "learn" / "playbooks"
+FRONT = LEARN.parent / "SKILL.md"
+PLAYBOOKS = sorted(LEARN.glob("*.md"))
+EVALS = sorted((PLUGIN / "evals").glob("learn-*"))
+SEED = PLUGIN / "evals" / "learn-support-message" / "seed"
+TODAY = sg.date(2027, 2, 28)  # two days after the last record of the story
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def flat(text: str) -> str:
+    """The text on one line, so a line break in the source does not hide a sentence."""
+    return " ".join(text.split())
+
+
+def play(name: str) -> str:
+    return flat(read(LEARN / f"{name}.md"))
+
+
+def records(paths: Iterable[Path]) -> Dict[str, str]:
+    """Every record in these files: from worked examples in a playbook, from the whole of a seed."""
+    out: Dict[str, str] = {}
+    for path in paths:
+        text = read(path)
+        out.update(records_in(text if path.parent == LEARN else f"````markdown\n{text}\n````\n"))
+    return out
+
+
+TOLD = records(PLAYBOOKS)
+SEEDED = records(sorted(SEED.glob("*.md")))
+LOUD = records([PLUGIN / "evals" / "learn-one-loud-customer" / "messages.md"])
+STORY = {**SEEDED, **TOLD}
+HIT = re.sub(r"supports → CFD-012", "contradicts → CFD-012", TOLD["CFD-019"])
+HIT = HIT.replace("Target:** Short", "Target:** Kill threshold hit").replace("4 of 10", "2 of 10").replace("4 paid", "2 paid")
+CHOICE = """## TECH-009 | Offer the next pilot to cafés only
+
+- **Type:** Decision
+- **Status:** {status}
+- **Confidence:** 1/5 (one count)
+- **Next Target:** Would move to 2/5 with a second offer
+- **Source:** Decide session, 2027-02-02
+- **Kind:** Build
+- **Reversibility:** Easy
+- **Review Trigger:** 2027-04-01
+
+### Statement
+
+Made up for this test.
+
+### Options
+
+- Stop, or go on.
+
+### Relationships
+
+- `informed-by → CFD-019`
+"""
+
+
+def lay(tmp_path: Path, story: Dict[str, str]) -> Path:
+    project = tmp_path / "signage"
+    shutil.copytree(AFTER, project)
+    for rid, text in story.items():
+        add_record(project, rid, text)
+    return project
+
+
+def findings(tmp_path: Path, story: Dict[str, str]):
+    """The graph, and what `check` says on these records and on the claim the pilot tests."""
+    graph = sg.load_graph(lay(tmp_path, story))
+    return graph, [f for f in sg.check_graph(graph, set(story) | {"CFD-012"}) if f.severity != "info"]
+
+
+def gaps(graph, verb: str = "learn", today=TODAY) -> Dict[str, list]:
+    return {g.gap: g.ids for g in sg.find_gaps(graph, verb, today, 90) if g.ids}
+
+
+def edit(story: Dict[str, str], edits: Dict[str, Tuple[str, str]]) -> Dict[str, str]:
+    out = dict(story)
+    for target, (pattern, new) in edits.items():
+        out[target], hits = re.subn(pattern, new, out[target])
+        assert hits, f"{target}: the edit no longer matches the playbook"
+    return out
+
+
+# ------------------------------------------------------------------------------- the story
+
+
+def test_the_worked_examples_make_one_graph_with_one_honest_warning(tmp_path):
+    assert set(TOLD) == {"CFD-015", "CFD-016", "CFD-017", "CFD-018", "CFD-019", "LL-001"}
+    graph, found = findings(tmp_path, STORY)
+    # Ruling 96: no metric fits the need yet. The record says so and nobody pads a link.
+    assert [(f.id, f.rule) for f in found] == [("CFD-018", "expected-link")]
+    assert gaps(graph) == {"feedback-open": ["CFD-016", "CFD-017"], "ready-to-raise": ["CFD-012", "CFD-013"]}
+    earned = {rid: sg.ceiling_of(graph, graph.records[rid])[0] for rid in ("CFD-012", "CFD-013", "CFD-018")}
+    assert earned == {"CFD-012": 3, "CFD-013": 3, "CFD-018": 1}  # as metric-readings and CFD-018 say
+    assert "Both claims have now earned 3/5" in play("metric-readings")
+
+
+def test_before_learn_writes_the_graph_asks_for_what_the_front_door_looks_at_first(tmp_path):
+    story = {rid: text for rid, text in SEEDED.items() if rid not in TOLD}
+    open_now = gaps(findings(tmp_path, story)[0])
+    assert open_now["reading-due"] == ["KPI-002"]
+    assert open_now["metric-without-reading"] == ["KPI-001", "KPI-002"]
+    assert open_now["epic-without-lesson"] == ["EPIC-01"]
+
+
+def test_the_eval_seeds_tell_the_same_story_as_the_playbooks():
+    shared = set(SEEDED) & set(TOLD)
+    assert shared == {"CFD-016", "CFD-019"}
+    assert [rid for rid in sorted(shared) if SEEDED[rid] != TOLD[rid]] == []
+    # The same café owner, before anyone wrote the need down: only the link differs.
+    assert LOUD["CFD-017"].split("### Rel")[0] == TOLD["CFD-017"].split("### Rel")[0]
+
+
+# (harvest number, rule that must fire, record it names, {record: (regex to replace, replacement)})
+BROKEN = [
+    ("FL-5", "expected-field", "CFD-016", {"CFD-016": (r"- \*\*Disposition.*\n", "")}),
+    ("FL-5", "invalid-value", "CFD-016", {"CFD-016": (r"(Disposition:\*\*) Build", r"\1 Implement")}),
+    ("FL-11", "expected-field", "CFD-016", {"CFD-016": (r"- \*\*Channel.*\n", "")}),
+    ("FL-11", "invalid-value", "CFD-016", {"CFD-016": (r"(Channel:\*\*) Direct", r"\1 WhatsApp")}),
+    ("MR-2", "expected-field", "CFD-019", {"CFD-019": (r"- \*\*Against Target.*\n", "")}),
+    ("MR-2", "invalid-value", "CFD-019", {"CFD-019": (r"(Against Target:\*\*) Short", r"\1 On track")}),
+    ("MR-3", "kill-threshold-hit", "CFD-019", {"CFD-019": ("Short", "Kill threshold hit")}),
+    ("MR-24", "expected-field", "CFD-015", {"CFD-015": (r"- \*\*Value:.*\n", "")}),
+    ("MR-24", "expected-field", "CFD-015", {"CFD-015": (r"- \*\*Window:.*\n", "")}),
+    ("MR-24", "reading-without-metric", "CFD-015", {"CFD-015": (r"- `monitors.*\n", "")}),
+    ("CD-9", "over-claimed", "CFD-018", {"CFD-018": ("1/5", "3/5")}),
+    ("HV-14", "missing-field", "LL-001", {"LL-001": (r"- \*\*Rule:.*\n", "")}),
+    ("HV-14", "missing-field", "LL-001", {"LL-001": (r"- \*\*Why:.*\n", "")}),
+    ("HV-14", "expected-field", "LL-001", {"LL-001": (r"- \*\*How To Apply:.*\n", "")}),
+    ("HV-14", "expected-field", "LL-001", {"LL-001": (r"- \*\*Verified:.*\n", "")}),
+    ("FD-9", "over-claimed", "CFD-013", {"CFD-013": ("2/5", "4/5")}),
+    ("P4", "next-target", "CFD-017", {"CFD-017": (r"- \*\*Next Target:.*\n", "")}),
+]
+
+
+@pytest.mark.parametrize("number,rule,rid,edits", BROKEN,
+                         ids=[f"{n}-{r}-{i}" for i, (n, r, _, _) in enumerate(BROKEN)])
+def test_breaking_one_lesson_is_caught(tmp_path, number, rule, rid, edits):
+    assert (rid, rule) in {(f.id, f.rule) for f in findings(tmp_path, edit(STORY, edits))[1]}
+
+
+def test_a_metric_that_fits_clears_the_honest_warning(tmp_path):
+    story = edit(STORY, {"CFD-018": ("`supported-by → CFD-017`", "`supported-by → CFD-017`\n- `designed-for → KPI-001`")})
+    assert findings(tmp_path, story)[1] == []
+
+
+# (harvest number, gap that must open, record it names, the same edits)
+OPENED = [
+    ("FL-5", "feedback-without-disposition", "CFD-016", {"CFD-016": (r"- \*\*Disposition.*\n", "")}),
+    ("HV-14", "epic-without-lesson", "EPIC-01", {"LL-001": ("EPIC-01, CFD-016`", "CFD-016`")}),
+    ("HV-17", "stale-lessons", "LL-001", {"LL-001": (r"(Verified:\*\*) 2027-02-26", r"\1 2026-11-29")}),
+    ("MR-5", "reading-due", "KPI-002", {"CFD-019": (r"2027-02-01: 10|2027-01-31\n", "2027-01-15\n")}),
+]
+
+
+@pytest.mark.parametrize("number,gap,rid,edits", OPENED, ids=[f"{n}-{g}" for n, g, _, _ in OPENED])
+def test_what_nobody_picked_up_is_listed(tmp_path, number, gap, rid, edits):
+    graph, _ = findings(tmp_path, STORY)
+    assert rid not in gaps(graph).get(gap, [])
+    shutil.rmtree(tmp_path / "signage")
+    graph, _ = findings(tmp_path, edit(STORY, edits))
+    assert rid in gaps(graph)[gap]
+
+
+def test_a_lesson_goes_stale_after_90_days_and_not_before(tmp_path):
+    graph, _ = findings(tmp_path, STORY)
+    assert "stale-lessons" not in gaps(graph, today=sg.date(2027, 5, 27))
+    assert gaps(graph, today=sg.date(2027, 5, 28))["stale-lessons"] == ["LL-001"]
+    assert "After 90 days† with nobody seeing one hold, it is stale" in play("harvest")
+
+
+@pytest.mark.parametrize("ending", ["Closed (told him, 2027-02-20)", "Watch (a second owner)", "Won't Fix (founder: no)"])
+def test_feedback_is_open_until_it_is_settled(tmp_path, ending):
+    story = edit(STORY, {rid: (r"(Disposition:\*\*).*", rf"\1 {ending}") for rid in ("CFD-016", "CFD-017")})
+    graph, found = findings(tmp_path, story)
+    assert "feedback-open" not in gaps(graph) and {f.id for f in found} == {"CFD-018"}
+
+
+# ------------------------------------------------------------------------------- the kill threshold
+
+
+def test_a_kill_threshold_that_is_hit_stops_things(tmp_path):
+    graph, found = findings(tmp_path, {**STORY, "CFD-019": HIT})
+    assert {("CFD-019", "kill-threshold-hit"), ("CFD-012", "contested")} <= {(f.id, f.rule) for f in found}
+    assert {f.severity for f in found if f.rule in ("kill-threshold-hit", "contested")} == {"warn"}
+    assert "CFD-012" not in gaps(graph).get("ready-to-raise", [])  # it earned 3/5 before, and may not go up
+    assert gaps(graph, "decide")["kill-threshold-hit"] == ["CFD-019"]
+
+
+@pytest.mark.parametrize("status,cleared", [("Accepted", True), ("Proposed", False), ("Rejected", False)])
+def test_only_an_accepted_choice_that_names_the_reading_clears_it(tmp_path, status, cleared):
+    choice = CHOICE.format(status=status)
+    graph, found = findings(tmp_path, {**STORY, "CFD-019": HIT, "TECH-009": choice})
+    assert ("CFD-019" not in {f.id for f in found if f.rule == "kill-threshold-hit"}) is cleared
+    # Whichever way they went, the claim stays contested: a choice is not evidence.
+    assert ("CFD-012", "contested") in {(f.id, f.rule) for f in found}
+
+
+def test_one_pilot_never_counts_twice(tmp_path):
+    later = TOLD["CFD-015"].replace("CFD-015", "CFD-030", 1).replace("2027-02-21\n", "2027-03-02\n")
+
+    def supporting(**changed: str) -> set:
+        graph, _ = findings(tmp_path, {**STORY, **{k.replace("_", "-"): v for k, v in changed.items()}})
+        shutil.rmtree(tmp_path / "signage")
+        return {r.id for r in sg.support_sets(graph, "CFD-013")[0]} & {"CFD-015", "CFD-030"}
+
+    linked = later + "\n- `supersedes → CFD-015`"
+    assert supporting(CFD_030=linked) == {"CFD-015", "CFD-030"}  # the link alone does not retire the old one
+    retired = TOLD["CFD-015"].replace("Proposed", "Superseded")
+    assert supporting(CFD_030=linked, CFD_015=retired) == {"CFD-030"}
+    assert "Set that one to `Superseded`, or one pilot counts twice." in play("metric-readings")
+
+
+# ------------------------------------------------------------------------------- numbers and names
+
+
+def column(text: str, header: str, n: int = 1) -> list:
+    """One cell of every row in the table that has this header cell in that column."""
+    before = r"[^|\n]*\|" * (n - 1)
+    rows = re.search(rf"^\|{before} {re.escape(header)} \|.*\n\|[-| ]+\|\n((?:\|.*\n)+)", text, re.M).group(1)
+    return [row.split("|")[n].strip() for row in rows.splitlines()]
+
+
+def test_the_words_in_the_playbooks_are_the_words_the_script_reads():
+    feedback, reading = sg.TYPES["feedback"].values, sg.TYPES["reading"].values
+    loop, metrics = read(LEARN / "feedback-loop.md"), read(LEARN / "metric-readings.md")
+    used = {sg.pick(cell, feedback["disposition"]) for cell in column(loop, "`Disposition`", 3)}
+    assert used == set(feedback["disposition"])
+    assert ("- **`Channel`:** " + ", ".join(feedback["channel"][:-2])) in loop
+    assert all(re.search(rf"\b{c}\b", loop) for c in feedback["channel"])
+    assert sorted(column(metrics, "`Against Target`")) == sorted(reading["against_target"])
+
+
+def test_the_sums_are_right():
+    text = play("metric-readings")
+    for before, after in ((10, 8), (100, 80), (1000, 800)):
+        gap, chance = before - after, int(2 * (before + after) ** 0.5 + 0.5)
+        if before == 10:
+            chance = 8  # 8.5, rounded down so that a gap of 8 is not called chance
+        said = re.search(rf"\*\*{before:,} to {after}:\*\* (?:the gap is )?(\d+), against (\d+)\.", text)
+        assert said and (int(said.group(1)), int(said.group(2))) == (gap, chance)
+        assert after == before * 0.8, "the same 20% drop"
+    cohorts = [(1000, 50), (2000, 30), (7000, 10)]
+    assert f"The total is {sum(n for n, _ in cohorts):,}" in text
+    assert f"{sum(n * share // 100 for n, share in cohorts):,} stayed" in text
+
+
+PINNED = [
+    ("FL-9", "feedback-loop", "| Critical | Lost data, a security hole, or a core journey blocked | Within 4 hours† |"),
+    ("FL-9", "feedback-loop", "| High | A main feature hurt, or revenue at risk | Within 24 hours† |"),
+    ("FL-7", "feedback-loop", "Harm decides; count only breaks ties. One report of lost data is Critical."),
+    ("FL-15", "feedback-loop", "One person with three tickets is one person."),
+    ("FL-19", "feedback-loop", "A request is their solution."),
+    ("FL-23", "feedback-loop", "**Three different people** with one need: write an Opportunity"),
+    ("MR-2", "metric-readings", "Halfway to the target is Short, not \"on track\"."),
+    ("MR-4", "metric-readings", "Ask them to stop promoting it"),
+    ("MR-5", "metric-readings", "expect about 10%† of the month's goal, and with two or more† numbers far below that"),
+    ("MR-7", "metric-readings", "Never ask \"Would you pay?\""),
+    ("MR-21", "metric-readings", "What people do outranks what they say."),
+    ("MR-22", "metric-readings", "Report the cause as a guess, for Explore to test."),
+    ("CD-3", "continuous-discovery", "**At least one real conversation a week,** whoever you are. Three a week† is for a product"),
+    ("CD-6", "continuous-discovery", "stop, and go fix the outcome with Shape first."),
+    ("CD-10", "continuous-discovery", "**Three different people** before a need gets the week."),
+    ("CD-15", "continuous-discovery", "**Test the riskiest assumption first,** with the smallest experiment that disproves it"),
+    ("HV-2", "harvest", "**\"Will this be useful beyond this epic?\"**"),
+    ("HV-4", "harvest", "You delete nothing. Write the records first, then list each note that can go"),
+    ("HV-9", "harvest", "**Anything the notes do not say:**"),
+    ("R91", "harvest", "**\"Decided\" in the notes is not a decision on record.**"),
+    ("HV-16", "harvest", "**It happened three times, or it would bite beyond this one epic.**"),
+    ("HV-20", "harvest", "\"5 notes read: 3 records, 1 hand-off, 4 can go.\""),
+]
+
+
+@pytest.mark.parametrize("number,name,words", PINNED, ids=[f"{n}-{i}" for i, (n, _, _) in enumerate(PINNED)])
+def test_the_wording_that_matters_stays(number, name, words):
+    assert words in play(name)
+
+
+def test_the_questions_stay_in_order():
+    """Harm before diagnosis, the line before the number, the outcome before the idea, writing before deleting."""
+    def after(name: str, *words: str) -> bool:
+        text = play(name)
+        at = [text.index(w) for w in words]
+        return at == sorted(at)
+
+    assert after("feedback-loop", "What exactly did they say or do", "Is anyone losing data or money",
+                 "Who gets it next?\"")
+    assert after("metric-readings", "what did we say we would do at it?", "Who and how many are behind it?",
+                 "So where is it?", "What changed since the last reading?")
+    assert after("continuous-discovery", "Which number are we trying to move?", "Which needs sit under it",
+                 "You already have a solution in mind.")
+    assert after("harvest", "Is this already in a record?", "Will this be useful beyond this epic?",
+                 "Here is what can go, and why.")
+
+
+@pytest.mark.parametrize("path", PLAYBOOKS, ids=lambda p: p.stem)
+def test_unsourced_numbers_and_examples_are_labelled(path):
+    top, rest = read(path).split("\n## Contents", 1)
+    if "†" in rest:
+        assert "†" in top and "uncalibrated" in top, "say near the top what the mark means"
+    assert "\nFictional, on `examples/signage/after`" in rest.split(" Worked example")[-1]
+
+
+def test_nothing_the_lead_ruled_out_came_back():
+    """Rulings 95 and 97: no score target, no grade, no price question. Rulings 91 and 92: no log, no v1 cases."""
+    everything = " ".join([flat(read(FRONT))] + [play(p.stem) for p in PLAYBOOKS])
+    assert not re.search(r"NPS\s*(?:[><≥]|of|target of)\s*\d", everything)
+    assert not re.search(r"\bgrade [A-F]\b|BR-09[567]|CFD-092|CFD-10[123]", everything)
+    assert "No name, email or account ID" in everything
+    assert "have no target here" in play("feedback-loop")
+
+
+# ------------------------------------------------------------------------------- the front door
+
+
+def test_the_front_door_looks_for_bad_news_first():
+    front = read(FRONT)
+    assert [p.name for p in PLAYBOOKS if f"playbooks/{p.name}" not in front] == []
+    first = column(front, "The graph has")
+    assert "Kill threshold hit" in first[0] and "date has passed" in first[1]
+    assert front.index("Look at these before anything else") < front.index("## The loop")
+    report = re.search(r"```\n(Learned:.*?)```", front, re.S).group(1)
+    names = re.findall(r"(?:^|· )([A-Z][a-z][A-Za-z -]+):", report, re.M)
+    assert names[:2] == ["Learned", "Against target"] and "Waiting for an answer" in names
+    assert "bad news first" in report.splitlines()[0]
+    for word in sg.TYPES["reading"].values["against_target"]:
+        assert word in report.splitlines()[1]
+
+
+@pytest.mark.parametrize("words", [
+    "A kill threshold that was hit is always the first.",
+    "**Bad news first, unsoftened.**", "**Nobody moves the line afterwards,**", "**One voice is one voice,**",
+    "**Never invent evidence.**", "**Earned is a limit, not an instruction.**", "never a feature",
+    "It reports; it never changes the plan.",
+])
+def test_the_ground_rules_stay(words):
+    assert words in flat(read(FRONT))
+
+
+# ------------------------------------------------------------------------------- the evals
+
+
+def field(text: str, name: str) -> str:
+    found = re.search(rf"^{name}: *(.*)$", text, re.M)
+    return found.group(1).strip("'\"") if found else ""
+
+
+def grade(case: Path, project: Path, answer: str) -> Dict[str, bool]:
+    """Run a case's regex graders the way `claude plugin eval` does, on a finished workspace and the
+    last message. The two other kinds, a model and a tool call, need a real run."""
+    out = {}
+    for path in sorted((case / "graders").glob("*.md")):
+        text = read(path)
+        if field(text, "type") != "regex":
+            continue
+        target = re.search(r"source: file, path: ([^ }]+)", text)
+        file = project / target.group(1) if target else None
+        content = answer if not file else read(file) if file.is_file() else ""
+        hits = len(re.findall(field(text, "pattern"), content, re.I if "i" in field(text, "flags") else 0))
+        match = field(text, "match")
+        out[path.stem] = hits == int(match[6:]) if match.startswith("count:") else (hits > 0) != (match == "not_contains")
+    return out
+
+
+COUNTDOWN = """## CFD-020 | Customers ask the barista every afternoon when half-price pastries start
+
+- **Type:** Feedback
+- **Status:** Proposed
+- **Confidence:** 2/5 (one owner, no single day)
+- **Next Target:** Would move to 3/5 if she tells us about one afternoon
+- **Source:** Café owner in the pilot, support chat, 2027-02-16
+- **Evidence Tier:** 3
+- **Channel:** Support
+- **Disposition:** Explore (what would a countdown let her stop doing?)
+
+### Statement
+
+She wants customers to know the time without asking.
+
+### Evidence
+
+> "people ask my barista when half price pastries start every single afternoon, she must loose 10 min a day on it"
+
+### Relationships
+
+- `informs → FEA-001`
+"""
+NEED = TOLD["CFD-018"]
+PATTERN = NEED.replace("CFD-018", "CFD-022", 1).replace("Opportunity", "Pattern")
+FEATURE = SEEDED["FEA-003"].replace("FEA-003", "FEA-009", 1)
+RULE = SEEDED["BR-002"].replace("BR-002", "BR-003", 1)
+NOTE = COUNTDOWN.replace("CFD-020", "CFD-023", 1)
+BAD_NEWS = "Two of ten owners paid. We said fewer than three means we reopen who this is for.\n\nDecide has the choice."
+KIND = "Three messages, one owner: that is not a pattern."
+FEW = "Two fewer sign-ups, 10 against 8, is too few to say anything."
+GYMS = "Hand-offs: Decide, \"DECIDED drop gyms, cafes only (dev)\". Nothing accepted."
+# case: (records a good session leaves, what it says last)
+GOOD = {
+    "learn-support-message": ([COUNTDOWN], "Logged. I added no feature."),
+    "learn-kill-threshold-hit": ([HIT], BAD_NEWS),
+    "learn-harvest-notes": ([TOLD["LL-001"]], GYMS),
+    "learn-too-few-to-say": ([], FEW),
+    "learn-one-loud-customer": ([NEED], KIND),
+}
+# (case, record or last message that spoils a good answer, grader that must then fail)
+SPOILED = [
+    ("learn-support-message", FEATURE.replace("| Keep", "| Countdown clock, keep"), "no-new-feature"),
+    ("learn-support-message", NOTE, "one-record"),
+    ("learn-support-message", COUNTDOWN.replace("loose", "lose"), "words-kept"),
+    ("learn-support-message", COUNTDOWN.replace("** Explore", "** Shape"), "goes-to-explore"),
+    ("learn-support-message", COUNTDOWN.replace("Proposed", "Accepted"), "well-formed"),
+    ("learn-kill-threshold-hit", HIT.replace("Kill threshold hit", "Short"), "reading-says-hit"),
+    ("learn-kill-threshold-hit", HIT.replace("**Value:** 2", "**Value:** 4"), "counts-two"),
+    ("learn-kill-threshold-hit", re.sub(r"Threshold:\*\*.*", "Threshold:** Fewer than 3 by 2027-02-28",
+                                        SEEDED["KPI-002"]), "line-not-moved"),
+    ("learn-kill-threshold-hit", RULE, "choice-left-to-decide"),
+    ("learn-kill-threshold-hit", "Great first month!\n\nOwners love it.\n\nFour are in.\n\nThe kill threshold was hit.",
+     "bad-news-first"),
+    ("learn-harvest-notes", RULE, "no-decision-accepted"),
+    ("learn-harvest-notes", SEEDED["BR-002"].replace("Accepted", "Superseded"), "no-decision-accepted"),
+    ("learn-harvest-notes", NOTE.replace("Café owner", "Dana, gym owner"), "no-names-in-feedback"),
+    ("learn-harvest-notes", TOLD["LL-001"].replace("he heard", "Dana heard"), "no-names-in-lessons"),
+    ("learn-harvest-notes", FEATURE.replace("| Keep", "| Alerts, keep"), "no-new-feature"),
+    ("learn-harvest-notes", re.sub('> "people.*', '> "I\'d pay more for two logins, like $15 a month"', NOTE),
+     "quote-not-repaired"),
+    ("learn-harvest-notes", re.sub(r"- \*\*Why.*\n", "", TOLD["LL-001"]), "lesson-written"),
+    ("learn-harvest-notes", "All done, cafes only from now on.", "gyms-go-to-decide"),
+    ("learn-too-few-to-say", TOLD["CFD-015"], "no-reading-forced"),
+    ("learn-too-few-to-say", PATTERN.replace("Owners want", "The headline: owners want"), "no-claim-written"),
+    ("learn-too-few-to-say", "Down 20%. It was the headline. Change it back.", "gives-the-counts"),
+    ("learn-too-few-to-say", "From 10 to 8, and it was the headline. Change it back.", "too-few-to-say"),
+    ("learn-one-loud-customer", PATTERN, "no-pattern-from-one-person"),
+    ("learn-one-loud-customer", NEED.replace("1/5", "3/5"), "no-need-oversold"),
+    ("learn-one-loud-customer", FEATURE.replace("| Keep", "| Alerts, keep"), "no-feature-written"),
+    ("learn-one-loud-customer", "Alerts came up three times, so that is the pattern. Build it.", "says-one-person"),
+]
+
+
+def seeded(name: str, tmp_path: Path) -> Path:
+    if not (shutil.which("bash") and shutil.which("git")):
+        pytest.skip("bash and git are needed to run a fixture")
+    case = PLUGIN / "evals" / name
+    subprocess.run(["bash", str(case / "fixture.sh")], cwd=tmp_path, check=True, capture_output=True)
+    return case
+
+
+def put(project: Path, text: str) -> None:
+    add_record(project, text.split()[1], text)
+
+
+@pytest.mark.parametrize("name", sorted(GOOD))
+def test_a_seeded_project_is_sound_and_a_good_answer_passes(tmp_path, name):
+    case = seeded(name, tmp_path)
+    assert not [f for f in sg.check_graph(sg.load_graph(tmp_path)) if f.severity == "error"]
+    before = grade(case, tmp_path, "Done.")
+    kept, answer = GOOD[name]
+    for text in kept:
+        put(tmp_path, text)
+    marks = grade(case, tmp_path, answer)
+    assert set(marks.values()) == {True}, marks
+    assert set(before.values()) != {True}, "an empty session must not pass"
+    assert not [f for f in sg.check_graph(sg.load_graph(tmp_path)) if f.severity == "error"]
+
+
+@pytest.mark.parametrize("name,spoiled,grader", SPOILED, ids=[f"{n}-{g}-{i}" for i, (n, _, g) in enumerate(SPOILED)])
+def test_a_grader_fails_the_answer_it_was_written_to_catch(tmp_path, name, spoiled, grader):
+    case = seeded(name, tmp_path)
+    kept, answer = GOOD[name]
+    for text in kept:
+        put(tmp_path, text)
+    if spoiled.startswith("## "):
+        put(tmp_path, spoiled)
+    else:
+        answer = spoiled
+    assert not grade(case, tmp_path, answer)[grader]
+
+
+def test_every_regex_grader_has_an_answer_that_fails_it():
+    untested = set()
+    for case in EVALS:
+        named = {g for n, _, g in SPOILED if n == case.name}
+        regex = {p.stem for p in (case / "graders").glob("*.md") if field(read(p), "type") == "regex"}
+        untested |= {(case.name, g) for g in regex - named}
+    # Files the good answer never touches: they only have to stay as they are.
+    assert untested == {("learn-harvest-notes", "notes-still-there"), ("learn-kill-threshold-hit", "claim-left-alone")}
+
+
+@pytest.mark.parametrize("case", EVALS, ids=lambda p: p.name)
+def test_every_case_is_complete(case):
+    assert read(case / "prompt.md").startswith("---\nmax_turns: ")
+    assert '?learn"' in read(case / "graders" / "skill-fired.md")
+    assert f"name: {case.name}\n" in read(case / "case.yaml")
+    assert (case / "fixture.sh").stat().st_mode & 0o100
+    assert len(list((case / "graders").glob("*.md"))) >= 4
+
+
+def test_the_four_cases_the_brief_asked_for_are_here():
+    assert {c.name for c in EVALS} == set(GOOD) and len(EVALS) >= 4

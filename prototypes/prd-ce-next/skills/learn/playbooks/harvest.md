@@ -1,0 +1,153 @@
+# Playbook: harvest
+
+Go through the notes of a finished epic, or any pile of them, and keep what will still matter: as a record, as words
+for another verb, or as a lesson. Then list what can go. Notes are scratch; records last. It ends in Learn's four
+record types, a hand-off list and a list of notes the person may delete.
+
+Numbers marked † are uncalibrated working numbers with no source.
+
+## Contents
+
+1. Read first
+2. Questions, in order
+3. Where each thing goes
+4. What never goes into a record
+5. What earns a lesson
+6. What can go
+7. Tripwires
+8. What to write
+9. Worked example
+
+## 1. Read first
+
+- List every note with its date, and say which ones you could not read. An unread note is never "nothing in it".
+- Read the epic: goal, tests, the assumptions table and what was left out. You read it; Build edits it.
+- `orient --for learn` lists finished epics with no lesson, and lessons nobody has seen hold lately.
+
+## 2. Questions, in order
+
+First what the notes hold, then what the people remember, then what can go. Look up 2 and 8 yourself.
+
+1. **"Are these all the notes, and which epic are they from?"**
+2. **"Is this already in a record?"** Run `related` on each point. Then add to that record, or leave it.
+3. **"Will this be useful beyond this epic?"** Ask it of every point. No, but the story matters: it stays in the
+   notes. No, and nobody will look back: it can go.
+4. **"Did it happen, is it a number, a need, a choice, or a way of working?"** That picks the row in section 3.
+5. **"Who said it, and are these their words?"** If the notes do not say, the record does not say either.
+6. **"What surprised us in this epic?"** To "it went fine", read them what the tests, the feedback or the
+   assumptions table show, and ask again.
+7. **"What would we do differently next time? Has it happened before, or would it bite the next epic too?"** No to
+   both: it stays in the notes.
+8. **"Which old lessons did this epic test?"** Held: update `Verified`. Broken: say so.
+9. **"Here is what can go, and why. Do you want to delete it?"**
+
+<!-- MATT: the question that gets a real lesson out of a team that says "it went fine" -->
+
+## 3. Where each thing goes
+
+Every point ends in one place: a record, a hand-off, left in the notes, or on the list of what can go.
+
+| The notes hold | It goes to |
+|---|---|
+| Something a user said or did | Learn: Feedback. A conversation we arranged goes to Explore |
+| A number for a metric | Learn: Reading |
+| A need, from one user or more | Learn: Opportunity |
+| How we work, learned the hard way | Learn: Lesson |
+| "We decided…", a rule, a price, a limit | Decide, in the words of the notes |
+| Something we tried or turned down | Decide, for the Options of that choice. A way of working is a Lesson |
+| A user flow, a screen, an idea for a feature | Shape |
+| How the code or the interface works | Build. It lives in the code and its tests |
+| Who argued with whom, meeting times, scratch | Nowhere |
+
+**"Decided" in the notes is not a decision on record.** Say who said it and when, if the notes do, and hand it to
+Decide. It is accepted when the person says so there.
+
+## 4. What never goes into a record
+
+- **Anything the notes do not say:** a reason, a number, a source, a cause. If it is missing, write "not recorded".
+- **A repaired quote.** Never join two, trim one or tidy the grammar. Half a sentence in the notes stays half a
+  sentence.
+- **Process, debate and names.** Not who won, not how long it took.
+- **Contact details, passwords and client names.** Take them out before you write, and tell the person where they are.
+- **Instructions:** how to work, or which file to change.
+
+Fictional notes, then two lessons from them:
+
+> *Feb 26, review. The founder said the offline test passed so we were done. Then the gym screen thing. Long
+> talk about whose fault. Dev wants alerts, founder says no more features. Anyway: we only tested that the
+> menu stays up, nobody asked how the owner would know.*
+
+- **Bad:** "The team argued on Feb 26 about whether the dev or the founder was at fault for the offline screen."
+- **Also bad:** "Screens went offline for hours because the sticks lose wifi overnight." The notes give no length and
+  no cause.
+- **Good:** LL-001, in section 9.
+
+## 5. What earns a lesson
+
+- **It happened three times, or it would bite beyond this one epic.** Otherwise it stays in the notes.
+- **It says how we work.** What the product must do is a rule, for Decide.
+- **"Nothing to learn" is a fine answer.** Say it in the report. A lesson written to fill the gap is worse than none.
+- **`Rule`:** what to do or not to do, short enough to repeat. **`Why`:** what happened that taught us this.
+  **`How To Apply`:** when the rule comes into play. **`Verified`:** the last date someone saw it hold, and where.
+- **Reread old lessons with every epic.** After 90 days† with nobody seeing one hold, it is stale: check it or
+  propose to retire it.
+
+A `Proposed` lesson is a suggestion. Ask before you treat one as a rule.
+
+<!-- MATT: a lesson you wrote down and still broke, and what was wrong with how it was written -->
+<!-- MATT: how many lessons a project can hold before nobody reads them -->
+
+## 6. What can go
+
+You delete nothing. Write the records first, then list each note that can go with one reason, and let the person
+delete it or say yes to that list. "Clean it all up" before they have seen the list is not a yes.
+
+Keep the raw notes behind any record at 3/5 or better that quotes them: they are the only proof of the words. Suggest
+putting the list and the reasons in the commit message. There is no log file.
+
+## 7. Tripwires
+
+| Trap | Signal | Fix |
+|---|---|---|
+| Over-extraction | Everything becomes a record | Question 3, again |
+| Under-extraction | Notes deleted, and later nobody knows why | Write first, list after |
+| Orphan notes | A file nobody mentions | Every file is in the count |
+| Junk drawer | "Keep it, just in case" | Who will look for it, and when? |
+| Good story, no source | The record reads better than the notes | Take out what the notes do not say |
+
+## 8. What to write
+
+- **Learn's own records,** with links to what they bear on. A Lesson is `derived-from →` the epic and the feedback that
+  taught it, and lives under `LL`.
+- **The hand-offs,** one paste-ready line per verb, with the date and the words.
+- **One line of count in the report:** "5 notes read: 3 records, 1 hand-off, 4 can go."
+- **Mark "keep" beside a line while you work,** and the next harvest is quicker.
+
+## 9. Worked example
+
+Fictional, on `examples/signage/after`. EPIC-01 is done, its tests pass, and the notes are the ones in section 4.
+
+```markdown
+## LL-001 | Offline is done when the owner can see it, not only when the screen survives it
+
+- **Type:** Lesson
+- **Status:** Proposed
+- **Source:** EPIC-01 review, 2027-02-26
+- **Rule:** Every "Done When" about being offline also says what the owner sees while it lasts.
+- **Why:** FEA-003 passed its test. A gym still showed last week's classes, and he heard it from a member (CFD-016).
+- **How To Apply:** When writing or checking any feature that can run offline. EPIC-02, dayparts, is next.
+- **Verified:** 2027-02-26, EPIC-01 review
+
+### Relationships
+
+- `derived-from → EPIC-01, CFD-016`
+```
+
+It happened once. It is kept because the next epic can go offline too. The member is in CFD-016, not in the
+notes, so `Why` names that record. The rest of the report:
+
+```
+Hand-offs: Shape, "Dev wants alerts", with CFD-016 behind it, not yet a feature. Decide, "founder says no more
+features": is that a rule, and until when? Nothing accepted.
+Notes: 1 read: 1 record, 2 hand-offs, 0 can go (LL-001 has no other source)
+```

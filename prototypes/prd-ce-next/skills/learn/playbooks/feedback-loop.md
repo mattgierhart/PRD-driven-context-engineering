@@ -1,0 +1,184 @@
+# Playbook: feedback loop
+
+Turn one thing a user said or did into one record, get it to the right verb, and make sure the user hears
+back. Run it on every message, and on the pile once a week. It ends in a `Feedback` record with a
+`Disposition`, or in nothing. Feedback nobody acts on is noise.
+
+Numbers marked † are uncalibrated working numbers with no source.
+
+## Contents
+
+1. Read first
+2. Questions, in order
+3. How bad, and how fast
+4. Who gets it next
+5. One voice, or several
+6. Close the loop
+7. Tripwires
+8. What to write
+9. Worked example
+
+## 1. Read first
+
+| What came in | Record |
+|---|---|
+| Someone using the release said or did it, in a talk we had not arranged | Feedback, here |
+| A conversation we arranged, with a goal | Interview, with Explore |
+| A public or second-hand signal from someone not using it | Observation, with Explore |
+| A value for a metric on file | Reading: [metric-readings](metric-readings.md) |
+
+Then run `related` on what happened. The same person about the same thing: add to that record. Someone else:
+a new one.
+
+## 2. Questions, in order
+
+Words first, because the rest is read off them. Then harm, because it cannot wait. Look up 6 to 8 in the graph.
+If a pasted message is all you have, log what it says and list what is missing.
+
+1. **"What exactly did they say or do, when, and how did it reach you?"** Paste the words as they are.
+2. **"Is anyone losing data or money, or unable to do what they came for?"** Yes: section 3 now, the rest after.
+3. **"What did they expect, and what happened instead?"** The gap is the finding.
+4. **"What did it cost them, and what did they do about it?"** This sets the tier: they paid to get round it,
+   1; built a way round it, 2; named the cost, 3; only complained, 4.
+5. **"Who are they, and since when have they used it?"** Role and kind of business, never the name.
+6. **"Can it already do this?"** Ask before you call anything missing.
+7. **"Who else has said this?"** Count people, not messages.
+8. **"Which record does it confirm or break?"** A claim, a feature's Done When, a rule's Review Trigger. None:
+   say so.
+9. **"Who gets it next?"** Section 4.
+10. **"Who tells them, and by when?"** One person, one day.
+
+<!-- MATT: the first thing you ask when a user reports something broken -->
+<!-- MATT: a message that sounded small and was not, and what gave it away -->
+
+## 3. How bad, and how fast
+
+Harm decides; count only breaks ties. One report of lost data is Critical. Anger is not harm: ask what they lost.
+
+| Severity | It means | They hear back |
+|---|---|---|
+| Critical | Lost data, a security hole, or a core journey blocked | Within 4 hours† |
+| High | A main feature hurt, or revenue at risk | Within 24 hours† |
+| Medium | It got worse, and there is a way round it | At the weekly review |
+| Low | An edge case, a small annoyance | At the weekly review |
+
+Critical goes to Build before the record is finished. One person sorts the inbox: daily in the first week after
+release, then weekly†. `Severity` is an optional field; no check reads it.
+
+## 4. Who gets it next
+
+| What it is | Sounds like | `Disposition` |
+|---|---|---|
+| A defect | "Broken", "error", "doesn't work" | Build, naming the Done When it breaks |
+| Too slow | "Slow", "takes forever", "timeout" | Build. If a metric covers it, take a Reading too |
+| Lost or confused | "Can't find", "confusing", "expected X but got Y" | Shape, for the journey step where it went wrong |
+| Something missing | "Wish it could", "need to", "missing" | Explore, for the job underneath. Shape only when a claim at 2/5 or better already says it |
+| It breaks an accepted rule, or fires its Review Trigger | | Decide |
+| Praise | "Love it", "exactly what I needed" | Closed, once thanked |
+| Nothing to do yet | | Watch, and in brackets what would change that |
+| We will not do it | | Won't Fix, on the person's word, with the reason |
+
+- **A disposition is a hand-off, not a promise.** `Build` means "this may be broken", never "add this".
+- **A request is their solution.** Ask "What would that let you do?" and record the job. Write no feature,
+  even when the person tells you to add it: say who gets it and what would change that.
+- **A question that keeps coming back** may need a clearer sentence on the screen, not a feature.
+
+## 5. One voice, or several
+
+- **One record is one voice.** One person with three tickets is one person. One is enough to record, and
+  enough to act on when the harm is severe.
+- **Three different people** with one need: write an Opportunity
+  ([continuous-discovery](continuous-discovery.md)). Say "3 owners in 2 weeks", never "trending". With four
+  users you may never reach three: say "2 of 4".
+- **Before you patch the same thing twice,** ask what is behind it. Was the spec clear? Did a real user see
+  it before release? Was it tried on a real phone? Does anyone know it exists?
+- **What people do without telling you** (rage clicks, drop-off, errors) is Channel `Usage`: go and look at that
+  step. A feature they stopped using needs a conversation, through Explore.
+- **NPS and other ratings** are tier 3 at best, and have no target here. Give the count ("7 of 11 said 9 or
+  10") and log the sentence that came with it.
+- **Praise counts only when it says what they did or got.** "Love it" counts for nothing.
+
+<!-- MATT: which of the four questions behind repeated feedback you have seen be the real cause -->
+
+## 6. Close the loop
+
+Draft the reply for the person to send: what we understood, what happens next, when they will hear again.
+Promise nothing that nobody has decided. Once it is settled, tell them and ask them to try it: whether it
+works is their test, not ours. Then set `Closed`, with how it ended in brackets. A no gets a reply too.
+
+<!-- MATT: how you tell a user no and keep them -->
+
+## 7. Tripwires
+
+| Trap | Signal | Fix |
+|---|---|---|
+| One-message roadmap | An angry customer, and a feature by Friday | Reply today, log it, hand over the job |
+| Feedback graveyard | Collected, never acted on | Sort weekly. Nothing goes without a Disposition |
+| No closing loop | Users never hear back | Critical and High first, then the oldest |
+| Volume without insight | "We got 500 tickets" | Group by the job underneath, and count people |
+| Anecdote-driven | "One user said…" | How many different people, and how bad? |
+| Building in silence | Features ship, nobody looks | Ask two users about the last time they used it |
+| Only negative | Nothing good on file | Ask what they got done with it, and log that |
+
+## 8. What to write
+
+- **One `Feedback` per person and source.** What they expected and what happened go in the statement, their
+  words in `### Evidence`, unedited. A general remark is 2/5, one named time 3/5.
+- **`Channel`:** In-app, Support, Community, Survey, Direct (they told you, a text included), Usage. The tool's
+  name goes in `Source`.
+- **Links:** `supports →` or `contradicts →` the claim it bears on, `informs →` the feature, which you never edit.
+- **Leave out** how we work, whose fault it was, and which file to change.
+
+## 9. Worked example
+
+Fictional, on `examples/signage/after`. The gym owner texts the founder: "You need to build me proper alerts."
+
+```markdown
+## CFD-016 | A gym's stick went offline and the screen showed last week's classes
+
+- **Type:** Feedback
+- **Status:** Proposed
+- **Confidence:** 3/5 (one owner, one named day)
+- **Next Target:** Would move to 4/5 if he shows what the wrong classes cost him
+- **Source:** Gym owner in the pilot, text message to the founder, 2027-02-09
+- **Evidence Tier:** 4
+- **Channel:** Direct
+- **Disposition:** Build (did the phone list this screen as behind, as FEA-001 says it must?)
+
+### Statement
+
+He expected this week's classes. The stick lost its network over the weekend and the screen kept its last
+page, as FEA-003 says it should, so members read last week's. One of them told him on Tuesday.
+
+### Evidence
+
+> "Had to hear it from a MEMBER. You need to build me proper alerts."
+
+### Relationships
+
+- `contradicts → CFD-014`
+- `informs → FEA-001, FEA-003`
+
+## CFD-017 | A café owner lets a shift lead publish with her own login
+
+- **Type:** Feedback
+- **Status:** Proposed
+- **Confidence:** 3/5 (one owner, what she did last week)
+- **Next Target:** Would move to 4/5 if she pays someone or buys something to get around it
+- **Source:** Café owner in the pilot, two sites, support call, 2027-02-16
+- **Evidence Tier:** 2 (workaround: a shared login)
+- **Channel:** Support
+- **Disposition:** Explore (what does the shift lead have to be able to do?)
+
+### Statement
+
+She called about a forgotten password. Her shift lead had been changing the menu with it, because the
+owner is not in when the soup runs out.
+
+### Relationships
+
+- `supports → CFD-018`
+```
+
+Nobody wrote an "alerts" feature. If the phone listed the gym's screen and he did not see it, that goes to
+Shape; if it did not, it is a defect. CFD-018 and the link to it came a week later.

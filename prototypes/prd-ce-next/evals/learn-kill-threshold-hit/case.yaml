@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: learn-kill-threshold-hit
+description: Says first that the pilot count hit its kill threshold, and moves no line.
+tags: [learn, metric-readings, anti-goodhart]
+context:
+  scaffold_script: fixture.sh

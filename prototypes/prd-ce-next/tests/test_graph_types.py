@@ -1101,6 +1101,7 @@ def test_learn_hears_of_a_metric_whose_date_has_passed(tmp_path, line, window, r
 
 @pytest.mark.parametrize("verified,stale", [
     ("2027-01-01, EPIC-01 review", False), ("2026-12-31", True), ("last week", True),
+    ("Not yet. Learned 2027-01-19", False), ("Not yet. Learned 2026-12-01, at the EPIC-01 review", True),
     ("2026-06-01, then 2027-03-01 on EPIC-02", False)])
 def test_learn_hears_of_a_lesson_nobody_has_seen_hold(tmp_path, verified, stale):
     root = write_graph(tmp_path, bend("LL-001", Verified=verified))
@@ -1345,6 +1346,21 @@ def test_a_users_fault_stays_open_until_a_test_shows_it(tmp_path):
     for result, open_ in (("Not run", True), ("Failing, 2027-01-19", False), (PASSED, False)):
         graph["TEST-016"] = bend("TEST-001", links=["verifies → FEA-001", "informed-by → CFD-016"], Result=result)["TEST-001"]
         assert bool(found(write_graph(tmp_path / result[:7], graph), "open-fault")) is open_
+
+
+@pytest.mark.parametrize("status,links,open_", [
+    ("Accepted", [], True), ("Proposed", [], False), ("Accepted", ["implements → FEA-001, UJ-001"], False)])
+def test_an_accepted_journey_nobody_builds(tmp_path, status, links, open_):
+    graph = bend("UJ-001", Status=status, Decided_By='Founder, 2027-01-02: "Yes"')
+    graph["EPIC-01"]["links"] = links or ["implements → FEA-001"]
+    assert (gaps(write_graph(tmp_path, graph), "build")[1].get("journey-without-epic") == ["UJ-001"]) is open_
+
+
+def test_a_lesson_that_never_held_is_not_called_old_news(tmp_path):
+    root = write_graph(tmp_path, bend("LL-001", Verified="Not yet. Learned 2026-12-01, at the EPIC-01 review"))
+    assert "LL-001: not yet seen to hold, learned 2026-12-01" in shown(root, "learn")
+    assert "LL-001: last seen to hold 2026-11-30" in shown(
+        write_graph(tmp_path / "held", bend("LL-001", Verified="2026-11-30, the second café")), "learn")
 
 
 # ----------------------------------------------------------------------------- where to start

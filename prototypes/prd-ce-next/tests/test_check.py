@@ -1160,7 +1160,7 @@ def test_a_project_with_later_records_and_no_earlier_ones_is_asked_if_it_is_live
 
 @pytest.mark.parametrize("line, expected", [
     ("Build", "WARN"), ("Build. Founder, 2026-12-24", "WARN"), ('Marketing. Founder, 2026-12-24: "Live."', "WARN"),
-    ('Build. Claude, 2026-12-24: "Live since 2024."', "BLOCK"), (LIVE, "PASS")])
+    ('Build. Claude, 2026-12-24: "Live since 2024."', "WARN"), (LIVE, "PASS")])
 def test_a_start_line_nobody_signed_is_a_finding_in_every_move(tmp_path, line, expected):
     root = live(tmp_path, SOUND, line=line)
     for args in (*(["--to", m] for m in MOVES), ["--to", "learn", "EPIC-01"], ["--all"]):

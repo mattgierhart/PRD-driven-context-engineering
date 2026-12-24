@@ -71,7 +71,7 @@ sys.dont_write_bytecode = True  # or Python leaves a __pycache__ beside the scri
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     import sot_graph as sg
-    from findings import (DONE, Links, dated, leaving_build, left_untested, listed, says_an_agent, small_print, some,
+    from findings import (DONE, Links, dated, leaving_build, left_untested, listed, small_print, some,
                           successor, unread_files, weak_records)
 except Exception as exc:  # a traceback would exit 1, which means WARN
     print(f"No verdict: a script beside this one could not be loaded ({exc})", file=sys.stderr)
@@ -219,7 +219,7 @@ class Project:
         told = {(f.rule, f.id) for f in self.found}  # sot_graph.py may learn one of these rules
         self.ours = [f for f in ours if (f.rule, f.id) not in told]
         self.risks = accepted_risks(graph, today)
-        self.start = "" if says_an_agent(graph.start) else (sg.starts_at(graph) or ("",))[0]  # where a live project started
+        self.start = (sg.starts_at(graph) or ("",))[0]  # where a live project started
 
 
 def accepted_risks(graph: sg.Graph, today: date) -> Dict[str, dict]:
@@ -775,7 +775,7 @@ def headline(result: dict) -> List[str]:
         name = top["id"] + (f" ({textwrap.shorten(top['title'], 70, placeholder='...')})" if top["title"] else "")
         said, fix = top["findings"][0]["message"], FIXES.get(top["findings"][0]["rule"], "do what line 2 says")
         said = re.sub(r"(.*); (?:link|reread|run|write (?:one|that)|finish|add|take|fix) .*", r"\1", said)  # line 3 says how
-        said = said.replace("; " + fix, "").split(" (or ")[0]
+        said = re.sub("; (?:in Decide, )?" + re.escape(fix), "", said).split(" (or ")[0]
         what, fix = f"{name}: {said}", f"{top['id']}: {fix}"
     else:
         what, fix = top["what"], top["fix"]

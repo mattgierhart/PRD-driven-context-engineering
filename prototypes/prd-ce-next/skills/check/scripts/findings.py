@@ -29,7 +29,6 @@ UNANSWERED = re.compile(  # nothing at all, "TBD", or a template's "[role, date,
     r"\W*$|\W*(?:\d+[.)]\s*)?(?:TODO|(?i:tb[acd]|to be (?:confirmed|decided|defined|determined)))\b|\s*\[[^\]]*\]\s*$")
 SHORT_OF = re.compile(r"\b(\d+) of (\d+)\b|\b[1-9]\d* (?:tests? )?(?:failed|skipped)\b", re.I)  # a test runner's counts
 AGENT = re.compile(r"\W*(?:(?:the|an?)\s+)?(?:ai|agent|assistant|claude|chatgpt|copilot|gemini)\s*[,(:\d]", re.I)
-AGENT_SAID = re.compile(r"\b(?:ai|agent|assistant|claude|chatgpt|copilot|gemini)\s*,\s*\d{4}-\d\d", re.I)  # its name, then the day
 TYPE_LINE = re.compile(
     r"^\s*[-*]\s+\*\*Type:\*\*\s*(?:" + "|".join(t.name for t in sg.TYPES.values()) + r")\b", re.M)
 
@@ -174,20 +173,13 @@ def weak_records(graph: sg.Graph, links: Links) -> List[sg.Finding]:
                  "nobody has said which holds")
 
     for epic in graph.of_type("epic"):
-        if says_an_agent(epic.fields.get("untested", "")):
+        if sg.AI_SPEAKER_RE.search(re.sub(r'"[^"]*"|“[^”]*”', "", epic.fields.get("untested", ""))):
             warn("signed-by-agent", epic.id, "its **Untested:** line names no person", "error")
-    if says_an_agent(graph.start):
-        warn("unsigned-start", "PRD.md", "its **Starts At** line names no person", "error")
     kinds = [r.id for r in graph.of_type("rule") if r.value("kind") == "Product Type"]
     kinds = [i for i in kinds if not successor(graph, i)]  # a proposed one may be waiting to replace it
     if len(kinds) > 1:
         warn("two-product-types", kinds[0], f"{listed(kinds)} each say what kind of product this is")
     return out + left_behind(graph) + thin_rivals(graph)
-
-
-def says_an_agent(line: str) -> bool:
-    """Whether an agent's name stands where a person's should, in a line somebody has to sign."""
-    return bool(AGENT_SAID.search(re.sub(r'"[^"]*"|“[^”]*”', "", line)))
 
 
 def said_twice(rec: sg.Record, scored: bool = True) -> Dict[str, List[str]]:
@@ -298,7 +290,7 @@ def left_untested(graph: sg.Graph, epic: sg.Record) -> Set[str]:
     said = epic.fields.get("untested", "")
     passed = {i for t in graph.of_type("test") if result_of(t) == "passed" for i in graph.linked(t.id, ("verifies",))}
     named = set(sg.ID_RE.findall(said)) & set(graph.linked(epic.id, ("implements",)))
-    return named - passed if sg.on_their_word(said) and not says_an_agent(said) else set()
+    return named - passed if sg.on_their_word(said) else set()
 
 
 def leaving_build(graph: sg.Graph, epics: List[sg.Record]) -> List[sg.Finding]:

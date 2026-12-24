@@ -27,7 +27,7 @@ would use them, then writes each as a linked record. It proposes; it never decid
 
 Read only the one you need. They run in that order: a metric needs a value, a feature needs a metric and
 a value people want (Desire Tier 1 to 3), a journey needs features. Run what is missing first. If the
-ask fits none, say so and name the verb that owns it. Do not improvise a new method. Do not improvise a new method.
+ask fits none, say so and name the verb that owns it. Do not improvise a new method.
 
 **Is there enough to shape from?**
 

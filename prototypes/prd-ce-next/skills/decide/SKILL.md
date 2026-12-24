@@ -12,8 +12,8 @@ metadata:
 
 # Decide
 
-Work one choice through with the person: recommend, let them decide, record what it gives up and
-who said yes. Evidence belongs to Explore, features and metrics to Shape.
+Work one choice through: recommend, let the person decide, record what it gives up and who said yes.
+Evidence belongs to Explore, features and metrics to Shape.
 
 ## Pick a playbook
 
@@ -35,7 +35,7 @@ These need only the loop:
   was hit, write a new record, `informed-by` what changed. If a date came and nothing fired, move it.
 - **A choice already made.** Ask who made it, when, in what words, and which holds if an accepted rule
   disagrees. It stays `Proposed` until they confirm.
-- **A conflict.** Limit each record to its own scope, let one win, or merge both into a new rule.
+- **A conflict.** Limit each record to its own scope, let one win, or merge both.
 - **A risk to live with.** Can we reduce, avoid, or pass it on? If not, apply protocol section 3 and name
   any part it fails.
 - **A price, or a pivot beyond type or target.** Say its playbook is still to come, with no date. Run the
@@ -48,9 +48,10 @@ These need only the loop:
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for decide` from the project
    root, then `related "<topic>"`. Say what the graph knows and rules out. Revive a rejected option only on
    new evidence.
-2. **Pick.** Put the choice as one question. Ask which one person decides; never guess roles. Not here? It stays `Proposed`;
-   write them all of step 4's summary, and the question. Depth: **quick** (under 15 minutes, say what you skipped), **standard**
-   (default), **deep** (3/5 behind it, otherwise "blocked on research").
+2. **Pick.** Put the choice as one question. Ask which one person decides; until they give a role, write
+   "the person". Not here? It stays `Proposed`; their message carries step 4's whole summary and question,
+   `Proposed` records included. Depth: **quick** (15 minutes, say what you skipped), **standard** (default),
+   **deep** (3/5 behind it, otherwise "blocked on research").
 3. **Work.** Follow the playbook, one or two questions at a time. Once per choice, ask whatever the graph
    cannot answer:
    - What are the real options, doing nothing included, and what does each give up?
@@ -64,7 +65,7 @@ These need only the loop:
    wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, the likeliest
    named, yours marked. Never list them in the record: each becomes, or already is, the Review Trigger, a
    question for Explore after `Still missing:`, a limit for Shape in the Statement, or an accepted risk.
-   Tell them where each is now.
+   Tell them where, under each reason.
 4. **Write, check, ask.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    Reconcile with the rules on record, take the ID from `next-id`, write it `Proposed` with no score, run
    `check`, and fix every error. Show your pick, the other options, what it limits, how to
@@ -82,7 +83,7 @@ These need only the loop:
 
    **Replacing a rule?** Link it `supersedes`, run `related <old ID>`, and give each record built on it a
    call: still holds, redo, or drop ([targeting](playbooks/targeting.md), section 7).
-5. **Report.** Run `check` again; an error, or an accepted rule on rejected evidence, means asking again.
+5. **Report.** Run `check`; an error, or an accepted rule on rejected evidence, means asking again.
    Run `delta` (outside git, `--against <folder>`). Repeat or drop its lines:
 
 ```

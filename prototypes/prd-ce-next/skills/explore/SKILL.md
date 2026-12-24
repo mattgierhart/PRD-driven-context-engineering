@@ -42,8 +42,8 @@ Run these five steps every time, whatever the playbook.
    tests. Depth: **quick** (under 15 minutes, 3 to 5 records, confidence may stay 1/5, say which
    steps you skipped), **standard** (default), **deep** (research loops, cross-checks, and a 3/5
    floor where evidence exists, otherwise say "blocked on research").
-3. **Work.** Follow the playbook with the person. Ask its questions in order, one or two at a time.
-   Do the research moves yourself when you have web access. Quote sources verbatim and keep links.
+3. **Work.** Open the playbook before you reply, and follow it with the person. Ask its questions in
+   order, one or two at a time. Do the research moves yourself when you have web access. Quote sources verbatim and keep links.
 4. **Write.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    For each finding, reconcile it with existing records (new, strengthens, contradicts, same fact,
    or changed meaning), get IDs from `next-id CFD`, and write records with typed relationships,

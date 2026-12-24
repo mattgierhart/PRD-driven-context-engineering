@@ -7,6 +7,7 @@ New verbs are picked up by their folder; nothing here needs editing when one is 
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -120,3 +121,18 @@ def test_the_rules_catch_what_they_should():
     assert HOME_PATH.search("/home/" + "someone/x") and not HOME_PATH.search("the home page")
     with pytest.raises(AssertionError):
         split_frontmatter("---\nname: x\ndescription: Use: this\n---\nbody")
+
+
+def test_git_ignores_no_skill_file():
+    """A rule meant for build output once hid a whole skill, and `git add` said nothing."""
+    names = [p.relative_to(PLUGIN).as_posix() for p in (PLUGIN / "skills").rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+    names += [f"skills/{verb}/SKILL.md" for verb in ("explore", "shape", "decide", "build", "learn", "check")]
+    try:
+        inside = subprocess.run(["git", "rev-parse"], cwd=PLUGIN, capture_output=True).returncode == 0
+    except FileNotFoundError:
+        inside = False
+    if not inside:
+        pytest.skip("not in a git checkout")
+    out = subprocess.run(["git", "check-ignore", "--no-index", "--stdin"], cwd=PLUGIN, input="\n".join(names),
+                         capture_output=True, text=True).stdout
+    assert out == ""

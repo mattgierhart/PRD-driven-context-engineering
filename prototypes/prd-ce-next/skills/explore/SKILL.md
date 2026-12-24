@@ -35,7 +35,7 @@ If the graph is empty, start with problem-framing: the other playbooks need a cl
 Run these five steps every time, whatever the playbook.
 
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for explore` from the
-   project root. Read its gaps, the weakest claims and their Next Targets: they usually say what to explore.
+   project root. Read its gaps, what users said first, then the weakest claims and their Next Targets.
    Then run `related "<topic>"` on the key nouns of the ask (segment, pain, competitor). Tell the
    person in two or three lines what the graph already knows about it.
 2. **Pick.** Choose the playbook and the depth, state the goal in one line, and name the claim it
@@ -79,6 +79,8 @@ Leave out lines that do not apply, but never the first.
   (protocol section 1).
 - **Never pad.** Do not add links, duplicate records, or raise confidence to clear a score. If
   `check` says a claim is over-claimed, lower it or go get evidence.
+- **A contested claim that Explore wrote is yours to narrow:** a new one that `supersedes →` it, says who it
+  holds for, and answers each record against it. Say so before anything new rests on it.
 - **Ask before changing accepted records.** Proposed records are yours to edit; accepted ones,
   and the evidence under them, are the person's.
 

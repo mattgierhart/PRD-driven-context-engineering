@@ -116,7 +116,7 @@ only when the risk is very unlikely, a fix costs more than it is worth today, an
 Trigger and the person's words in `Decided By`.
 
 **Who writes what.** Write only your verb's rows; Check writes nothing. Hand over in a record: the next
-session sees files, not your report. Exceptions: a claim's score (section 5) and a status the person sets (8).
+session sees files, not your report. Exceptions: a claim's score (section 5), a status (8), a spec Build corrects.
 
 ## 4. Evidence tier and confidence
 

@@ -146,6 +146,7 @@ Fix first: record the missing rivals, or say why there are no more → Explore
 Weakest point: 2/5 on CFD-001, CFD-011, CFD-012
 
 For you to judge: an owner with one screen says updating is fine (CFD-006). Several screens only?
+Waiting for your yes or no: 9 of 12.
 Nothing was changed.
 ```
 
@@ -160,7 +161,7 @@ interviews and eleven reviews. Look again mid-January."
 - **Status:** Proposed
 - **Source:** Gate review with the founder, 2026-12-14
 - **Reversibility:** Easy
-- **Review Trigger:** 2027-01-15, or the first owner who names another rival
+- **Review Trigger:** 2027-01-15, or the first owner who names another rival (suggested)
 
 ### Statement
 
@@ -170,7 +171,7 @@ eleven reviews named one. Losing a week beats waiting.
 ### Options
 
 - **Go on now (the founder's choice).** Gives up seeing the whole field.
-- **Finish the landscape first.** Gives up a week.
+- **Finish the landscape first.** Gives up starting now.
 
 ### Relationships
 
@@ -178,5 +179,3 @@ eleven reviews named one. Losing a week beats waiting.
 ```
 
 Their words, for `Decided By`: Founder, 2026-12-14: "Go. I'd rather lose a week than wait."
-
-It stays a WARN until Explore fills the gap.

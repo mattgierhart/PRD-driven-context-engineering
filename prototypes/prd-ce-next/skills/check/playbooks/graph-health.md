@@ -31,7 +31,7 @@ after many new records. Numbers marked * are working numbers, uncalibrated.
 Structure first, then meaning, then confidence: a broken link makes the confidence number wrong too.
 
 1. **"What do you need these records for right now?"** Clean that part. The rest can wait.
-2. **For each orphan: "What informed this? What will it inform?"** No answer to either: propose rejecting it.
+2. **For each orphan: "What informed this? What will it inform?"** No answer to either: propose rejecting it, unless it is evidence.
 3. **For each look-alike: "Does an existing record already say this?"**
 4. **For each conflict: "Where does each one hold, and which wins where they overlap?"**
 5. **For each over-claim or stale target: "What's the highest evidence supporting this right now? What
@@ -54,10 +54,10 @@ The script prints a fix and a verb for every finding. These need more:
 |---------|---------------|------------|
 | Text no script could read | A record nobody can see | Repair it first; it may change every other finding |
 | Unknown link word | An older link word | `driven-by` is now `informed-by` or `constrains`; `uses` is `requires` or `depends-on`; `validated-by` is `verifies`, written from the test |
-| Orphan | Newly added, or nobody needed it | New ones may stand for now. Otherwise link it, or reject it |
+| Orphan | Newly added, or nobody needed it | New ones may stand for now. Otherwise link it, or reject it (never evidence) |
 | Rests on a retired record | The ground moved, the record did not | Reread it against what replaced the old record, change what no longer holds, then link the new one; if nothing replaced it, take the link out, and rescore it if it is a claim |
 | No link to the Target rule | Written before that rule | Read it against the rule, change what does not fit, then link it |
-| Replaced, but still active | The new record is accepted and the old one is still active | Set the old one to Superseded. If the new one is only Proposed, leave both |
+| Replaced, but still active | The new record is accepted and the old one is still active | Set the old one to Superseded. If only the old one is accepted, leave both |
 | Conflict | Two records, no stated scope | See section 5 |
 | Stale Next Target | The work never happened | Do the work, change the target, or drop the claim |
 | Next Target already met | Good news nobody wrote down | Ask whether to raise the claim. Explore or Learn writes it |
@@ -117,7 +117,7 @@ passed, ask first: "Did we run this test?"
 | Padding | One insight split into five thin records; links between things that are not related | "Raise evidence tier, not entry volume" |
 | One source counted twice | Three records, all from the same call | Count people, not records. The script does not |
 | Lowering a number to get green | "Just make it 2/5 so it passes" | Lower it because that is what the evidence earns, and say so |
-| Linking to clear a warning | "Point it at something", "just link the new target" | Read the record first. If no link is true, reject it |
+| Linking to clear a warning | "Point it at something", "just link the new target" | Read the record first. If no link is true, leave the warning |
 | Replacing a claim, losing the evidence against it | "I rewrote it, so that's sorted" | Link that evidence, or say why it no longer applies |
 
 Before you praise a cleaner graph, ask whether the evidence got better or the list only got shorter:

@@ -14,7 +14,7 @@
 - **Measured By:** The founder, from the publish log, weekly
 - **Baseline:** 90, for six screens at two sites (CFD-004)
 - **Target:** Under 5, the bet in CFD-012
-- **Window:** First 30 days of the pilot, median
+- **Window:** First 30 days of the pilot, to 2027-03-02, median
 - **Kill Threshold:** Over 30 on day 30, then fix publishing first. Free slides take 30 (5 minutes, CFD-006, × 6 screens)
 - **Feeds Decision:** Add dayparts, or fix publishing
 

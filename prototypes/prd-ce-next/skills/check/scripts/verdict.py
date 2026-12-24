@@ -382,7 +382,8 @@ FIXES = {  # what to do about each rule, in one line. Line 2 of the output says 
     "evidence-left-behind": "bring that evidence back, or write down why it no longer applies",
     "conflict": "say where each one holds and take the link out, or let one win",
     "two-product-types": "keep one, or say which replaces the other",
-    "rests-on-retired": "reread it against what replaced the old record, change what no longer holds, then link the new one",
+    "rests-on-retired": "reread it against what replaced the old record, change what no longer holds, then link the new one; "
+                        "if nothing replaced it, take the link out and rescore it",
     "no-target-link": "read it against the Target rule, change what does not fit, then link the rule with `designed-for →`",
     "still-active": "set the old one to Superseded",
     "unsigned-acceptance": "ask who decided, when, and in what words; if nobody did, set it back to Proposed",

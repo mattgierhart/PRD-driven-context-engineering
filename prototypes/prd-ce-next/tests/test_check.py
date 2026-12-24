@@ -641,7 +641,8 @@ def pivot(**changes) -> dict:
                   graph=change("BR-002", Status="Superseded"), **changes)
 
 
-REREAD = "reread it against what replaced the old record, change what no longer holds, then link the new one"
+REREAD = ("reread it against what replaced the old record, change what no longer holds, then link the new one; "
+          "if nothing replaced it, take the link out and rescore it")
 
 
 @needs_rule("rests-on-retired")

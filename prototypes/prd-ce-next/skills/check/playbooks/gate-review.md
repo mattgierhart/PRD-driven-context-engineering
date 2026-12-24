@@ -50,8 +50,8 @@ Never ask "would you pay?". Ask what they pay today.
 | **Learn** | Every epic in Testing or Complete, and the tests on its specs | An epic in Testing or Complete, with a passing test |
 | **Explore** | Every feedback, reading, opportunity, lesson and metric | A feedback, reading, opportunity or lesson record |
 
-- **Each move also needs what the earlier ones needed.** Missing is a BLOCK, except a Landscape: a WARN,
-  for Decide and Shape.
+- **Each move also needs what the earlier ones needed.** A missing record is a BLOCK. Only a missing
+  Landscape is a WARN, and only for Decide and Shape.
 - **What those records rest on comes in too**, with the evidence against it, and always the Product Type
   and Target rules.
 - **Errors elsewhere do not count.** Name each under "Left out". If one is about this choice, say it first.
@@ -104,12 +104,12 @@ Read the records against the rows for this move.
 
 ## 6. When they want to go on anyway
 
-"Minor stuff, go ahead." They can, and the word stays. After an error, say what later work will rest on. If
+"Minor stuff, go ahead." They can, and the verdict does not change. After an error, say what later work will rest on. If
 records are missing there is nothing to go on with, so give the shortest path.
 
 It is an accepted risk only if it is genuinely very unlikely, the fix costs more than it is worth today, a
-date, number or event says when to look again, and a person decided it, in their own words, not by
-accident. Otherwise it is a gap. It becomes a Rule, Kind Policy, in Decide. The script then lists it last
+date, number or event says when to look again, and a person chose it on purpose, in their own
+words. Otherwise it is a gap. It becomes a Rule, Kind Policy, in Decide. The script then lists it last
 until that date: say "you accepted this on <date>" and move on.
 
 <!-- MATT: may they go on after a BLOCK? And a risk you were glad you wrote down -->

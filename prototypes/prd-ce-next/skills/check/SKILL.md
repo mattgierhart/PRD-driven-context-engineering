@@ -60,8 +60,8 @@ Left out: <errors outside the move, by record; an old readiness report>
 Nothing was changed.
 ```
 
-Leave out a line of the second half that has nothing in it, but never the last. A tired reader stops
-after line 3. On a move to Build, line 1 also says how many of the features the person has accepted.
+In the second half, leave out empty lines, but keep the last. A tired reader stops
+after line 3. On a move to Build, line 1 also says how many features the person has accepted, unless it is all.
 
 ## Ground rules
 
@@ -74,7 +74,7 @@ after line 3. On a move to Build, line 1 also says how many of the features the 
 - **WARN means not yet.** They fix it, or accept the named risk in their own words. It stays WARN.
 - **Each fix goes to the verb that writes the record.** The script names it. A conflict or an accepted
   risk goes to Decide, contested evidence to Explore.
-- **Never edit a record to clear a finding.** Name only a fix that would be right without a check: a true
+- **Never edit a record to clear a finding.** Name only a fix you would make if there were no check: a true
   link, the score the evidence earns. Never a made-up link, a copy, or vaguer wording.
 - **No score.** If they ask for one, give the word, how many things to fix, and the weakest point. The
   readiness report's number is not Check's.

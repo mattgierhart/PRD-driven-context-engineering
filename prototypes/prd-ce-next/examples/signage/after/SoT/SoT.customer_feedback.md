@@ -13,7 +13,7 @@ template_state: active
 
 - **Type:** Problem
 - **Status:** Accepted
-- **Confidence:** 2/5 (two public observations, no interviews yet)
+- **Confidence:** 2/5 (two public observations and two interviews; a third owner disagrees)
 - **Next Target:** Would move to 3/5 if three in-segment owners describe a specific recent update
 - **Source:** Desk research, 2026-12-02 (CFD-002, CFD-003)
 - **Who:** Cafés, gyms, and shops with 1 to 10 screens and no IT staff
@@ -257,7 +257,7 @@ no option sized for them.
 
 ### Relationships
 
-- `informed-by → CFD-001`
+- `derived-from → CFD-001`
 - `supported-by → CFD-003, CFD-007, CFD-009`
 
 ## CFD-012 | We can beat Chainboard on time to update for venues with 3 to 10 screens

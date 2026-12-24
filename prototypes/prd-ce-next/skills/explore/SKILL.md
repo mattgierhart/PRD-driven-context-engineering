@@ -71,7 +71,7 @@ the app's choice prompt (protocol section 8), so that accepting takes one tap. A
 - **Never invent evidence.** No made-up quotes, numbers, sources, or interviewees. An honest 1/5
   beats an invented 4/5, because every later decision reads it. Mark the gap instead.
 - **Speculation is not evidence.** "Users probably want…" is tier 5. Put it in the report as a
-  question. Do not write a record.
+  question. Do not write an evidence record.
 - **Past behavior over opinion.** What people did last time outranks what they say they would do.
   Compliments and feature requests are not validation.
 - **The graph, not a document.** Do not write reports, summaries, or session notes into `SoT/`.

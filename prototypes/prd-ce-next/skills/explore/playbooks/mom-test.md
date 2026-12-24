@@ -45,7 +45,7 @@ Rewrite every hypothetical into a past-behavior question:
 | "How do you feel about X?" | "Tell me about the last time X came up at work." |
 
 Pick interviewees inside the target segment. Out-of-segment conversations are useful context but
-weigh less; note `in segment: no` on the record.
+weigh less. On the record, note `in segment:` yes, no, or which part nobody asked about.
 
 ## 3. Run: what to do in the room
 
@@ -69,6 +69,8 @@ Memory decays fast. Write the Interview record the same day, from notes or a tra
 person hands you a transcript or notes, write the record from them; never fill gaps from memory or
 imagination. Capture: verbatim quotes, each specific past instance with when, what, and cost, the
 workarounds and what they spend on them, and the bad data inventory (even when empty).
+
+If facts are missing, ask for the one or two that could move the score. Note the rest as not captured.
 
 ## 5. Score each interview
 
@@ -116,8 +118,10 @@ and say in it which one: "the founder talked for half the call".
   use a first name or a code, never contact details), `Evidence Tier`, `Confidence` with basis,
   `Next Target`, a `### Statement` of the specific past instances, `### Evidence` with quotes,
   `### Bad Data` (compliments, fluff, ideas with the job underneath), and relationships:
-  `supports →` or `contradicts →` the claim under test, `informs →` the persona if one exists.
+  `supports →` or `contradicts →` the claim under test, and `informs →` a persona only when this person
+  fits it. If they do not, say so.
 - **When the graph already holds this story second-hand,** say from the founder on the day before, the
   Interview `supersedes →` that record (protocol section 7, case 5).
 - **A `Pattern` claim** when three or more interviews share a specific behavior.
-- **Do not raise the claim under test** past what `check` says its evidence earns.
+- **Do not raise the claim under test** past what `check` says its evidence earns. If the claim's own words
+  are now out of date ("no interviews yet"), quote the line and offer the new one.

@@ -25,8 +25,7 @@ Numbers marked † are working numbers, uncalibrated: no source stands behind th
   covers them all. Asked about one feature? Only that.
 - **A feature with no `### Done When`** goes to Shape first. Fill it in yourself and you are setting your own
   exam.
-- A spec that is still `Proposed` is fine. Writing its test is the cheapest way to find out what it leaves
-  out.
+- A spec that is still `Proposed` is fine.
 
 ## 2. Questions, in order
 
@@ -44,10 +43,10 @@ What the spec says comes before any scenario, because a scenario written first h
 6. **"Can a machine check this, or does it need a person or real hardware? Who, and when?"**
 7. **"Does a metric depend on something this epic must write down?"** Then one test proves it is written, or
    nobody can ever read that metric.
-8. To the person, last, and once: **"These are the checks that will tell us it is done. Is anything missing
+8. To the person, once, when no gap is open: **"These are the checks that will tell us it is done. Is anything missing
    that would make you say it is not?"**
 
-Bring the gaps as one list, options to tap. Each holds up only its own slice.
+Bring the gaps as one list, options to tap, your pick first. Each holds up only its own slice.
 
 <!-- MATT: what you always check by hand before you let a real user near it -->
 
@@ -80,7 +79,7 @@ Bring the gaps as one list, options to tap. Each holds up only its own slice.
 | "An error is shown" | "At the limit of 5 reports she tries a sixth. The screen says "Upgrade to create more reports", the Create button is off, and an Upgrade button shows" |
 | "bcrypt.hash called with 12 rounds" | "The stored password is not the one she typed" |
 
-The last weak test breaks when somebody changes the hashing library. Test behavior, not implementation.
+Test behavior, not implementation.
 
 **A smuggled test looks good and is not.** From the fictional project below:
 
@@ -92,7 +91,7 @@ No record mentions a badge or 30 seconds. The test encodes requirements nobody r
 the spec, where the person sees them, or they come out of the test.
 
 **If you cannot write it precisely, do not write a vague one and move on.** Name the ID that is unclear and
-the readings it allows, log an `AMBIGUITY` in the epic, and ask. A test you cannot write precisely is worth
+the readings it allows, log an `AMBIGUITY` in the epic, say in the `Then` that it is open, and ask. A test you cannot write precisely is worth
 more as a flagged gap than a test you write by guessing.
 
 <!-- MATT: a time when writing the test first showed that nobody had understood the feature. Only if real -->
@@ -131,7 +130,7 @@ Good looks like: a stranger could set up each Given, and would agree on whether 
 
 - **One `Test` per check,** `Proposed`, with `**Result:** Not run` and `verifies →` its spec. The title says
   what a person sees, not which part of the code runs.
-- **In the epic:** the TEST IDs beside the slice they finish, and a row for each gap.
+- **In the epic:** Session State, the TEST IDs beside the slice they finish, and a row for each gap.
 - **Hand-offs:** a missing line, detail or edge case to Shape, a missing limit to Decide. The spec changes
   first, always, on the person's yes.
 - **Nothing to write** when a test on record already covers it.

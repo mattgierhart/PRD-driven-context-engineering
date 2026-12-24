@@ -50,6 +50,7 @@ Rules `check` applies (names and severities are stable; RULES below is the same 
   warn   unresolved-link        a typed link points at a record that does not exist
   warn   template-flag          a file with records still says template_state: uninitialized
   warn   next-target            evidence or a claim below 5/5 with no Next Target
+  warn   other-file             the project profile keeps this prefix in another file
   warn   missing-tier           an evidence record has no Evidence Tier
   warn   orphan-evidence        an evidence record links to nothing
   warn   interview-goal         an Interview has no Goal
@@ -349,7 +350,7 @@ RULES = {
     "reading-without-metric": "error", "complete-untested": "error",
     "unreadable-heading": "warn", "unclosed-block": "warn", "unknown-type": "warn",
     "unread-link": "warn", "unresolved-link": "warn", "template-flag": "warn", "next-target": "warn",
-    "missing-tier": "warn", "orphan-evidence": "warn", "interview-goal": "warn",
+    "other-file": "warn", "missing-tier": "warn", "orphan-evidence": "warn", "interview-goal": "warn",
     "bad-data-inventory": "warn", "competitor-category": "warn", "problem-elements": "warn",
     "landscape-quota": "warn", "unsupported-claim": "warn", "expected-field": "warn",
     "expected-link": "warn", "table-stakes-p0": "warn", "scope-bloat": "warn",
@@ -1290,6 +1291,10 @@ def check_graph(graph: Graph, scope: Optional[Set[str]] = None) -> List[Finding]
             else:
                 add("unknown-type", rid, f"`{rec.fields['type']}` is not a type in the protocol, so its "
                     "type checks did not run")
+        home = id_home(graph, rec.prefix) if rec.new_form and graph.owners.get(rec.prefix) else None
+        if home and rec.type != "epic" and rec.file != home:
+            add("other-file", rid, f"written in {rec.file}, but this project keeps its {rec.prefix} records in {home}; "
+                "move it there")
         if rec.spec:
             check_type(graph, rec, add)
             if rec.type in EXPLORE_TYPES:

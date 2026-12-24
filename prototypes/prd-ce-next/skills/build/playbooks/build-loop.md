@@ -27,7 +27,7 @@ Numbers marked † are working numbers, uncalibrated: no source stands behind th
    and UJ-003". If you cannot, go to [test-planning](test-planning.md).
 4. Before the first code of a session, read [behavioral-examples](../references/behavioral-examples.md). It is
    older: its API and DBT IDs are your FEA, UJ and BR IDs, and its `@tests` is our `@verifies`. Where they
-   differ, this page wins: on an `AMBIGUITY`, write no code.
+   differ, this page wins: on an `AMBIGUITY`, write no code, tick no box.
 
 **A spike has no TEST:** its goal is its question. Answer it with throwaway code, or ask who can try it. Tick
 the box with the answer and date, delete the code, and take a "no" to the person.
@@ -38,18 +38,18 @@ the box with the answer and date, delete the code, and take a "no" to the person
    verifiable outcome. One passing test beats three half-built features.
 2. **Look up. "Does the spec give every value this test asserts?"** Names, messages, limits and error codes
    come from the records, never from you. None there? Section 3.
-3. **Red. "Did it fail for the reason I expected?"** Write the test and run it. The wrong reason proves
-   nothing.
+3. **Red. "Did it fail for the reason I expected?"** Write the test and run it.
 4. **Green. "Does any test ask for this line?"** Write the minimum code, literally: what makes this one test
    go green. No extra validation, no extra error handling, no service layer, unless a test requires it. This
    feels uncomfortable. That is correct.
 5. **Tidy. "Did I touch anything outside this slice?"** Refactor only code you just wrote. No abstraction
    until it has 3 concrete uses†.
 6. **Tag. "Which ID does this serve?"** Section 4.
-7. **Record.** Run every test, not only the new one. Tick the slice when all its tests pass. A `Manual` one
+7. **Record.** Run every test, not only the new one. A test is `Passing` only if its code checks the whole
+   `Then`. Tick the slice when all its tests pass. A `Manual` one
    left? The box stays open: say who must run it.
 8. **Save, say one line, go on.** Session State first (section 5). Then: "Slice 3 of 4: one change reaches
-   six screens. TEST-002 and TEST-003 pass. Next: a screen that was offline." Do not wait.
+   six screens. TEST-002 and TEST-003 pass. Next: a screen that was offline."
 
 **Stop only for:**
 
@@ -94,8 +94,7 @@ move the tags and links.
 
 ## 5. Save as you go
 
-After every slice, and before any stop, rewrite all four fields: a session can end without warning. It is a
-summary, not a log.
+After every slice, and before any stop, rewrite all four fields: a session can end without warning.
 
 | Field | Good (a made-up project) | Bad |
 |-------|------|-----|

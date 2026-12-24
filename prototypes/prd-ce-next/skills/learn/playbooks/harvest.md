@@ -133,10 +133,10 @@ Keep the notes behind any lesson, and any note a record quotes: they are the onl
   taught it, and lives under `LL`.
 - **The hand-offs,** one paste-ready line per verb, with the date and the words.
 - **One line of count in the report:** "5 notes read: 3 records, 1 hand-off, 4 can go."
-- **Then ask, once.** Show each new record in a line and use the app's choice prompt (protocol section 8). Any yes
-  accepts the records you showed, never a decision found in the notes: ask for none here. If they cannot answer now, all of it stays
-  `Proposed`, with the question in the report.
-- **For next time:** ask whoever takes the notes to mark "keep" beside a line while they work.
+- **Then ask, once.** Show each new record in a line, none at tier 5, and use the app's choice prompt (protocol
+  section 8). Any yes accepts the records you showed, never a decision found in the notes: ask about that only
+  in its hand-off line. No answer? All stays `Proposed`, with this question in the report.
+- **For next time:** ask whoever takes the notes to mark "keep" beside a line.
 
 ## 9. Worked example
 

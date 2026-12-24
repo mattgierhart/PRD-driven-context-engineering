@@ -44,11 +44,11 @@ so and name the verb that owns it.
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for learn` from the project
    root, then `related "<noun>"`, singular, on the people and things in the ask. Tell the person in two
    lines what we said would happen. Outside git, copy the project first.
-2. **Pick.** Choose playbook and depth; state the goal in one line. **Quick:** one message or one
+2. **Pick.** Choose playbook and depth; state the goal in one line. **Quick:** one message or
    number, two questions; say what you skipped. **Standard** (default): a week's feedback, or one metric with
    its split. **Deep:** the whole pilot or epic.
 3. **Work.** Ask the playbook's questions in order, two at a time, five in a sitting, and only those the
-   graph and the message cannot answer. Nobody there, or no answer? Log what you have, list the questions.
+   graph and the message cannot answer. Nobody there, or no answer? Log what you have, list those questions.
 4. **Write.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session. Reconcile
    with existing records, get IDs from `next-id` (`CFD` or `LL`), and write `Proposed` records with typed
    links. Only the person's yes changes that status.
@@ -58,19 +58,20 @@ so and name the verb that owns it.
 ```
 Harm: <stop it now, whom to warn, words to send>
 Learned: <the answer to what they asked, one to three plain sentences, bad news first, no IDs>
-Against target: <metric ID>: <count>, <Met | Short | Kill threshold hit | Too early>
+Against target: <metric ID, `Proposed` if it is>: <count>, <Met | Short | Kill threshold hit | Too early>
 Graph delta: +N records, +M links
 Held: <claims' titles> · Did not hold: <broken claims' titles>
-Needs: <need>, <how many different people>, <IDs>
+Needs: <need>, <metric or none>, <how many different people>, <IDs>
 Waiting for an answer: <how many users, since when>
 Not enough evidence to say: <one line each>
 Awaiting your review: <proposed IDs>
-Next: <one concrete action, with a date>
+Next: <one dated action>
 Hand-offs: <what Explore should find out, Shape change, Decide settle, Build fix>
 ```
 
-Leave out empty lines, never `Learned`. It opens with a kill threshold that was hit. Other drafts go below. If
-records await review, end with the app's choice prompt (protocol section 8); any yes counts. If they cannot answer now, leave the question in the report.
+Leave out empty lines, never `Learned`. It opens with a kill threshold that was hit. Other drafts go below.
+If records await review, end with the app's choice prompt (protocol section 8); any yes counts. No answer
+now? It stays in the report.
 
 ## Ground rules
 

@@ -320,7 +320,7 @@ def test_a_yes_is_one_tap_and_nobody_waits_for_it():
     """Rulings 135 and 136. The prompt needs no permission, and listing the tool could answer it for them."""
     front = flat(read(FRONT))
     assert "end with the app's choice prompt (protocol section 8); any yes counts." in front
-    assert "If they cannot answer now, leave the question in the report." in front
+    assert "No answer now? It stays in the report." in front
     assert "AskUserQuestion" not in read(FRONT).split("\n---\n")[0]
     for name in ("feedback-loop", "harvest", "continuous-discovery"):
         text = play(name)
@@ -537,7 +537,7 @@ def test_the_front_door_looks_for_harm_and_then_bad_news_first():
 
 @pytest.mark.parametrize("words", [
     "Harm: <stop it now, whom to warn, words to send> Learned: <", "It opens with a kill threshold that was hit.", "**A cause is a guess**",
-    "five in a sitting", "Nobody there, or no answer? Log what you have, list the questions.",
+    "five in a sitting", "Nobody there, or no answer? Log what you have, list those questions.",
     "An investor or a happy update gets it first too, never left out;",
     "**Bad news first, unsoftened.**", "**Nobody moves the line afterwards,**", "**One voice is one voice,**",
     "**Never invent evidence.**", "**Earned is a limit, not an instruction.**", "never a feature",

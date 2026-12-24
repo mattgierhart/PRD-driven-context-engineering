@@ -25,8 +25,10 @@ Before drafting anything, fill this table from `orient`, `related`, and what the
 | Why now? | | |
 | What is impossible today? | | |
 
-- Two or more elements must be **Validated** before you draft the problem statement.
-- Three or more **Missing** means research first (section 3). Say so; do not draft around holes.
+- **Fewer than two Validated:** save the idea anyway, as one `Problem` at 1/5 in the person's words, with
+  `Missing` in each empty field. Say it is untested. Interviews need a claim to test.
+- **Three or more Missing:** the next step is research (section 3), not a better sentence. Never fill a hole
+  with a guess, in the record or in your reply.
 - "Validated" means an evidence record backs it. The person's conviction is a hypothesis.
 
 ## 2. Questions to ask, in order

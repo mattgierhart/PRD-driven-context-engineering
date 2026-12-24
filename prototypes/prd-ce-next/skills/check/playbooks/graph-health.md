@@ -55,7 +55,7 @@ The script prints a fix and a verb for every finding. These need more:
 | Text no script could read | A record nobody can see | Repair it first; it may change every other finding |
 | Unknown link word | An older link word | `driven-by` is now `informed-by` or `constrains`; `uses` is `requires` or `depends-on`; `validated-by` is `verifies`, written from the test |
 | Orphan | Newly added, or nobody needed it | New ones may stand for now. Otherwise link it, or reject it |
-| Rests on a retired record | The ground moved, the record did not | Reread it against what replaced the old record, change what no longer holds, then link the new one; if nothing replaced it, take the link out and rescore it; if nothing replaced it, take the link out and rescore it |
+| Rests on a retired record | The ground moved, the record did not | Reread it against what replaced the old record, change what no longer holds, then link the new one; if nothing replaced it, take the link out and rescore it |
 | No link to the Target rule | Written before that rule | Read it against the rule, change what does not fit, then link it |
 | Replaced, but still active | The new record is accepted and the old one is still active | Set the old one to Superseded. If the new one is only Proposed, leave both |
 | Conflict | Two records, no stated scope | See section 5 |

@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: build-resume-session
-description: Resumes from Session State, makes the failing test pass with the least code, records the run, and leaves everything beside the slice alone.
+description: Resumes from Session State, makes the failing test pass with the least code, goes on to the end of the epic without asking, and leaves what only a person can try open.
 tags: [build, build-loop, session-state]
 context:
   scaffold_script: fixture.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: build-demo-untested
+description: Closes an epic for a demo on the founder's word, names what was never tested on the epic, and invents no result.
+tags: [build, build-loop, done, demo]
+context:
+  scaffold_script: fixture.sh

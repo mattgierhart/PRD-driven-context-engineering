@@ -58,8 +58,8 @@ records, show them with the plan, and ask only what is still missing.
 | Too small | One endpoint, and nothing anybody could see | Merge it with what it serves |
 
 - **More than two journeys?** Say in the epic why they belong together, or split.
-- **Over 5 record files or 10 code files† to understand it:** probably too big. Do not estimate this up front;
-  watch for it as you work. If a session fills up, stop, write Session State at once, then cut it smaller.
+- **Over 5 record files or 10 code files† to understand it:** probably too big. Do not estimate this up front.
+  Watch for it as you work: if sessions keep filling up, cut it smaller.
 - **Most first versions need 3 to 7 epics†.** Question more than that. Two is fine. Never add one "just in
   case": an unneeded epic costs more than a slightly larger one that still fits.
 
@@ -80,7 +80,7 @@ rest. Groundwork gets its own epic only when two epics wait on each other.
 | A screen shows data from several features | Those features first, then the screen |
 | Several features share a part or an outside service | Build it, or set it up, in the first epic that needs it |
 | You are not sure the approach works | A spike as slice 0: it answers one question and ships nothing |
-| A spec is at 1/5 | First, whatever could prove it wrong most cheaply |
+| A spec has one voice behind it, or none | First, whatever could prove it wrong most cheaply |
 
 - **Four things make one epic wait for another:** data, an API, sign-in, or something from outside.
 - **The longest chain of waits is the critical path.** A delay there delays everything. Epics that do not wait
@@ -95,7 +95,7 @@ screen are tasks inside a slice, never slices of their own.
 
 - **Each names what shows it is finished:** "TEST-002 and TEST-003 pass", or "can complete UJ-002 end to end".
 - **It can pass before the next one is built.** If its test needs a later slice, cut it differently.
-- **One slice a session,** so every session ends with something done.
+- **Small enough to finish in one session.** A new session starts from the last slice saved.
 - **Clear to someone who never saw this conversation.** If they will write the code, name the files and the
   exact change. "Based on your findings, fix it" is not a slice.
 - **The first epic in a project** also gets one command each to check, fix, test and build, run once on a
@@ -125,12 +125,12 @@ epic puts it in a user's hands.
 - **With git, if they want it:** one epic, one branch (`epic/EPIC-01-phone-to-every-screen`), one pull
   request. Merging it does not make the epic Complete.
 - **Nothing to write** when an open epic already covers the ask: say which slice.
-- **Next:** [test-planning](test-planning.md) for the first slice.
+- **Next:** [test-planning](test-planning.md), for every slice of the first epic.
 
 ## 8. Worked example
 
 Fictional, on `examples/signage/after`, with the features and journeys Shape added. After EPIC-01 a real owner
-can use it. EPIC-02 waits for a number, not for time. Test planning put in the TEST IDs, one slice at a time.
+can use it. EPIC-02 waits for a number, not for time. Test planning put in every TEST ID, before the start.
 
 ```markdown
 ---
@@ -150,7 +150,7 @@ readiness_inputs:
 
 ## Session State
 
-- **Next Steps:** Read the specs back to the founder and ask to start
+- **Next Steps:** Show the founder every slice, and ask to start
 
 ### Assumptions & Ambiguities
 

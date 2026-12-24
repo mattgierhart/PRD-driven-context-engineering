@@ -6,7 +6,6 @@
 
 - **Type:** Metric
 - **Status:** Proposed
-- **Confidence:** 2/5 (target from CFD-012; the baseline is one owner)
 - **Source:** Shape session, 2026-12-16
 - **Definition:** Minutes from the first change to the last screen showing it, travel included
 - **Metric Tier:** 2
@@ -27,7 +26,6 @@
 
 - **Type:** Metric
 - **Status:** Proposed
-- **Confidence:** 1/5 (nobody has been asked to pay)
 - **Source:** Shape session, 2026-12-16
 - **Definition:** Owners who agree to a paid pilot, out of the ten asked
 - **Metric Tier:** 1

@@ -8,8 +8,6 @@
 - **Priority:** P0
 - **Status:** Accepted
 - **Decided By:** Founder, 2027-01-05: "Yes to the publishing one, log and all."
-- **Confidence:** 2/5 (rests on CFD-012 and CFD-013)
-- **Next Target:** Would move to 3/5 if three owners describe a recent change they needed on every screen at once
 - **Source:** Shape session, 2026-12-16
 
 ### Statement
@@ -36,13 +34,11 @@ stick cannot do that (CFD-009).
 - **Class:** Parity
 - **Priority:** P1
 - **Status:** Proposed
-- **Confidence:** 1/5 (CFD-001 names it as impossible today and Chainboard sells it, CFD-007; no owner has asked)
-- **Next Target:** Would move to 2/5 if two owners describe the last time they swapped menus during the day
 - **Source:** Shape session, 2026-12-16
 
 ### Statement
 
-The owner sets the time each menu starts, and every screen changes by itself.
+The owner sets the time each menu starts, and every screen changes by itself. No owner has asked for it yet.
 
 ### Done When
 
@@ -60,8 +56,6 @@ The owner sets the time each menu starts, and every screen changes by itself.
 - **Priority:** P1
 - **Status:** Accepted
 - **Decided By:** Founder, 2027-01-05: "Keep the last menu up. Yes, even on one owner's word."
-- **Confidence:** 1/5 (one owner pays so the screens don't lie; nobody has reported a dropped screen)
-- **Next Target:** Would move to 2/5 if two owners describe a screen that went dark
 - **Source:** Shape session, 2026-12-16
 
 ### Statement
@@ -85,8 +79,6 @@ catch: it can keep an old price up, so the phone must say which screens are behi
 - **Priority:** P0
 - **Status:** Accepted
 - **Decided By:** Founder, 2027-01-05: "No pairing, no pilot. Yes, and tell her when the code is wrong."
-- **Confidence:** 1/5 (no evidence of its own)
-- **Next Target:** Would move to 2/5 if two owners pair a screen without help
 - **Source:** Shape session, 2026-12-17
 
 ### Statement

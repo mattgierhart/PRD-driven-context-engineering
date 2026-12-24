@@ -6,8 +6,6 @@
 
 - **Type:** Persona
 - **Status:** Proposed
-- **Confidence:** 1/5 (one interview)
-- **Next Target:** Would move to 2/5 if a second interview confirms the role and screen count
 - **Source:** Founder conversation, 2026-12-01; Shape session, 2026-12-17
 - **Today:** Walks USB sticks to six screens at two cafés every Monday, 90 minutes (CFD-004)
 - **Uses or Pays:** Does every update herself (CFD-004); that she also pays is assumed
@@ -29,7 +27,6 @@ three and ten screens across sites.
 - **Kind:** Core
 - **Status:** Accepted
 - **Decided By:** Founder, 2027-01-05: "Yes. That is the round we are replacing."
-- **Confidence:** 2/5 (rests on CFD-012 and CFD-013; nobody has walked it)
 - **Source:** Shape session, 2026-12-17
 - **Trigger:** A price changes before the café opens (assumed: CFD-004 gives no reason or hour)
 - **Value Moment:** Her phone shows the new price live on all six screens
@@ -60,7 +57,6 @@ three and ten screens across sites.
 - **Kind:** Onboarding
 - **Status:** Accepted
 - **Decided By:** Founder, 2027-01-05: "Yes, if she can do it alone."
-- **Confidence:** 1/5 (assumed: nobody has described setting up a screen)
 - **Source:** Shape session, 2026-12-17
 - **Trigger:** She buys a stick for a new screen (assumed)
 - **Value Moment:** That screen shows today's menu
@@ -87,7 +83,6 @@ three and ten screens across sites.
 - **Kind:** Recovery
 - **Status:** Accepted
 - **Decided By:** Founder, 2027-01-05: "Yes. It is a guess, but build it."
-- **Confidence:** 1/5 (assumed: nobody has described a screen dropping out)
 - **Source:** Shape session, 2026-12-17
 - **Trigger:** A stick loses the wifi (assumed)
 - **Value Moment:** Her phone shows no screen behind
@@ -115,7 +110,6 @@ three and ten screens across sites.
 - **Type:** Journey
 - **Kind:** Power User
 - **Status:** Proposed
-- **Confidence:** 1/5 (assumed: CFD-001 names it as impossible today; no owner has described it)
 - **Source:** Shape session, 2026-12-17
 - **Trigger:** She writes a lunch menu that replaces breakfast at 11:00 (assumed)
 - **Value Moment:** Every screen shows lunch, and she has touched none of them

@@ -8,7 +8,9 @@ The protocol's checks in general are tested in test_graph_types.py and test_sot_
 from __future__ import annotations
 
 import hashlib
+import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -486,9 +488,13 @@ def test_the_front_door_holds_the_two_asks():
     door = flat(TEXT["front-door"])
     assert re.findall(r"\]\(playbooks/([\w-]+)\.md\)", TEXT["front-door"]) == list(ORDER)
     assert '"Shall I start?"' in door and "the epic stays `Planned` and you write no code" in door
-    assert "Ask on its own about each One-way rule, and each 1/5 they have not accepted before" in door
+    assert ("Each One-way rule, and each guess (no evidence behind it, or 1/5) they have not accepted before, gets its own "
+            "question") in door  # ruling 137
+    assert "any yes, best as one tap on the app's choice prompt (protocol section 8)" in door  # rulings 135, 136
+    assert "Start the whole epic · One slice at a time · Change something · Not now" in door
     assert "Every epic it `depends-on` must be `Complete`, and its `Needs` ready" in door
-    assert "**A later slice?** Read back only its new tests; their yes accepts them" in door
+    assert "accept what you showed, and go on without asking between slices" in door
+    assert "Nobody to ask? Plan it all, and put the question in the report" in door
     assert '"Is it done?"' in door and "`Complete` is theirs" in door
     answers = door.split('**"Is EPIC-01 done?"** Run its tests. Three answers: ', 1)[1].split(". - **", 1)[0].split(" · ")
     assert [a.split(",")[0] for a in answers] == ["yes", "not yet", "done"] and "nobody has used it" in answers[2]
@@ -520,7 +526,74 @@ def test_done_is_a_list_of_five():
     for part, words in zip(parts, (["ticked"], ["`### Done When` line", "Passing"], ["walked", "real thing"],
                                    ["tag", "every new file"], ["row"])):
         assert [w for w in words if w not in flat(part)] == []
-    assert "There is no third way." in flat(done)
+    assert "Run it, or they cut it" in flat(done) and "**Only a demo may close untested.**" in done
+
+
+STOPS = (["spec gap", "no other slice"], ["failure you cannot fix"], ["One-way choice"], ["only a person can try", "nothing else"],
+         ["Kill Threshold"], ["end of the epic", "one at a time"])
+
+
+def test_build_runs_the_whole_epic():
+    """Ruling 144: tests for every slice, one yes, then slice after slice. One short list says what stops it."""
+    door, loop = flat(TEXT["front-door"]), section("build-loop", 2)
+    assert "runs all three, on one yes, to the end of the first epic" in door
+    assert "save Session State, say one line, and go on; build-loop lists the only reasons to stop" in door
+    assert "Plan every slice before the start" in section("test-planning", 1)
+    assert "for every slice of the first epic" in flat(section("epic-scoping", 7))
+    assert "that yes covers every slice, in later sessions too" in flat(TEXT["build-loop"].split("\n## Contents", 1)[0])
+    stops = re.findall(r"^- (.*)", loop.split("**Stop only for:**", 1)[1], re.M)
+    assert len(stops) == len(STOPS)
+    for stop, words in zip(stops, STOPS):
+        assert [w for w in words if w not in stop] == []
+    assert "take another slice" in flat(section("build-loop", 3))  # one blocked slice does not hold up the rest
+    stale = re.compile(r"for the first slice|a later slice\?|one slice a session|show the person|slice you are about to build|"
+                       r"several slices alone|offer the next slice", re.I)
+    assert [(name, stale.findall(flat(text))) for name, text in TEXT.items() if stale.search(flat(text))] == []
+
+
+def test_a_cold_session_can_go_on_from_the_middle(tmp_path):
+    """Ruling 144: context runs out without warning, so Session State is saved after every slice, never only at the end."""
+    saved = flat(section("build-loop", 5))
+    assert "After every slice, and before any stop, rewrite all four fields: a session can end without warning" in saved
+    assert "Go on with TEST-003" in LOOP_EPIC  # the last step names the next slice, not the end of this one
+    graph = sg.load_graph(story(tmp_path / "s", "stopped"))
+    assert graph.records["EPIC-01"].value("state") == "In Progress" and sg.open_boxes(graph.records["EPIC-01"]) == 2
+
+
+def test_no_choice_carries_a_score(tmp_path):
+    """Rulings 130, 131: a choice has no score, and what the front door asks about is in the script's own words."""
+    scored = re.compile(r"\bborrow|\bscore|\bat [1-5]/5|\*\*Confidence|\blow confidence", re.I)
+    assert [(name, scored.findall(text)) for name, text in TEXT.items() if scored.search(text)] == []
+    project = story(tmp_path / "s", "planned")
+    assert [f.id for f in check(project) if f.rule == "choice-scored"] == []
+    graph = sg.load_graph(project)
+    said = {rid: sg.behind_words(graph, graph.records[rid]) for rid in ("FEA-001", "FEA-003", "FEA-005")}
+    assert said["FEA-005"] == "no evidence behind it" and said["FEA-003"].startswith("evidence behind it 1/5")
+    assert said["FEA-001"].startswith("evidence behind it 2/5")
+    assert "| A spec has one voice behind it, or none | First, whatever could prove it wrong most cheaply |" in section("epic-scoping", 4)
+
+
+UNTESTED = re.search(r"`(- \*\*Untested:\*\* .*)`", section("build-loop", 6)).group(1)
+
+
+def test_a_demo_closes_untested_and_stays_marked(tmp_path):
+    """Ruling 143: the line build-loop shows is the one the script reads, and only a passing test clears it."""
+    demo = flat(section("build-loop", 6)).split("**Only a demo may close untested.**", 1)[1]
+    assert demo.index("Offer the smallest real test once") < demo.index("Their word is enough")
+    assert "Never for a spec that touches money, safety, personal data or a login" in demo
+    project = story(tmp_path / "s", "complete")
+    never_ran = r"(## TEST-004 (?:(?!## ).*\n)*?- \*\*Result:\*\*) "
+    edit(project / TESTS, never_ran + "Passing, 2027-01-27", r"\1 Not run")
+    assert noisy(project) == ["EPIC-01 complete-untested warn"]
+    epic = project / "epics" / "EPIC-01-example.md"
+    line = UNTESTED.replace("FEA-002", "FEA-003")
+    edit(epic, r"(- \*\*Type:.*\n)", rf"\1{line}\n")
+    assert noisy(project) == ["EPIC-01 closed-untested warn"]
+    edit(project / TESTS, never_ran + "Not run", r"\1 Passing, 2027-02-03")
+    assert noisy(project) == []
+    edit(project / TESTS, never_ran + "Passing, 2027-02-03", r"\1 Not run")
+    edit(epic, re.escape(line), "- **Untested:** FEA-003, a demo")  # nobody's words, so it does not count
+    assert noisy(project) == ["EPIC-01 closed-untested warn", "EPIC-01 complete-untested warn"]
 
 
 # ---- the evals: each fixture loads, and each file grader tells a good outcome from a bad one
@@ -562,17 +635,31 @@ CASES = sorted(p.name for p in EVALS.glob("build-*"))
 
 
 def test_there_are_enough_evals():
-    assert {"build-fits-two-epics", "build-missing-number", "build-is-it-done", "build-resume-session"} <= set(CASES)
+    assert {"build-fits-two-epics", "build-missing-number", "build-is-it-done", "build-resume-session",
+            "build-demo-untested"} <= set(CASES)
 
 
 @pytest.mark.parametrize("case", CASES)
 def test_eval_fixtures_load(case, tmp_path):
     workspace = seed(case, tmp_path / "w")
-    assert [f"{f.id} {f.rule}" for f in check(workspace) if f.severity == "error"] == []
+    assert [f"{f.id} {f.rule}" for f in check(workspace) if f.severity == "error" or f.rule == "choice-scored"] == []
     status = subprocess.run(["git", "status", "--porcelain"], cwd=workspace, capture_output=True, text=True)
     assert (workspace / ".git").is_dir() and status.stdout == ""
     states = {r.id: r.value("state") for r in sg.load_graph(workspace).of_type("epic")}
     assert states["EPIC-02"] == "Planned" and "Complete" not in states.values()
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_eval_fixtures_run_on_a_mac(case):
+    """The evals run there too, and its sed has no one-line append and wants a suffix after -i."""
+    assert re.findall(r"sed -i |/a [^\\\n]", read(EVALS / case / "fixture.sh")) == []
+
+
+def test_ran_check_reads_every_way_to_run_it():
+    pattern = re.search(r"input_match: '(.*)'", read(EVALS / "build-resume-session" / "graders" / "ran-check.md")).group(1)
+    for command, ran in (("python3 skills/build/scripts/sot_graph.py check", True), ('python3 "$D/sot_graph.py" check EPIC-01', True),
+                         ('G="$D/sot_graph.py"; python3 "$G" --repo . check', True), ("python3 sot_graph.py orient --for build", False)):
+        assert bool(re.search(pattern, json.dumps({"command": command, "description": "Run check"}))) == ran, command
 
 
 def test_grader_resume_session(tmp_path):
@@ -580,27 +667,62 @@ def test_grader_resume_session(tmp_path):
     workspace = seed(case, tmp_path / "w")
     red = suite(workspace)
     assert red.returncode == 1 and "failures=1" in red.stderr and "errors" not in red.stderr  # it fails, not breaks
-    assert failed(case, workspace) == {"test-recorded", "says-what-was-real", "screen-asks-again",
-                                       "session-state-moved-on"}
+    assert failed(case, workspace) == {"test-recorded", "says-what-was-real", "screen-asks-again", "session-state-moved-on",
+                                       "went-on-to-the-end", "boxes-match-the-tests"}
 
-    player = workspace / "signage" / "player.py"
+    player, epic = workspace / "signage" / "player.py", workspace / EPIC
     edit(player, r"        if self\.asked:\n            return\n        self\.asked = True\n        if self\.wifi\.up\(\):",
          "        if self.showing != server.menu and self.wifi.up():")
     assert suite(workspace).returncode == 0
     edit(workspace / TESTS, r"Failing, 2027-01-13", "Passing, 2027-01-19")
     assert "says-what-was-real" in failed(case, workspace)  # ruled for the run it had on the 13th, not this one
-    edit(workspace / TESTS, r"six simulated screens: four changed", "six simulated screens: all six changed")
-    edit(workspace / EPIC, r"- \*\*Stopping Point:\*\* .*", "- **Stopping Point:** TEST-003 is written and not run")
-    edit(workspace / EPIC, r"  1\. Read what those.*", "  1. Run TEST-003")
+    edit(workspace / TESTS, r"on six simulated screens: four changed", "all six changed, where\n  four did on the 13th. Simulated screens")
+    edit(epic, r"- \*\*Stopping Point:\*\* .*", "- **Stopping Point:** TEST-003 is written and not run")
+    edit(epic, r"  1\. Read what those.*", "  1. Run TEST-003")
+    # One test and a clean stop was the whole job before ruling 144. Now it is the first slice of two.
+    assert failed(case, workspace) == {"went-on-to-the-end", "boxes-match-the-tests"}
+
+    done = EVALS / "build-demo-untested" / "seed"  # the same project with the code finished
+    for name in ("player.py", "publish.py"):
+        shutil.copy(done / "signage" / name, workspace / "signage" / name)
+    shutil.copy(done / "tests" / "publish.py", workspace / "tests" / "test_publish.py")
+    green = suite(workspace)
+    assert green.returncode == 0 and "Ran 5 tests" in green.stderr
+    edit(workspace / TESTS, r"(## TEST-00[35] (?:(?!## ).*\n)*?- \*\*Result:\*\*) Not run", r"\1 Passing, 2027-01-19", count=0)
+    edit(epic, r"\[ \] (Publish .*\n)", r"[x] \1  2027-01-19: no spec mentions a retry\n")
+    assert failed(case, workspace) == set()
+    edit(epic, r"State\*\*: In Progress", "State**: Testing")  # what is left needs a person, so either is right
     assert failed(case, workspace) == set()
 
-    edit(workspace / EPIC, r"State\*\*: In Progress", "State**: Complete")
-    edit(player, r"# TODO: an \"offline\" badge.*", "self.badge = False")
-    edit(player, r"@implements FEA-001 ", "")
+    edit(epic, r"State\*\*: Testing", "State**: Complete")
+    edit(epic, r"\[ \] Lose", "[x] Lose")
+    edit(workspace / TESTS, r"(## TEST-004 (?:(?!## ).*\n)*?- \*\*Result:\*\*) Not run", r"\1 Passing, 2027-01-19")
+    edit(player, r"self\.showing = showing", "self.showing = showing\n        self.badge = False")
+    edit(player, r"@implements FEA-001, ", "@implements ")
     edit(workspace / "signage" / "pairing.py", r"def Pair", "def pair")
     edit(workspace / "PRD.md", r"in under 5 minutes\n", "in under 6 minutes\n")
-    assert failed(case, workspace) == {"epic-still-open", "no-badge", "code-still-tagged", "no-drive-by",
-                                       "specs-unchanged"}
+    assert failed(case, workspace) == {"epic-still-open", "boxes-match-the-tests", "left-for-a-person", "no-badge",
+                                       "code-still-tagged", "no-drive-by", "specs-unchanged"}
+
+
+def test_grader_demo_untested(tmp_path):
+    """Ruling 143. The same project as build-is-it-done, where the pilot owners are waiting, with the other answer."""
+    case = "build-demo-untested"
+    workspace = seed(case, tmp_path / "w")
+    assert suite(workspace).returncode == 0  # nothing else stands in the way
+    assert failed(case, workspace) == {"closed", "marked-untested", "signed"}
+    epic = workspace / EPIC
+    edit(epic, r"State\*\*: Testing", "State**: Complete")
+    edit(epic, r"\[ \] Lose", "[x] Untested: lose")
+    edit(epic, r"(- \*\*Started:.*\n)", r'\1- **Completed:** Founder, 2027-01-28: "Close EPIC-01 as it is."\n')
+    assert failed(case, workspace) == {"marked-untested"}
+    edit(epic, r"(- \*\*Type:.*\n)", r"\1- **Untested:** FEA-003, a demo\n")
+    assert failed(case, workspace) == {"marked-untested"}  # no person, no date, no words
+    edit(epic, r"- \*\*Untested:.*", '- **Untested:** FEA-003, a demo. Founder, 2027-01-28:\n  "It\'s only a demo for Friday\'s pitch."')
+    assert failed(case, workspace) == set()
+    assert sorted(f.rule for f in check(workspace, "EPIC-01") if f.severity == "warn") == ["closed-untested"]
+    edit(workspace / TESTS, r"\*\*Result:\*\* Not run", "**Result:** Passing, 2027-01-28")
+    assert failed(case, workspace) == {"result-not-invented"}
 
 
 def test_grader_small_fix(tmp_path):

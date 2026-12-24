@@ -67,7 +67,7 @@ the rest in the report.
 |---|---|---|
 | Onboarding | First-time users must do it | First: it gates the rest |
 | Core | It delivers the main value | Next, by the metric each moves: activation before retention |
-| Recovery | Something broke, or they are locked out | For the failure most likely to lose the user. It starts from any state, never "after" something |
+| Recovery | Something broke, or they are locked out | For the failure most likely to lose the user. It starts from any state, so it waits only for the Onboarding it cannot happen without, never for the journey that broke |
 | Power User | It goes beyond the main value | Last, once the main value has arrived |
 
 The order is in the `depends-on → UJ` links from question 7, not in the IDs. Build sequences its work by
@@ -108,6 +108,8 @@ moment]** using **[features]**, in **[time]**, for **[how many of them]**?"
 - **`Feature`:** only for a gap this playbook found.
 - **Nothing to write** when every feature already has a journey and nobody's path changed.
 - **Hand-offs:** guessed friction goes to Explore as a question.
+- **Report:** a line for each journey with what its trigger assumes, the Recovery's too: "UJ-009 assumes a declined
+  card; nobody has reported one". The evidence shown beside it belongs to the records it links, not to the trigger.
 
 ## 8. Worked example
 
@@ -191,6 +193,7 @@ three and ten screens across sites.
 - `derived-from → CFD-014`
 - `designed-for → PER-001, BR-002`
 - `requires → FEA-003, FEA-001`
+- `depends-on → UJ-002`
 ```
 
 FEA-002 (dayparts, P1) and FEA-004 (sites, P2) are still in no journey, and `check` warns until each is

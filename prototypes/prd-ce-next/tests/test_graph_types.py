@@ -109,6 +109,21 @@ def test_each_check_fires_on_a_broken_record(tmp_path, rule, rid, change):
     assert hits[0].severity == sg.RULES[rule]
 
 
+def test_a_record_in_a_file_the_project_keeps_for_something_else(tmp_path):
+    """One real run put a metric in a new SoT file, though `next-id` had named README.md."""
+    root = write_graph(tmp_path, HEALTHY)
+    metric = next(p for p in root.rglob("*.md") if "\n## KPI-001 |" in "\n" + p.read_text(encoding="utf-8"))
+    profile = root / ".claude" / "domain-profile.yaml"
+    profile.parent.mkdir(exist_ok=True)
+    kept = "id_prefixes:\n  KPI: {{ file: \"{}\" }}\n"
+    profile.write_text(kept.format(metric.relative_to(root).as_posix()), encoding="utf-8")
+    assert not found(root, "other-file")
+    profile.write_text(kept.format("SoT/SoT.METRICS.md"), encoding="utf-8")
+    hits = found(root, "other-file")
+    assert {f.id for f in hits} == {r for r in HEALTHY if r.startswith("KPI-")}
+    assert "SoT/SoT.METRICS.md" in hits[0].message
+
+
 # ----------------------------------------------------------------------------- what stands behind a choice
 
 CHOSEN = ["FEA-001", "UJ-001", "KPI-001", "PER-001", "BR-001", "TECH-001"]

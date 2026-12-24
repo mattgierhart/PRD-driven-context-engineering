@@ -26,7 +26,7 @@ TEXT = {p.stem: p.read_text(encoding="utf-8") for p in sorted((DECIDE / "playboo
 TEXT["front-door"] = (DECIDE / "SKILL.md").read_text(encoding="utf-8")
 ORDER = ("product-type", "targeting", "build-buy-reuse")
 WORKED: Dict[str, str] = {rid: body for name in ORDER for rid, body in records_in(TEXT[name])}
-SIGNED = '- **Status:** Accepted\n- **Decided By:** Founder, 2026-12-15: "Yes, we undercut SignStack."'
+SIGNED = '- **Status:** Accepted\n- **Decided By:** Founder, 2026-12-15: "Yes, we undercut Chainboard."'
 
 
 def section(name: str, number: int) -> str:
@@ -161,8 +161,8 @@ def test_the_type_questions_stay_in_order():
 
 def test_the_undercut_sums():
     """PT-6, PT-18, PT-c4: the price in BR-001 clears the 60% bar at every size it claims."""
-    signstack = flat(sg.load_graph(AFTER).records["CFD-007"].body)
-    assert "$20 per screen per month with a ten-screen minimum" in signstack
+    chainboard = flat(sg.load_graph(AFTER).records["CFD-007"].body)
+    assert "$20 per screen per month with a ten-screen minimum" in chainboard
     bill = 20 * 10
     rule = flat(WORKED["BR-001"])
     assert f"${bill} a month" in rule and "flat $80 or less is at least 60% lower" in rule
@@ -285,7 +285,7 @@ def unsigned(rid: str) -> str:
 def sign(workspace: Path, confidence: str = "2/5") -> None:
     path = workspace / RULES
     signed = ('- **Status:** Accepted\n- **Decided By:** Founder, 2026-12-16: '
-              '"Yes, I accept it: undercut SignStack, small venues only."')
+              '"Yes, I accept it: undercut Chainboard, small venues only."')
     text = path.read_text(encoding="utf-8").replace("- **Status:** Proposed", signed)
     path.write_text(text.replace("2/5", confidence, 1), encoding="utf-8")
 

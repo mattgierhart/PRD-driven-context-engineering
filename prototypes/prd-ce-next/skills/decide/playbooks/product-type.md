@@ -28,8 +28,8 @@ The first type that fits is your candidate. Innovation is the last resort.
    **Unbundle**, pulling that one category out. A slide deck or spreadsheet bent to the job is a workaround,
    not a platform.
 2. **"Is there a single-purpose leader with a validated market?"** If a cheaper competitor already serves your
-   niche, it is the leader on price. Then **"Can you price 60%† or more lower for a niche?"** Yes:
-   **Undercut**, the same job, simpler and cheaper. If not, **"Can you execute better, on speed or ease of
+   niche, that one is the price leader: compare with its price. Then **"Can you price 60%† or more lower for a niche?"** Yes:
+   **Undercut** (at 50 to 60%, see section 3), the same job, simpler and cheaper. If not, **"Can you execute better, on speed or ease of
    use?"** Yes, and you can name the edge: **Clone**, a proven product done better. "We'll just do it better"
    is a no: go on.
 3. **"Does the customer live inside a platform, and does it have an app marketplace?"** Yes to both:
@@ -95,31 +95,31 @@ Good looks like: a reason specific enough to argue with, and one per type turned
 ## 6. What to write
 
 - **One Rule, Kind Product Type.** Statement: "We are building a [type] because [specific evidence]", then the
-  limits from section 4, the scope share and `Do not measure` included: Shape reads them there. Add what the
+  limits from section 4. Always give the Scope percentages and `Do not measure`: Shape reads both here. Add what the
   product must not have and channels to avoid. `informed-by →` the claims and competitors behind it.
 - **Review Trigger:** start from the early warning in section 5.
 - **No type fits:** write nothing. Hand Explore the question that stopped you.
 
 ## 7. Worked example
 
-Fictional. At SignStack's $20 a screen with no minimum, the gap would be 70% for 3 screens, 50% for 5, and
-nothing for 10. So the price is flat.
+Fictional. Charging Chainboard's $20 a screen without its minimum would undercut it by 70% for 3 screens, 50% for 5,
+and nothing for 10. So our price is flat.
 
 ```markdown
-## BR-001 | We undercut SignStack for venues with 3 to 10 screens
+## BR-001 | We undercut Chainboard for venues with 3 to 10 screens
 
 - **Type:** Rule
 - **Kind:** Product Type
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012; missing: SignStack's revenue, our margin at $80, a third direct competitor)
+- **Confidence:** 2/5 (rests on CFD-012; missing: Chainboard's revenue, our margin at $80, a third direct competitor)
 - **Next Target:** Would move to 3/5 if five owners with 3+ screens describe the same need (CFD-012)
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
-- **Review Trigger:** SignStack drops its ten-screen minimum or matches our price; check on 2027-03-15
+- **Review Trigger:** Chainboard drops its ten-screen minimum or matches our price; check on 2027-03-15
 
 ### Statement
 
-We are building an Undercut because SignStack bills every venue for at least ten screens, $200 a month
+We are building an Undercut because Chainboard bills every venue for at least ten screens, $200 a month
 (CFD-007). A flat $80 or less is at least 60% lower at every size from 3 to 10.
 
 - **Channel:** direct and self-serve; no field sales at this price
@@ -130,7 +130,7 @@ We are building an Undercut because SignStack bills every venue for at least ten
 ### Options
 
 - **Undercut (recommended).** Gives up chains. Best case against it: $80 saves the gym $20 a month but is
-  new spending for the café (CFD-010). MenuCast's $35 is only for its own point-of-sale users (CFD-008).
+  new spending for the café (CFD-010). Tillboard's $35 is only for its own point-of-sale users (CFD-008).
 - **Clone.** At $160 to $240 a month, a three-screen café still pays for ten.
 - **Unbundle, Slice, Wrapper.** No platform, marketplace, or API on record.
 - **Innovation.** Two competitors already sell this.

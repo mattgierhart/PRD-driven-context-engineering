@@ -5,8 +5,8 @@ when a feature raises a technology question, before anyone plans the build.
 
 Numbers marked † are uncalibrated working numbers with no source. Never quote one as a benchmark.
 
-Contents: 1 read first, 2 questions, 3 sorting, 4 cost, compliance and the way out, 5 scoring, 6 tripwires, 7
-what to write, 8 example.
+Contents: 1 read first; 2 questions; 3 sorting; 4 cost, compliance and the way out; 5 scoring; 6 tripwires;
+7 what to write; 8 example.
 
 ## 1. Read first
 
@@ -108,7 +108,7 @@ you.
 
 ## 7. What to write
 
-- **One Decision per capability.** `constrains →` the features it serves; `informed-by →` the evidence or rule
+- **One Decision for each choice section 1 says to record.** `constrains →` the features it serves; `informed-by →` the evidence or rule
   behind it. Options carry the alternatives and both costs. A vendor's price gets its page and the date you
   read it.
 - **Hand-off to Build:** the test or spike a Next Target names.
@@ -178,7 +178,7 @@ Fictional.
 
 - **Build (recommended).** It is why owners would choose us. The founder's guess for what takes 10x
   longer: slow venue wifi.
-- **Buy.** Slides reach one screen at a time (CFD-009); SignStack needs ten (CFD-007).
+- **Buy.** Slides reach one screen at a time (CFD-009); Chainboard needs ten (CFD-007).
 - **Reuse.** Nothing we run does this.
 
 ### Relationships

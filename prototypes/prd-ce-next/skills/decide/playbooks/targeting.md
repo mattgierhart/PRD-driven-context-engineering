@@ -76,8 +76,8 @@ Above $5K† or 40 hours† in all is a real barrier.
 
 There is a wedge when their moat does not apply to this segment, one feature is cheap to switch to, you can
 run beside their tool, or price hurts more than switching does. Lead with that one feature, never call
-yourself a replacement, and name the event that lets you expand. A use that pays off for one person gets past
-a network.
+yourself a replacement, and name the event that lets you expand. If it pays off for one person alone, a
+competitor's network does not hold them.
 
 **Spreadsheets, paper, and doing nothing hold on by habit alone.** Listen for "What if the new thing breaks?",
 "I know Excel", and "Hard to explain spending on software". They open the day the manual way fails: a lost
@@ -107,9 +107,9 @@ tomorrow, not "SMBs who need efficiency".
   `informed-by →` the claim, people, and competitors behind it; `derived-from →` the Product Type rule.
 - **The Target rule also lists every competitor:** compete, avoid, or wedge, what holds customers there, and
   the cost of leaving, or "not measured".
-- **A changed target** `supersedes →` the old one. Settle what was built on it (front door, step 4), and add
-  what its links miss: the Product Type, Avoid, Wedge, and Focus rules, whose price, channel, and competitors
-  suited the old people, and anything `related "<the old people>"` finds.
+- **A changed target** `supersedes →` the old one. Settle what was built on it (front door, step 4). Then
+  check what its links miss: the Product Type, Avoid, Wedge, and Focus rules. Do their price, channel, and
+  competitors still suit the new people? Run `related "<the old people>"` for the rest.
 - **Nothing to write** when every segment is Strong or Impenetrable and none is ignored: revisit the type.
 
 ## 8. Worked example
@@ -122,22 +122,22 @@ Fictional.
 - **Type:** Rule
 - **Kind:** Target
 - **Status:** Proposed
-- **Confidence:** 2/5 (CFD-012 is a claim about these owners; missing: what leaving SignStack costs)
+- **Confidence:** 2/5 (CFD-012 is a claim about these owners; missing: what leaving Chainboard costs)
 - **Next Target:** Would move to 3/5 if a third owner in the segment names a recent costly update
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
-- **Review Trigger:** SignStack drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15
+- **Review Trigger:** Chainboard drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15
 
 ### Statement
 
-Target owners who update 3 to 10 screens by hand. Below ten, SignStack bills for screens they do not have
+Target owners who update 3 to 10 screens by hand. Below ten, Chainboard bills for screens they do not have
 (CFD-007). Does not apply to one screen, where a phone and a slide deck did the job (CFD-006). Two is
 untested.
 
 ### Competitors
 
-- **SignStack: compete.** Its minimum shuts this segment out. Cost of leaving: not measured.
-- **MenuCast: avoid.** Only for venues on its own point-of-sale system (CFD-008).
+- **Chainboard: compete.** Its minimum shuts this segment out. Cost of leaving: not measured.
+- **Tillboard: avoid.** Only for venues on its own point-of-sale system (CFD-008).
 - **USB rounds, paid help, slides on a stick: compete.** Nothing to cancel; only habit (CFD-009, CFD-010).
 
 ### Options
@@ -156,16 +156,16 @@ untested.
 - **Kind:** Avoid
 - **Status:** Accepted
 - **Decided By:** Founder, 2026-12-15: "Small venues only. No chains. Not until twenty small ones renew."
-- **Confidence:** 2/5 (public pages; missing: what holds chains to SignStack)
-- **Next Target:** Would move to 3/5 if three chain operators say what leaving SignStack would cost them
+- **Confidence:** 2/5 (public pages; missing: what holds chains to Chainboard)
+- **Next Target:** Would move to 3/5 if three chain operators say what leaving Chainboard would cost them
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
 - **Review Trigger:** Twenty small venues renew; check on 2027-06-15
 
 ### Statement
 
-Do not target chains until 20 small venues have renewed, because SignStack is priced for them (CFD-007).
-Exception: a chain already leaving it.
+Do not target chains above 10 screens until 20 small venues have renewed, because Chainboard is priced for
+chains (CFD-007). Exception: a chain already leaving Chainboard.
 
 ### Options
 

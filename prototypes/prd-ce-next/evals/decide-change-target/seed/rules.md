@@ -6,21 +6,21 @@ template_state: active
 
 > Fictional example.
 
-## BR-001 | We undercut SignStack for venues with 3 to 10 screens
+## BR-001 | We undercut Chainboard for venues with 3 to 10 screens
 
 - **Type:** Rule
 - **Kind:** Product Type
 - **Status:** Accepted
 - **Decided By:** Founder, 2026-12-15: "Yes. Undercut, and keep it small."
-- **Confidence:** 2/5 (rests on CFD-012; missing: SignStack's revenue, our margin at $80, a third direct competitor)
+- **Confidence:** 2/5 (rests on CFD-012; missing: Chainboard's revenue, our margin at $80, a third direct competitor)
 - **Next Target:** Would move to 3/5 if five owners with 3+ screens describe the same need (CFD-012)
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
-- **Review Trigger:** SignStack drops its ten-screen minimum or matches our price; check on 2027-03-15
+- **Review Trigger:** Chainboard drops its ten-screen minimum or matches our price; check on 2027-03-15
 
 ### Statement
 
-We are building an Undercut because SignStack bills every venue for at least ten screens, $200 a month
+We are building an Undercut because Chainboard bills every venue for at least ten screens, $200 a month
 (CFD-007). A flat $80 or less is at least 60% lower at every size from 3 to 10.
 
 - **Channel:** direct and self-serve; no field sales at this price
@@ -31,7 +31,7 @@ We are building an Undercut because SignStack bills every venue for at least ten
 ### Options
 
 - **Undercut (recommended).** Gives up chains. Best case against it: $80 saves the gym $20 a month but is
-  new spending for the café (CFD-010). MenuCast's $35 is only for its own point-of-sale users (CFD-008).
+  new spending for the café (CFD-010). Tillboard's $35 is only for its own point-of-sale users (CFD-008).
 - **Clone.** At $160 to $240 a month, a three-screen café still pays for ten.
 - **Unbundle, Slice, Wrapper.** No platform, marketplace, or API on record.
 - **Innovation.** Two competitors already sell this.
@@ -47,22 +47,22 @@ We are building an Undercut because SignStack bills every venue for at least ten
 - **Kind:** Target
 - **Status:** Accepted
 - **Decided By:** Founder, 2026-12-15: "Yes. Cafés and gyms first."
-- **Confidence:** 2/5 (CFD-012 is a claim about these owners; missing: what leaving SignStack costs)
+- **Confidence:** 2/5 (CFD-012 is a claim about these owners; missing: what leaving Chainboard costs)
 - **Next Target:** Would move to 3/5 if a third owner in the segment names a recent costly update
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
-- **Review Trigger:** SignStack drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15
+- **Review Trigger:** Chainboard drops its minimum, or under 3 of 10 owners take a paid pilot; check on 2027-02-15
 
 ### Statement
 
-Target owners who update 3 to 10 screens by hand. Below ten, SignStack bills for screens they do not have
+Target owners who update 3 to 10 screens by hand. Below ten, Chainboard bills for screens they do not have
 (CFD-007). Does not apply to one screen, where a phone and a slide deck did the job (CFD-006). Two is
 untested.
 
 ### Competitors
 
-- **SignStack: compete.** Its minimum shuts this segment out. Cost of leaving: not measured.
-- **MenuCast: avoid.** Only for venues on its own point-of-sale system (CFD-008).
+- **Chainboard: compete.** Its minimum shuts this segment out. Cost of leaving: not measured.
+- **Tillboard: avoid.** Only for venues on its own point-of-sale system (CFD-008).
 - **USB rounds, paid help, slides on a stick: compete.** Nothing to cancel; only habit (CFD-009, CFD-010).
 
 ### Options
@@ -81,16 +81,16 @@ untested.
 - **Kind:** Avoid
 - **Status:** Accepted
 - **Decided By:** Founder, 2026-12-15: "Small venues only. No chains. Not until twenty small ones renew."
-- **Confidence:** 2/5 (public pages; missing: what holds chains to SignStack)
-- **Next Target:** Would move to 3/5 if three chain operators say what leaving SignStack would cost them
+- **Confidence:** 2/5 (public pages; missing: what holds chains to Chainboard)
+- **Next Target:** Would move to 3/5 if three chain operators say what leaving Chainboard would cost them
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
 - **Review Trigger:** Twenty small venues renew; check on 2027-06-15
 
 ### Statement
 
-Do not target chains until 20 small venues have renewed, because SignStack is priced for them (CFD-007).
-Exception: a chain already leaving it.
+Do not target chains above 10 screens until 20 small venues have renewed, because Chainboard is priced for
+chains (CFD-007). Exception: a chain already leaving Chainboard.
 
 ### Options
 
@@ -107,20 +107,20 @@ Exception: a chain already leaving it.
 - **Type:** Rule
 - **Kind:** Wedge
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012; missing: an owner who left SignStack)
-- **Next Target:** Would move to 3/5 if three owners who tried SignStack blame the minimum
+- **Confidence:** 2/5 (rests on CFD-012; missing: an owner who left Chainboard)
+- **Next Target:** Would move to 3/5 if three owners who tried Chainboard blame the minimum
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
-- **Review Trigger:** SignStack drops its minimum; check on 2027-03-15
+- **Review Trigger:** Chainboard drops its minimum; check on 2027-03-15
 
 ### Statement
 
-For any venue in our target. It gets past SignStack, whose ten-screen minimum does not fit them.
+For any venue in our target. It gets past Chainboard, whose ten-screen minimum does not fit them.
 
 ### Options
 
 - **No minimum (recommended).** Gives up a floor under small bills.
-- **A minimum of three.** Repeats what reviewers fault SignStack for.
+- **A minimum of three.** Repeats what reviewers fault Chainboard for.
 
 ### Relationships
 

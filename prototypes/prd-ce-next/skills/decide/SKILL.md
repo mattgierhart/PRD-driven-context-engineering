@@ -36,14 +36,14 @@ These need only the loop:
   and ask which holds. Write it `Proposed`; they confirm it now.
 - **A conflict.** Limit each record to its own scope, let one win, or merge both into a new rule.
 - **A risk to live with.** First: can we reduce it, avoid it, or pass it on? Then apply the test in
-  protocol section 3. If they accept it though a part fails, record which part.
+  protocol section 3. If they accept with a part missing, say which.
 - **A price, a scope change, a security concern, breaking an accepted rule, a pivot beyond type or target.**
   Say no method ships for this yet, then use the evidence on record; for a price, the Product Type rule and
-  what competitors charge. Kind Policy, unless another fits.
+  what competitors charge. Use Kind Policy, unless another fits.
 
 ## The loop
 
-Run these five steps every time, whatever the playbook.
+Run these five steps every time.
 
 1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for decide` from the project
    root, then `related "<topic>"`. Say briefly what the graph knows and rules out. Revive a rejected option
@@ -68,12 +68,13 @@ Run these five steps every time, whatever the playbook.
    against it, and ask again. On a clear yes or no, change only `Status` and add `**Decided By:**`.
 
    **When it replaces a rule,** link it `supersedes →`. Run `related <old ID>`, and again on each rule that
-   points at it. With the ask, list every record built on the old rule and your call on each: still holds,
+   points at it. When you ask, list every record built on the old rule and your call on each: still holds,
    redo, or drop. On their yes, set the old rule to `Superseded` and settle the list with them. Redo rules
    and decisions here; a drop is a `Rejected` they sign. Hand over the rest by ID, to be reread before anyone
    links it to the new rule.
-5. **Report.** Run `check` again; an error now means asking again, never a quiet edit. Run `delta` (outside
-   git, `--against <folder>`). Leave out lines that do not apply; give each record its own:
+5. **Report.** Run `check` again; an error, or an accepted rule resting on rejected evidence, means asking again, never a
+   quiet edit. Run `delta` (outside
+   git, `--against <folder>`). Leave out lines that do not apply; repeat a line per record:
 
 ```
 Worked through: <the choice, as a question>
@@ -96,4 +97,4 @@ Hand-offs: <evidence for Explore, limits and rereads for Shape, tests for Build>
 - **Never invent evidence.** A hunch is 1/5. Name what would test it.
 - **Triggers can be seen.** A number, a date, or an event, never "if things change". Add an ISO date so
   `orient` raises it. If it fired, propose a new record; if not, ask, then move the date.
-- **The graph, not a document.** Write no decision memos.
+- **The graph, not a document.** No decision memos.

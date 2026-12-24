@@ -7,8 +7,6 @@
 - **Class:** Delta
 - **Priority:** P0
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012 and CFD-013)
-- **Next Target:** Would move to 3/5 if three owners describe a recent change they needed on every screen at once
 - **Source:** Shape session, 2026-12-16
 
 ### Statement
@@ -33,13 +31,12 @@ stick cannot do that (CFD-009).
 - **Class:** Parity
 - **Priority:** P1
 - **Status:** Proposed
-- **Confidence:** 1/5 (CFD-001 names it as impossible today and Chainboard sells it, CFD-007; no owner has asked)
-- **Next Target:** Would move to 2/5 if two owners describe the last time they swapped menus during the day
 - **Source:** Shape session, 2026-12-16
 
 ### Statement
 
-The owner sets the time each menu starts, and every screen changes by itself.
+The owner sets the time each menu starts, and every screen changes by itself. CFD-001 names it as
+impossible today and Chainboard sells it (CFD-007); no owner has asked.
 
 ### Done When
 
@@ -56,14 +53,13 @@ The owner sets the time each menu starts, and every screen changes by itself.
 - **Class:** Table Stakes
 - **Priority:** P1
 - **Status:** Proposed
-- **Confidence:** 1/5 (one owner pays so the screens don't lie; nobody has reported a dropped screen)
-- **Next Target:** Would move to 2/5 if two owners describe a screen that went dark
 - **Source:** Shape session, 2026-12-16
 
 ### Statement
 
-A screen that loses the network keeps its last menu. Going blank could cost us a pilot (assumed). The
-catch: it can keep an old price up, so the phone must say which screens are behind (FEA-001).
+A screen that loses the network keeps its last menu. Going blank could cost us a pilot (assumed: nobody has
+reported a dropped screen). The catch: it can keep an old price up, so the phone must say which screens are
+behind (FEA-001).
 
 ### Done When
 
@@ -80,13 +76,12 @@ catch: it can keep an old price up, so the phone must say which screens are behi
 - **Class:** Delta
 - **Priority:** P2
 - **Status:** Proposed
-- **Confidence:** 1/5 (slides on a stick cannot do it, CFD-009; nobody has asked)
-- **Next Target:** Would move to 2/5 if two owners describe a change meant for one site only
 - **Source:** Shape session, 2026-12-16
 
 ### Statement
 
-The owner publishes to one café without touching the other. It moves no metric, so it is a P2.
+The owner publishes to one café without touching the other. Slides on a stick cannot do it (CFD-009), and
+nobody has asked. It moves no metric, so it is a P2.
 
 ### Done When
 

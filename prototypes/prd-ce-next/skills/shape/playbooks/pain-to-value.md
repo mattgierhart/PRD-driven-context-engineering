@@ -128,7 +128,8 @@ Desire Tier.
 - **One `Value` record per gain.** `Value Unit` holds the unit and the amount. Link `derived-from →`
   the pain and `supported-by →` the records that show they want it.
 - **Nothing to write** at Desire Tier 5. Put the question in the report for Explore.
-- **Next:** [outcome-metrics](outcome-metrics.md), for a Value past the gate.
+- **Next:** [feature-value-mapping](feature-value-mapping.md), for a Value past the gate: its numbers, then
+  its features.
 
 ## 7. Worked example
 

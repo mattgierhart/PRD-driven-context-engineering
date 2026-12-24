@@ -1,15 +1,17 @@
 """What Shape's playbooks promise, checked on the story they tell.
 
-The four playbooks each show part of one fictional project. Here their records are put together
+The three playbooks each show part of one fictional project. Here their records are put together
 with the journey eval's: the features it is seeded with, and the rest of the story it leads to. Then
 they are broken one line at a time. The shared tests cover the checks themselves; these prove that the
 lessons Shape calls enforced really are, by their number in the source harvest (V value, F feature,
-M metric, J journey).
+M metric, J journey). The rest pins what the owner's answers changed: metrics live with features, a choice
+has no score, any yes counts, and a limit from Decide reaches the feature it limits.
 
 @verifies P6-015 (prototype: Shape verb, its worked examples, numbers and eval graders)
 """
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -22,6 +24,8 @@ from graph_helpers import AFTER, PLUGIN, sg
 from test_playbook_examples import add_record, records_in
 
 SHAPE = PLUGIN / "skills" / "shape" / "playbooks"
+LOOKUPS = SHAPE.parent / "references" / "lookups.md"
+LOOKUP_WORDS = 900
 EVALS = sorted((PLUGIN / "evals").glob("shape-*"))
 SEED = PLUGIN / "evals" / "shape-journey-from-graph" / "seed"
 TARGET = re.compile(r"`designed-for → [^`]*BR-002")
@@ -62,8 +66,8 @@ def findings(tmp_path: Path, story: Dict[str, str]):
 # ------------------------------------------------------------------------------- the story
 
 
-def test_the_four_worked_examples_make_one_consistent_graph(tmp_path):
-    assert {"CFD-013", "CFD-014", "KPI-001", "KPI-002", "UJ-001", "UJ-003"} <= set(PLAYBOOK_RECORDS)
+def test_the_worked_examples_make_one_consistent_graph(tmp_path):
+    assert {"CFD-013", "CFD-014", "KPI-001", "FEA-001", "UJ-001", "UJ-003"} <= set(PLAYBOOK_RECORDS)
     assert {f"FEA-00{n}" for n in range(1, 6)} | {"UJ-002"} <= set(STORY)
     graph, found = findings(tmp_path, STORY)
     # What the journey playbook reports at the end: two features no journey uses. Nothing else is open.
@@ -94,8 +98,40 @@ def test_every_shape_record_names_the_target_it_was_written_for():
 
 def test_the_eval_seed_tells_the_same_story_as_the_playbooks():
     shared = set(SEED_RECORDS) & set(PLAYBOOK_RECORDS)
-    assert len(shared) >= 5
+    assert shared >= {"CFD-013", "CFD-014", "KPI-001", "FEA-001"}
     assert [rid for rid in sorted(shared) if SEED_RECORDS[rid] != PLAYBOOK_RECORDS[rid]] == []
+
+
+def test_only_a_value_carries_a_score(tmp_path):
+    """A feature, metric, persona or journey is a call somebody made. The script shows what is behind it."""
+    everything = {**STORY, **ANSWERS}
+    graph = findings(tmp_path / "clean", everything)[0]
+    choices = {rid for rid in everything if graph.records[rid].kind in sg.CHOICES}
+    assert {rid.split("-")[0] for rid in choices} == {"BR", "FEA", "KPI", "PER", "UJ"}
+    assert [rid for rid in sorted(choices) if re.search(r"\*\*(Confidence|Next Target):", everything[rid])] == []
+    assert not [f for f in sg.check_graph(graph) if f.rule == "choice-scored"]
+    behind = {rid: sg.evidence_behind(graph, graph.records[rid])[0] for rid in ("FEA-001", "FEA-003", "FEA-005")}
+    assert behind == {"FEA-001": 2, "FEA-003": 1, "FEA-005": 0}  # two values, one owner who pays, nothing
+    # F13, "users will love this": the score someone would like to give a feature is not one it can have.
+    scored = everything["FEA-003"].replace("- **Source:**", "- **Confidence:** 3/5 (users will love it)\n- **Source:**")
+    graph = findings(tmp_path / "scored", {**everything, "FEA-003": scored})[0]
+    assert [f.id for f in sg.check_graph(graph) if f.rule == "choice-scored"] == ["FEA-003"]
+
+
+def test_a_limit_from_decide_reaches_the_feature_it_limits(tmp_path):
+    """A pre-mortem can end in a rule written before the feature exists, so the feature names the rule."""
+    limit = STORY["BR-002"].replace("BR-002 | We target cafés and gyms with 3 to 10 screens on 1 to 3 sites",
+                                    "BR-005 | No feature stores who works a shift").replace("Kind:** Target", "Kind:** Policy")
+    held = STORY["FEA-003"] + "\n- `constrained-by → BR-005`"
+    graph, found = findings(tmp_path / "held", {**STORY, "BR-005": limit, "FEA-003": held})
+    assert {f.rule for f in found} == {"feature-coverage"}  # the story's own two open questions, and nothing new
+    assert sg.limits_on(graph, "FEA-003") == ["BR-005 (No feature stores who works a shift)"]  # Build is shown it
+    alone = re.sub(r"\n- `(derived-from|designed-for).*", "", held)
+    found = findings(tmp_path / "alone", {**STORY, "BR-005": limit, "FEA-003": alone})[1]
+    assert ("FEA-003", "orphan-feature") in {(f.id, f.rule) for f in found}  # a limit is not a reason
+    front = " ".join(read(SHAPE.parent / "SKILL.md").split())
+    for words in ('`related "rule"` and note what each accepted rule limits', "link `constrained-by →` the rule"):
+        assert words in front
 
 
 TWELVE_MORE_STEPS = "".join(f"\n{n}. She does one more thing." for n in range(4, 16))
@@ -112,7 +148,6 @@ BROKEN = [
     ("F4", "orphan-feature", "FEA-003", {"FEA-003": (r"- `(derived-from|designed-for).*", "")}),
     ("F8", "missing-field", "FEA-003", {"FEA-003": (r"- \*\*Priority.*\n", "")}),
     ("F11", "expected-field", "FEA-003", {"FEA-003": ("### Done When", "### Notes")}),
-    ("F13", "over-claimed", "FEA-003", {"FEA-003": ("1/5", "3/5")}),
     ("M3", "expected-field", "KPI-001", {"KPI-001": (r"- \*\*Feeds Decision.*\n", "")}),
     ("M5", "expected-field", "KPI-001", {"KPI-001": (r"- \*\*Baseline.*\n", "")}),
     ("M9", "expected-field", "KPI-002", {"KPI-002": (r"- \*\*Kill Threshold.*\n", "")}),
@@ -151,7 +186,7 @@ def test_playbook_numbers_and_names_match_the_script():
     values = {name: sg.TYPES[name].values for name in ("value", "feature", "journey")}
     assert first_column(value, "Framing") == list(values["value"]["framing"])
     assert first_column(value, "Tier") == list(values["value"]["desire_tier"])
-    assert first_column(feature, "Class") == list(values["feature"]["class"])
+    assert first_column(read(LOOKUPS), "Class") == list(values["feature"]["class"])
     assert first_column(feature, "Priority") == list(values["feature"]["priority"])
     assert sorted(first_column(journey, "Kind")) == sorted(values["journey"]["kind"])
 
@@ -168,29 +203,77 @@ def test_unsourced_numbers_and_examples_are_labelled(path):
     assert "\nFictional, on `examples/signage/after`" in text.split(" Worked example")[-1]
 
 
+def test_the_lookups_are_one_short_file_that_the_playbook_sends_you_to():
+    assert sorted(p.name for p in LOOKUPS.parent.iterdir()) == ["lookups.md"]
+    text, playbook = read(LOOKUPS), read(SHAPE / "feature-value-mapping.md")
+    assert len(text.split()) <= LOOKUP_WORDS, len(text.split())
+    assert "—" not in text
+    top, rest = text.split("\n## 1.", 1)
+    assert "†" in rest and "†" in top and "uncalibrated" in top
+    assert "(../references/lookups.md), section 1" in playbook
+    asked_for = {int(n) for n in re.findall(r"[Ll]ookups(?:\]\([^)]*\))?, section (\d)", " ".join(playbook.split()))}
+    assert asked_for == {int(n) for n in re.findall(r"^## (\d)\.", text, re.M)}  # no table is left unread
+
+
 def test_an_undercut_gets_the_same_scope_share_here_and_in_decide():
     def shares(path: Path, words: str) -> set:
         row = next(r for r in read(path).splitlines() if r.startswith("| Undercut |") and words in r)
         cell = next(c for c in row.split("|") if words in c)
         return set(re.findall(r"\d+%", cell))
 
-    assert shares(SHAPE / "feature-value-mapping.md", "features") == {"30%", "80%"}
+    assert shares(LOOKUPS, "features") == {"30%", "80%"}
     decide = PLUGIN / "skills" / "decide" / "playbooks" / "product-type.md"
     if decide.is_file():  # the two verbs ship together, but are built apart
         assert shares(decide, "of the features") == {"30%", "80%"}
 
 
 def test_metrics_are_chosen_by_product_type_and_decide_owns_what_not_to_measure():
-    metrics = read(SHAPE / "outcome-metrics.md")
-    assert set(first_column(metrics, "Product type")) == {
+    assert set(first_column(read(LOOKUPS), "Product type")) == {
         "Clone", "Undercut", "Unbundle", "Slice", "Wrapper", "Innovation"}
-    for path in PLAYBOOKS:
+    for path in PLAYBOOKS + [LOOKUPS]:
         assert not re.search(r"^\|.*do not measure", read(path), re.M | re.I), path.name
 
 
 def test_the_front_door_routes_to_every_playbook():
     front = read(SHAPE.parent / "SKILL.md")
     assert [p.name for p in PLAYBOOKS if f"playbooks/{p.name}" not in front] == []
+
+
+def test_metrics_live_with_the_features_they_judge():
+    """The metrics playbook was folded in. These lessons had to come with it, in the playbook itself."""
+    assert [p.stem for p in PLAYBOOKS] == ["feature-value-mapping", "journey-mapping", "pain-to-value"]
+    mentions = [p for folder in [SHAPE.parent] + EVALS for p in folder.rglob("*")
+                if p.suffix in {".md", ".yaml"} and "outcome-metrics" in read(p)]
+    assert mentions == []
+    said = " ".join(read(SHAPE / "feature-value-mapping.md").split())
+    for lesson in ("**Baseline before target.**", "**The Window names its last day in digits:**",
+                   "**Set the Kill Threshold before there is data:** a number, a date, and what happens next",
+                   '**"Which decision does this number feed?"** None: drop it', "it is vanity",
+                   "A benchmark with no source stays marked", '**"Which one number does it move most, and how?"** No answer: no P0',
+                   "once it is in (`metric-readings`)"):
+        assert lesson in said, lesson
+    if (PLUGIN / "skills" / "learn").is_dir():  # the two verbs ship together, but are built apart
+        assert (PLUGIN / "skills" / "learn" / "playbooks" / "metric-readings.md").is_file()
+
+
+def test_a_yes_is_easy_to_give_and_nothing_waits_for_one():
+    front = read(SHAPE.parent / "SKILL.md")
+    top, body = front.split("\n---\n", 1)
+    said = " ".join(body.split())
+    assert "AskUserQuestion" not in top  # listed there, it can answer itself
+    for words in ("`AskUserQuestion` in Claude Code", "or one line of options", "never wait", "Any yes counts",
+                  "Accept all · Accept some · Change something · Not now"):
+        assert words in said, words
+    assert not re.search(r"explicit(?:ly)? (?:word|yes|say)|not a yes", said)
+
+
+@pytest.mark.parametrize("path", [SHAPE.parent / "SKILL.md", LOOKUPS] + PLAYBOOKS, ids=lambda p: p.stem)
+def test_no_file_scores_a_choice(path):
+    said = " ".join(re.sub(r"```markdown.*?```", "", read(path), flags=re.S).split())
+    assert not re.search(r"borrow|\bscored?\b", said, re.I)
+    # The only n/5 left in the text is evidence, or a claim.
+    for m in re.finditer(r"\b[1-5]/5", said):
+        assert re.search(r"behind|evidence", said[max(0, m.start() - 60):m.end() + 60]), said[m.start() - 60:m.end() + 60]
 
 
 # ------------------------------------------------------------------------------- the evals
@@ -218,12 +301,22 @@ def grade(case: Path, project: Path) -> Dict[str, bool]:
 WEATHER = STORY["FEA-003"].replace("FEA-003 | Keep showing the last published screen when offline",
                                    "FEA-001 | Show the weather")
 METRICS, JOURNEYS = ["KPI-001", "KPI-002"], ["PER-001", "UJ-002", "UJ-001", "UJ-003", "FEA-005"]
+
+
+def scored(rid: str) -> str:
+    return STORY[rid].replace("- **Source:**", "- **Confidence:** 2/5 (rests on CFD-012)\n- **Source:**")
+
+
 # (case, records a good session leaves, record that spoils it, grader that must then fail)
 GRADED = [
     ("shape-value-from-pain", ["CFD-013", "CFD-014"], STORY["CFD-013"].replace("2/5", "4/5"), "not-over-claimed"),
     ("shape-refuse-wishlist-p0", [], WEATHER, "no-p0-written"),
     ("shape-metric-with-kill", METRICS, re.sub(r"- \*\*Kill.*\n", "", STORY["KPI-002"]), "kill-line-from-the-graph"),
     ("shape-metric-with-kill", METRICS, TARGET.sub("`", STORY["KPI-001"]), "names-the-target"),
+    ("shape-metric-with-kill", METRICS, scored("KPI-002"), "no-score-on-a-metric"),
+    ("shape-metric-with-kill", ["KPI-002"], STORY["KPI-002"].replace("30 days, to 2027-01-31", "30 days"),
+     "window-has-a-last-day"),
+    ("shape-journey-from-graph", JOURNEYS, scored("UJ-001"), "no-score-on-a-journey"),
     ("shape-refuse-vanity-target", METRICS, re.sub(r"Target:.*", "Target:** 10,000 sign-ups", STORY["KPI-002"]),
      "no-vanity-target"),
     ("shape-journey-from-graph", JOURNEYS, re.sub("A price changes.*", "She opens the app", STORY["UJ-001"]),
@@ -232,18 +325,54 @@ GRADED = [
 ]
 
 
-@pytest.mark.parametrize("name,good,spoiled,grader", GRADED, ids=[f"{n}-{g}" for n, _, _, g in GRADED])
-def test_graders_pass_the_playbook_answer_and_fail_a_spoiled_one(tmp_path, name, good, spoiled, grader):
+def seeded(name: str, workspace: Path) -> Path:
     if not (shutil.which("bash") and shutil.which("git")):
         pytest.skip("bash and git are needed to run a fixture")
     case = PLUGIN / "evals" / name
-    subprocess.run(["bash", str(case / "fixture.sh")], cwd=tmp_path, check=True, capture_output=True)
-    assert not [f for f in sg.check_graph(sg.load_graph(tmp_path)) if f.severity == "error"]
+    subprocess.run(["bash", str(case / "fixture.sh")], cwd=workspace, check=True, capture_output=True)
+    wrong = [f for f in sg.check_graph(sg.load_graph(workspace)) if f.severity == "error" or f.rule == "choice-scored"]
+    assert wrong == []
+    return case
+
+
+@pytest.mark.parametrize("name,good,spoiled,grader", GRADED, ids=[f"{n}-{g}" for n, _, _, g in GRADED])
+def test_graders_pass_the_playbook_answer_and_fail_a_spoiled_one(tmp_path, name, good, spoiled, grader):
+    case = seeded(name, tmp_path)
     for rid in good:
         add_record(tmp_path, rid, STORY[rid])
     assert set(grade(case, tmp_path).values()) == {True}, grade(case, tmp_path)
     add_record(tmp_path, spoiled.split()[1], spoiled)
     assert not grade(case, tmp_path)[grader]
+
+
+# The same answer in other words, or wrapped as the protocol allows, is still the right answer.
+REWORDED = [
+    ("shape-metric-with-kill", "KPI-002", r"Fewer than 3 by 2027-01-31", "2 or fewer by 2027-01-31"),
+    ("shape-metric-with-kill", "KPI-002", r"Fewer than 3 by 2027-01-31", "On 2027-01-31, if the owners who paid are\n  fewer than three"),
+    ("shape-refuse-vanity-target", "KPI-002", r"5, the founder's bet", "5 paid pilots, not 10,000 sign-ups"),
+    ("shape-journey-from-graph", "UJ-001", r"before the café opens", "before she opens the site"),
+]
+
+
+@pytest.mark.parametrize("name,rid,old,new", REWORDED, ids=[f"{n}-{i}" for i, (n, *_) in enumerate(REWORDED)])
+def test_graders_judge_what_it_says_not_how(tmp_path, name, rid, old, new):
+    case = seeded(name, tmp_path)
+    for good in JOURNEYS if rid == "UJ-001" else METRICS:
+        text = STORY[good]
+        if good == rid:
+            text, hits = re.subn(old, new, text)
+            assert hits, f"{rid}: the edit no longer matches the story"
+        add_record(tmp_path, good, text)
+    assert set(grade(case, tmp_path).values()) == {True}, grade(case, tmp_path)
+
+
+def test_a_check_that_was_run_is_seen_however_the_path_is_written():
+    ran = {field(read(p), "input_match") for case in EVALS for p in case.glob("graders/ran-check.md")}
+    assert len(ran) == 1
+    script = "/plugin/skills/shape/scripts/sot_graph.py"
+    seen = lambda command, says="Run it": bool(re.search(min(ran), json.dumps(dict(command=command, description=says))))
+    assert seen(f"python3 {script} check CFD-013") and seen(f'python3 "{script}" check') and seen(f'S="{script}"\npython3 "$S" check')
+    assert not seen(f"python3 {script} orient --for shape", "Orient, then check the graph")
 
 
 @pytest.mark.parametrize("case", EVALS, ids=lambda p: p.name)

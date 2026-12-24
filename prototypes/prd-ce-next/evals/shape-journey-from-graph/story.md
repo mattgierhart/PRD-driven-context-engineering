@@ -9,9 +9,8 @@
 - **Type:** Journey
 - **Kind:** Onboarding
 - **Status:** Proposed
-- **Confidence:** 1/5 (assumed: nobody has described setting up a screen)
 - **Source:** Shape session, 2026-12-17
-- **Trigger:** She buys a stick for a new screen (assumed)
+- **Trigger:** She buys a stick for a new screen (assumed: nobody has described setting one up)
 - **Value Moment:** That screen shows today's menu
 - **Success Measure:** No baseline yet
 
@@ -36,8 +35,6 @@
 - **Class:** Table Stakes
 - **Priority:** P0
 - **Status:** Proposed
-- **Confidence:** 1/5 (no evidence of its own)
-- **Next Target:** Would move to 2/5 if two owners pair a screen without help
 - **Source:** Shape session, 2026-12-17
 
 ### Statement
@@ -58,9 +55,8 @@ no pilot can start.
 - **Type:** Journey
 - **Kind:** Power User
 - **Status:** Proposed
-- **Confidence:** 1/5 (assumed: CFD-001 names it as impossible today; no owner has described it)
 - **Source:** Shape session, 2026-12-17
-- **Trigger:** She writes a lunch menu that replaces breakfast at 11:00 (assumed)
+- **Trigger:** She writes a lunch menu that replaces breakfast at 11:00 (assumed: no owner has described it)
 - **Value Moment:** Every screen shows lunch, and she has touched none of them
 - **Success Measure:** No baseline yet
 
@@ -88,13 +84,12 @@ no pilot can start.
 - **Priority:** P2
 - **Status:** Rejected (withdrawn)
 - **Decided By:** Founder, 2026-12-17: "Drop the sites one, nobody asked."
-- **Confidence:** 1/5 (slides on a stick cannot do it, CFD-009; nobody has asked)
-- **Next Target:** Would move to 2/5 if two owners describe a change meant for one site only
 - **Source:** Shape session, 2026-12-16
 
 ### Statement
 
-The owner publishes to one café without touching the other. It moves no metric, so it is a P2.
+The owner publishes to one café without touching the other. Slides on a stick cannot do it (CFD-009), and
+nobody has asked. It moves no metric, so it is a P2.
 
 ### Done When
 

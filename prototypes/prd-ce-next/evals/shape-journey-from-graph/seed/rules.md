@@ -12,8 +12,6 @@ template_state: active
 - **Kind:** Product Type
 - **Status:** Accepted
 - **Decided By:** Founder, 2026-12-15: "Fewer features, lower price, small venues."
-- **Confidence:** 2/5 (rests on CFD-011 and CFD-012)
-- **Next Target:** Would move to 3/5 if five owners with 3 or more screens describe the same need
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Costly
 - **Review Trigger:** Chainboard drops its ten-screen minimum
@@ -36,8 +34,6 @@ Core workflow only, sold direct and self-serve. Do not measure feature count or 
 - **Kind:** Target
 - **Status:** Accepted
 - **Decided By:** Founder, 2026-12-15: "Cafés and gyms first."
-- **Confidence:** 2/5 (rests on CFD-011)
-- **Next Target:** Would move to 3/5 if five owners with 3 or more screens describe the same need
 - **Source:** Decide session, 2026-12-15
 - **Reversibility:** Easy
 - **Review Trigger:** Fewer than 3 of 10 owners take a paid pilot

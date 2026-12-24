@@ -78,7 +78,7 @@ them.
 | You find | Then |
 |---|---|
 | A step that happens outside the product | Mark it "(outside the product)". It needs no feature |
-| Any other step no feature enables | Drop the step, or add the feature. If a P0 cannot run without it: Table Stakes, P0, 1/5, and `requires →` from that P0. If not, it needs [evidence like any other](feature-value-mapping.md) |
+| Any other step no feature enables | Drop the step, or add the feature. If a P0 cannot run without it: Table Stakes, P0, and `requires →` from that P0. If not, it needs [a reason like any other](feature-value-mapping.md) |
 | A step that needs a P2 or P3 feature | Ask: raise the feature, or change the step |
 | A P0 or P1 feature in no journey | You missed a use, often a Recovery, so map it. Or nobody needs the feature, so cut it |
 | A P2 feature in no journey | A good reason to cut it |
@@ -92,7 +92,7 @@ them.
 |---|---|---|
 | Feature-first | "1. Use FEA-001. 2. Use FEA-002" | Start from their goal, then attach features |
 | Happy path only | No friction, no Recovery journey | Walk each step asking what goes wrong |
-| Borrowed numbers | "70% finish on day one" from an example | Take the number from a KPI record |
+| Somebody else's numbers | "70% finish on day one" from an example | Take the number from a KPI record |
 
 <!-- MATT: what you do when the person doing the steps changes halfway through -->
 
@@ -121,8 +121,6 @@ no step, until UJ-003, a Recovery, used it.
 
 - **Type:** Persona
 - **Status:** Proposed
-- **Confidence:** 1/5 (one interview)
-- **Next Target:** Would move to 2/5 if a second interview confirms the role and screen count
 - **Source:** Founder conversation, 2026-12-01; Shape session, 2026-12-17
 - **Today:** Walks USB sticks to six screens at two cafés every Monday, 90 minutes (CFD-004)
 - **Uses or Pays:** Does every update herself (CFD-004); that she also pays is assumed
@@ -143,7 +141,6 @@ three and ten screens across sites.
 - **Type:** Journey
 - **Kind:** Core
 - **Status:** Proposed
-- **Confidence:** 2/5 (rests on CFD-012 and CFD-013; nobody has walked it)
 - **Source:** Shape session, 2026-12-17
 - **Trigger:** A price changes before the café opens (assumed: CFD-004 gives no reason or hour)
 - **Value Moment:** Her phone shows the new price live on all six screens
@@ -173,9 +170,8 @@ three and ten screens across sites.
 - **Type:** Journey
 - **Kind:** Recovery
 - **Status:** Proposed
-- **Confidence:** 1/5 (assumed: nobody has described a screen dropping out)
 - **Source:** Shape session, 2026-12-17
-- **Trigger:** A stick loses the wifi (assumed)
+- **Trigger:** A stick loses the wifi (assumed: nobody has described a screen dropping out)
 - **Value Moment:** Her phone shows no screen behind
 - **Success Measure:** No baseline yet
 

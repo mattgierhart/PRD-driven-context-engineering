@@ -64,12 +64,12 @@ Every point ends in one place: a record, a hand-off, left in the notes, or on th
 | How the code or the interface works | Build. It lives in the code and its tests |
 | Who argued with whom, meeting times, scratch | Nowhere |
 
-**"Decided" in the notes is not a decision on record.** Say who said it and when, if the notes do, and hand it to
-Decide. It is accepted when the person says so there.
+**"Decided" in the notes is not a decision on record.** Say who said it and when, if noted, and hand it to
+Decide. Answered here? Take their words there: it is accepted only there.
 
 ## 4. What never goes into a record
 
-- **Anything the notes do not say:** a reason, a number, a cause. If it is missing, write "not recorded". A question stays a question.
+- **Anything the notes do not say:** a reason, a number, a cause. Missing: write "not recorded". A question stays one, in the report too.
 - **A repaired quote.** Never join two, trim one or tidy the grammar. Half a sentence in the notes stays half a
   sentence. `[name]` in place of a personal detail is the only edit.
 - **Process, debate and names.** Not who won, not how long the meeting took.
@@ -79,8 +79,8 @@ Decide. It is accepted when the person says so there.
 Fictional notes, then two lessons from them:
 
 > *Feb 26, review. The founder said the offline test passed so we were done. Then the gym screen thing. Long
-> talk about whose fault. Dev wants alerts, founder says no more features. Anyway: we only tested that the
-> menu stays up, nobody asked how the owner would know.*
+> talk about whose fault. Dev wants alerts, founder says no more features. DECIDED annual plans only (dev).
+> Anyway: we only tested that the menu stays up, nobody asked how the owner would know.*
 
 - **Bad:** "The team argued on Feb 26 about whether the dev or the founder was at fault for the offline screen."
 - **Also bad:** "Screens went offline for hours because the sticks lose wifi overnight." The notes give no length and
@@ -125,7 +125,7 @@ Keep the notes behind any lesson, and any note a record quotes: they are the onl
 - **Under-extraction:** notes deleted, and later nobody knows why. Write first, list after.
 - **Orphan notes:** a file nobody mentions. Every file is in the count.
 - **Junk drawer:** "Keep it, just in case". Who will look for it, and when?
-- **Good story, no source:** the record reads better than the notes. Take out what the notes do not say.
+- **Good story, no source:** the record reads better than the notes. Cut it back.
 
 ## 8. What to write
 
@@ -136,11 +136,10 @@ Keep the notes behind any lesson, and any note a record quotes: they are the onl
 - **Then ask, once.** Show each new record in a line, none at tier 5, and use the app's choice prompt (protocol
   section 8). Any yes accepts the records you showed, never a decision found in the notes: ask about that only
   in its hand-off line. No answer? All stays `Proposed`, with this question in the report.
-- **For next time:** ask whoever takes the notes to mark "keep" beside a line.
 
 ## 9. Worked example
 
-Fictional, on `examples/signage/after`. EPIC-01 is done, its tests pass, and the notes are the ones in section 4.
+Fictional, on `examples/signage/after`. EPIC-01 is done, its tests pass, the notes are in section 4.
 
 ```markdown
 ## LL-001 | Offline is done when the owner can see it, not only when the screen survives it
@@ -163,6 +162,8 @@ notes, so `Why` names that record. The rest of the report:
 
 ```
 Hand-offs: Shape, 2027-02-26: "Dev wants alerts", CFD-016 behind it, not yet a feature. Decide, 2027-02-26:
-"founder says no more features": a rule, and until when? Nothing accepted.
+"founder says no more features": a rule, and until when? "DECIDED annual plans only (dev)": your decision too?
+Nothing accepted.
 Notes: 1 read: 1 record, 2 hand-offs, 0 can go (LL-001 has no other source)
+LL-001: accept, change something, or not now?
 ```

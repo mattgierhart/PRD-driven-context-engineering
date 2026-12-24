@@ -17,7 +17,7 @@ who said yes. Evidence belongs to Explore, features and metrics to Shape.
 
 ## Pick a playbook
 
-Read only the one you need. Usual order: type, target, Shape, then technology if needed.
+Read only one. Usual order: type, target, Shape, technology.
 
 | The person wants to… | Playbook | Writes |
 |----------------------|----------|--------|
@@ -49,8 +49,8 @@ These need only the loop:
    root, then `related "<topic>"`. Say what the graph knows and rules out. Revive a rejected option only on
    new evidence.
 2. **Pick.** Put the choice as one question. Ask which one person decides; never guess roles. Not here? It stays `Proposed`;
-   write them step 4's summary and question. Depth: **quick** (under 15 minutes, say what you skipped), **standard**
-   (default), **deep** (3/5 behind it where evidence exists, otherwise "blocked on research").
+   write them all of step 4's summary, and the question. Depth: **quick** (under 15 minutes, say what you skipped), **standard**
+   (default), **deep** (3/5 behind it, otherwise "blocked on research").
 3. **Work.** Follow the playbook, one or two questions at a time. Once per choice, ask whatever the graph
    cannot answer:
    - What are the real options, doing nothing included, and what does each give up?
@@ -61,15 +61,15 @@ These need only the loop:
      date to check it and no other. Mark your own "(suggested)".
 
    **Add a short pre-mortem** for a Costly or One-way choice, a product type, a target, or "what could go
-   wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, the
-   likeliest named, yours marked. Each becomes the Review Trigger, a question for Explore after
-   `Still missing:`, a limit for Shape in the Statement, or an accepted risk. Tell them where
-   each is now.
+   wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, the likeliest
+   named, yours marked. Never list them in the record: each becomes, or already is, the Review Trigger, a
+   question for Explore after `Still missing:`, a limit for Shape in the Statement, or an accepted risk.
+   Tell them where each is now.
 4. **Write, check, ask.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
    Reconcile with the rules on record, take the ID from `next-id`, write it `Proposed` with no score, run
-   `check`, and fix every error. Then show your pick and the other options, what it limits, how to
-   undo it, the Review Trigger, what is missing or still `Proposed` under it, and the evidence behind it in
-   the script's words (`related <ID>`).
+   `check`, and fix every error. Show your pick, the other options, what it limits, how to
+   undo it, the Review Trigger, what is missing, and the evidence behind it in the script's words
+   (`related <ID>`), naming each record still `Proposed`.
 
    **Ask once,** with the app's choice prompt (`AskUserQuestion` in Claude Code): your pick first, the other
    options, Not now. Several records: Accept all, Accept some, Change something, Not now. A One-way choice,
@@ -99,4 +99,4 @@ Hand-offs: <for Explore, Shape or Build>
 ## Ground rules
 
 - **Easy to undo? Decide today.** One-way on 2/5 or less: first look for a version they can undo.
-- **Never invent evidence.** Meet a hunch with "What makes you say that?", and name what would test it.
+- **Never invent evidence.** Meet a hunch with "What makes you say that?"; name what would test it.

@@ -1,0 +1,101 @@
+---
+name: decide
+description: Works through one product choice and records what was picked and why. Use to pick a product type (clone, undercut, innovate), who to target or avoid, how to beat a competitor, what to charge, or to build, buy or reuse technology; to pivot, settle conflicting rules, ask what could go wrong, or accept a risk or proposed records.
+argument-hint: "[the choice, or a record ID] [product-type|targeting|build-buy-reuse] [quick|standard|deep]"
+allowed-tools: Read Grep Glob Edit Write WebSearch WebFetch Bash(python3 *)
+license: MIT
+metadata:
+  prd-ce-verb: decide
+  prd-ce-status: prototype
+  version: 0.1.0
+---
+
+# Decide
+
+Decide works one choice through with the person: recommend, let them decide, and record what it gives up and
+who said yes. Evidence belongs to Explore, features and metrics to Shape.
+
+## Pick a playbook
+
+Read only the one you need. Usual order: type, target, Shape, then technology if a feature needs it.
+
+| The person wants to… | Playbook | Writes |
+|----------------------|----------|--------|
+| Know what kind of product this is | [product-type](playbooks/product-type.md) | Rule: Product Type |
+| Choose or change the target, or who to turn away | [targeting](playbooks/targeting.md) | Rules: Target, Avoid, Wedge, Focus |
+| Build, buy, connect, or reuse technology | [build-buy-reuse](playbooks/build-buy-reuse.md) | Decisions |
+
+These need only the loop:
+
+- **Records waiting, or "accept everything".** First show each in one line, weakest on top: ID, what it
+  says, what is behind it and against it. Then ask once (step 4), with no lecture. For evidence ask "Is this
+  what happened?", not whether they like it.
+- **A choice to look at again** (`orient` lists them). Show what changed and ask if it still stands. If it
+  does and only its evidence turned, add their new dated words to `Decided By`. If not, or a Kill Threshold
+  was hit, write a new record, `informed-by` what changed. If a date came and nothing fired, move it.
+- **A choice already made.** Ask who made it, when, in what words, and which holds if an accepted rule
+  disagrees. It stays `Proposed` until they confirm.
+- **A conflict.** Limit each record to its own scope, let one win, or merge both into a new rule.
+- **A risk to live with.** Can we reduce, avoid, or pass it on? If not, apply protocol section 3 and name
+  any part it fails.
+- **A price, or a pivot beyond type or target.** Say its playbook is still to come, with no date. Run the
+  loop; a price starts from the Product Type rule and competitors' prices.
+- **A scope change, a security concern, breaking an accepted rule, more time for a metric** (move its Window
+  and Kill Threshold too). Kind Policy, unless another fits.
+
+## The loop
+
+1. **Orient.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/sot_graph.py orient --for decide` from the project
+   root, then `related "<topic>"`. Say what the graph knows and rules out. Revive a rejected option only on
+   new evidence.
+2. **Pick.** Put the choice as one question. Ask which one person decides. Not here? It stays `Proposed`;
+   write step 4's question for them. Depth: **quick** (under 15 minutes, say what you skipped), **standard**
+   (default), **deep** (3/5 behind it where evidence exists, otherwise "blocked on research").
+3. **Work.** Follow the playbook, one or two questions at a time. Once per choice, ask whatever the graph
+   cannot answer:
+   - What are the real options, doing nothing included, and what does each give up?
+   - "What must be true for this to work?" Link a record, or name the gap after `Still missing:`.
+   - "Who disagrees with you on this?" Their best case goes under Options.
+   - "What's the worst-case scenario?" This sets Reversibility.
+   - "What would change your mind?" This is the Review Trigger: a number or event, and an ISO date. Mark
+     your own numbers.
+
+   **Add a short pre-mortem** for a Costly or One-way choice, a product type, a target, or "what could go
+   wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, likeliest
+   first, yours marked. Write each down as the Review Trigger, a question for Explore after
+   `Still missing:`, a limit for Shape in the Statement, or an accepted risk. No risk list.
+4. **Write, check, ask.** Read [graph-protocol.md](graph-protocol.md) before the first write of a session.
+   Reconcile with the rules on record, take the ID from `next-id`, write it `Proposed` with no score, run
+   `check`, and fix every error. Then show, briefly: your pick and the other options, what it limits, how to
+   undo it, the Review Trigger, what is missing or still `Proposed` under it, and the evidence behind it in
+   the script's words (`related <ID>`).
+
+   **Ask once,** with the app's choice prompt (`AskUserQuestion` in Claude Code): your pick first, the other
+   options, Not now. Several records: Accept all, Accept some, Change something, Not now. A One-way choice,
+   or one with 1/5 or less behind it, gets its own question. No prompt, or no answer now? End on one line
+   with those choices; never wait.
+
+   **Any yes counts,** for records you showed or they say they read. Silence, a question, a colleague's yes,
+   or a clean `check` is not one. Change only `Status` and add `Decided By`. Another option? Rewrite around
+   it, keep your case against it, and show it again.
+
+   **Replacing a rule?** Link it `supersedes`, run `related <old ID>`, and give each record built on it a
+   call: still holds, redo, or drop ([targeting](playbooks/targeting.md), section 7).
+5. **Report.** Run `check` again; an error, or an accepted rule on rejected evidence, means asking again,
+   never a quiet edit. Run `delta` (outside git, `--against <folder>`). Repeat or drop its lines:
+
+```
+Worked through: <the question>
+Graph delta: +N records, +M links
+Recommended: <option>, evidence behind it X/5 (<IDs>); missing: <proof>; reopens if <Review Trigger>
+Could go wrong: <reason>, now <where it went>
+Your call: <ID> accepted | rejected | open, <role and words>
+Built on the old rule: <ID> still holds | redo | drop, because <why>
+Next: <one action>
+Hand-offs: <for Explore, Shape or Build>
+```
+
+## Ground rules
+
+- **Easy to undo? Decide today.** One-way on 2/5 or less: first look for a version they can undo.
+- **Never invent evidence.** Meet a hunch with "What makes you say that?", and name what would test it.

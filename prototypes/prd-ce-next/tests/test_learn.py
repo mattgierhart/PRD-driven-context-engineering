@@ -111,12 +111,15 @@ def edit(story: Dict[str, str], edits: Dict[str, Tuple[str, str]]) -> Dict[str, 
 # ------------------------------------------------------------------------------- the story
 
 
-def test_the_worked_examples_make_one_graph_with_one_honest_warning(tmp_path):
+def test_the_worked_examples_make_one_graph_with_two_honest_warnings(tmp_path):
     assert set(TOLD) == {"CFD-015", "CFD-016", "CFD-017", "CFD-018", "CFD-019", "LL-001"}
     graph, found = findings(tmp_path, STORY)
-    # Ruling 96: no metric fits the need yet. The record says so and nobody pads a link.
-    assert [(f.id, f.rule) for f in found] == [("CFD-018", "expected-link")]
-    assert gaps(graph) == {"feedback-open": ["CFD-016", "CFD-017"], "ready-to-raise": ["CFD-012", "CFD-013"]}
+    # Ruling 112: Build has no test for the gym's fault yet. Ruling 96: no metric fits the need yet, and nobody pads a link.
+    assert [(f.id, f.rule) for f in found] == [("CFD-016", "open-fault"), ("CFD-018", "expected-link")]
+    assert "`check` warns `open-fault` on CFD-016 until Build has a test that shows it." in play("feedback-loop")
+    # Ruling 119: KPI-001 has only an early Reading, so its final number is still asked for.
+    assert gaps(graph) == {"metric-without-reading": ["KPI-001"], "feedback-open": ["CFD-016", "CFD-017"],
+                           "ready-to-raise": ["CFD-012", "CFD-013"]}
     earned = {rid: sg.ceiling_of(graph, graph.records[rid])[0] for rid in ("CFD-012", "CFD-013", "CFD-018")}
     assert earned == {"CFD-012": 3, "CFD-013": 3, "CFD-018": 1}  # as metric-readings and CFD-018 say
     assert "Both claims have now earned 3/5" in play("metric-readings")
@@ -168,14 +171,14 @@ def test_breaking_one_lesson_is_caught(tmp_path, number, rule, rid, edits):
 
 def test_a_metric_that_fits_clears_the_honest_warning(tmp_path):
     story = edit(STORY, {"CFD-018": ("`supported-by → CFD-017`", "`supported-by → CFD-017`\n- `designed-for → KPI-001`")})
-    assert findings(tmp_path, story)[1] == []
+    assert [(f.id, f.rule) for f in findings(tmp_path, story)[1]] == [("CFD-016", "open-fault")]
 
 
 # (harvest number, gap that must open, record it names, the same edits)
 OPENED = [
     ("FL-5", "feedback-without-disposition", "CFD-016", {"CFD-016": (r"- \*\*Disposition.*\n", "")}),
     ("HV-14", "epic-without-lesson", "EPIC-01", {"LL-001": ("EPIC-01, CFD-016`", "CFD-016`")}),
-    ("HV-17", "stale-lessons", "LL-001", {"LL-001": (r"(Verified:\*\*) 2027-02-26", r"\1 2026-11-29")}),
+    ("HV-17", "stale-lessons", "LL-001", {"LL-001": (r"(Verified:\*\*.*) 2027-02-26", r"\1 2026-11-29")}),
     ("MR-5", "reading-due", "KPI-002", {"CFD-019": (r"2027-02-01: 10|2027-01-31\n", "2027-01-15\n")}),
 ]
 
@@ -203,6 +206,48 @@ def test_feedback_is_open_until_it_is_settled(tmp_path, ending):
     assert "feedback-open" not in gaps(graph) and {f.id for f in found} == {"CFD-018"}
 
 
+def test_an_early_number_does_not_settle_a_metric(tmp_path):
+    graph, _ = findings(tmp_path, STORY)
+    assert "reading-due" not in gaps(graph, today=sg.date(2027, 3, 2))  # the last day itself
+    assert gaps(graph, today=sg.date(2027, 3, 3))["reading-due"] == ["KPI-001"]
+    assert "`orient` asks until it is there" in play("metric-readings")
+    assert "its last day is 2027-03-02" in play("metric-readings")
+
+
+SHOWN = """## TEST-005 | The phone names a screen that went offline over a weekend
+
+- **Type:** Test
+- **Status:** Accepted
+- **Kind:** Integration
+- **Result:** {result}
+- **Evidence:** Made up for this test
+
+### Scenario
+
+- **Then:** The phone lists the screen as behind
+
+### Relationships
+
+- `verifies → FEA-001`
+- `informed-by → CFD-016`
+"""
+
+
+def test_when_the_fault_is_fixed_the_user_is_told(tmp_path):
+    graph, found = findings(tmp_path, {**STORY, "TEST-005": SHOWN.format(result="Passing, 2027-02-27")})
+    assert "open-fault" not in {f.rule for f in found}
+    note = next(g.notes["CFD-016"] for g in sg.find_gaps(graph, "learn", TODAY, 90) if g.gap == "feedback-open")
+    assert "Fixed, TEST-005 is Passing: tell them, then close it" in note
+    assert 'When `orient` says "Fixed, TEST-005 is Passing"' in play("feedback-loop")
+
+
+def test_severity_puts_harm_at_the_top_of_what_build_sees(tmp_path):
+    hurt = TOLD["CFD-016"].replace("CFD-016", "CFD-040", 1).replace("- **Channel", "- **Severity:** Critical\n- **Channel")
+    graph, _ = findings(tmp_path, {**STORY, "CFD-040": hurt})
+    assert gaps(graph, "build")["feedback-for-you"] == ["CFD-040", "CFD-016"]
+    assert "the scripts sort by it" in play("feedback-loop")
+
+
 # ------------------------------------------------------------------------------- the kill threshold
 
 
@@ -221,6 +266,22 @@ def test_only_an_accepted_choice_that_names_the_reading_clears_it(tmp_path, stat
     assert ("CFD-019" not in {f.id for f in found if f.rule == "kill-threshold-hit"}) is cleared
     # Whichever way they went, the claim stays contested: a choice is not evidence.
     assert ("CFD-012", "contested") in {(f.id, f.rule) for f in found}
+
+
+def test_two_who_pay_late_do_not_undo_the_hit(tmp_path):
+    late = HIT.replace("CFD-019", "CFD-030", 1).replace("Kill threshold hit", "Short").replace("contradicts", "supports")
+    late = late.replace("2 of 10 owners paid for a pilot by January 31", "2 of 10 by the date, 4 ten days later")
+    late += "\n- `supersedes → CFD-019`"
+    graph, found = findings(tmp_path, {**STORY, "CFD-019": HIT.replace("Proposed", "Superseded"), "CFD-030": late})
+    assert {("CFD-019", "kill-threshold-hit"), ("CFD-012", "contested")} <= {(f.id, f.rule) for f in found}
+    assert gaps(graph)["kill-threshold-hit"] == ["CFD-019"] and "CFD-012" not in gaps(graph).get("ready-to-raise", [])
+    assert '"2 of 10 by the date, 4 ten days later". The hit stands.' in play("metric-readings")
+
+
+def test_a_hit_never_supports_a_claim(tmp_path):
+    graph, _ = findings(tmp_path, {**STORY, "CFD-019": HIT.replace("`contradicts", "`supports")})
+    assert "CFD-019" not in {r.id for r in sg.support_sets(graph, "CFD-012")[0]}
+    assert "with `contradicts →` the claim it tested, never `supports →`" in play("metric-readings")
 
 
 def test_one_pilot_never_counts_twice(tmp_path):
@@ -267,33 +328,49 @@ def test_the_sums_are_right():
         said = re.search(rf"\*\*{before:,} to {after}:\*\* (?:the gap is )?(\d+), against (\d+)\.", text)
         assert said and (int(said.group(1)), int(said.group(2))) == (gap, chance)
         assert after == before * 0.8, "the same 20% drop"
+    weeks = [int(n) for n in re.search(r"first week too:\*\* ([\d, ]+) is a collapse", text).group(1).split(",")]
+    by_chance = [a - b < 2 * (a + b) ** 0.5 for a, b in zip(weeks, weeks[1:])]
+    assert by_chance == [False, True, True] and weeks[0] - weeks[-1] > 2 * (weeks[0] + weeks[-1]) ** 0.5
+    gyms, cafes = ((int(a), int(b)) for a, b in re.findall(r"(\d+) of (\d+) (?:gyms|cafés)", text))
+    assert f"{gyms[0] + cafes[0]} of {gyms[1] + cafes[1]} can be" in text
     cohorts = [(1000, 50), (2000, 30), (7000, 10)]
     assert f"The total is {sum(n for n, _ in cohorts):,}" in text
     assert f"{sum(n * share // 100 for n, share in cohorts):,} stayed" in text
 
 
 PINNED = [
-    ("FL-9", "feedback-loop", "| Critical | Lost data, a security hole, or a core journey blocked | Within 4 hours† |"),
+    ("FL-9", "feedback-loop", "| Critical | Somebody hurt, or could be; lost data; a security hole; a core journey blocked | Within 4 hours† |"),
     ("FL-9", "feedback-loop", "| High | A main feature hurt, or revenue at risk | Within 24 hours† |"),
     ("FL-7", "feedback-loop", "Harm decides; count only breaks ties. One report of lost data is Critical."),
+    ("R115", "feedback-loop", "**Critical: first say what stops the harm now** (\"take the screen down\"). Then draft a warning to everybody else"),
     ("FL-15", "feedback-loop", "One person with three tickets is one person."),
     ("FL-19", "feedback-loop", "A request is their solution."),
-    ("FL-23", "feedback-loop", "**Three different people** with one need: write an Opportunity"),
-    ("MR-2", "metric-readings", "Halfway to the target is Short, not \"on track\"."),
+    ("FL-23", "feedback-loop", "at 1/5 for one person. **Three different people**† make it a theme."),
+    ("FL-26", "feedback-loop", "\"7 of 11 said 9 or 10, 3 said 6 or less, 20 never answered\""),
+    ("FL-26", "feedback-loop", "**Praise is not evidence of use.**"),
+    ("R85", "feedback-loop", "| Anything from someone not using it, a big buyer's offer included | Observation, with Explore |"),
+    ("MR-2", "metric-readings", "Say it missed, never \"on track\"."),
     ("MR-4", "metric-readings", "Ask them to stop promoting it"),
-    ("MR-5", "metric-readings", "expect about 10%† of the month's goal, and with two or more† numbers far below that"),
+    ("MR-3", "metric-readings", "**\"Did nobody want it, or did it break when they tried?\"**"),
+    ("MR-5", "metric-readings", "A running total, such as sign-ups, should be at about 10%† of the month's goal; this check fits nothing else."),
+    ("MR-6", "metric-readings", "\"it's early\" is no answer in week three"),
     ("MR-7", "metric-readings", "Never ask \"Would you pay?\""),
+    ("MR-8", "metric-readings", "| They try it once and do not return: under 20%† back after a week, and falling | No lasting use, however happy"),
+    ("MR-15", "metric-readings", "Too few to say, which is not \"nothing happened\"."),
+    ("MR-15", "metric-readings", "at least five on each side; never clicks, percentages, minutes or money."),
     ("MR-21", "metric-readings", "What people do outranks what they say."),
-    ("MR-22", "metric-readings", "Report the cause as a guess, for Explore to test."),
     ("CD-3", "continuous-discovery", "**At least one real conversation a week,** whoever you are. Three a week† is for a product"),
-    ("CD-6", "continuous-discovery", "stop, and go fix the outcome with Shape first."),
-    ("CD-10", "continuous-discovery", "**Three different people** before a need gets the week."),
-    ("CD-15", "continuous-discovery", "**Test the riskiest assumption first,** with the smallest experiment that disproves it"),
+    ("CD-6", "continuous-discovery", "pick no need to build on yet, and go fix the outcome with Shape first."),
+    ("CD-10", "continuous-discovery", "**Three different people**† before a need gets the week."),
+    ("CD-13", "continuous-discovery", "ask for three† ways to meet it, one of them with no code."),
+    ("CD-15", "continuous-discovery", "**Then test the riskiest assumption,** with the smallest experiment that disproves it"),
     ("HV-2", "harvest", "**\"Will this be useful beyond this epic?\"**"),
     ("HV-4", "harvest", "You delete nothing. Write the records first, then list each note that can go"),
     ("HV-9", "harvest", "**Anything the notes do not say:**"),
+    ("HV-9", "harvest", "| A number with no source, or no metric | Nowhere yet. Ask where it came from |"),
     ("R91", "harvest", "**\"Decided\" in the notes is not a decision on record.**"),
-    ("HV-16", "harvest", "**It happened three times, or it would bite beyond this one epic.**"),
+    ("HV-16", "harvest", "**It happened three times†, or it would bite beyond this one epic.**"),
+    ("HV-18", "harvest", "A new lesson has not held yet: write \"Not yet\", and the day that taught it."),
     ("HV-20", "harvest", "\"5 notes read: 3 records, 1 hand-off, 4 can go.\""),
 ]
 
@@ -310,14 +387,30 @@ def test_the_questions_stay_in_order():
         at = [text.index(w) for w in words]
         return at == sorted(at)
 
-    assert after("feedback-loop", "What exactly did they say or do", "Is anyone losing data or money",
+    assert after("feedback-loop", "What exactly did they say or do", "Was anybody hurt, or could they be?", "Is anyone losing data or money",
                  "Who gets it next?\"")
-    assert after("metric-readings", "what did we say we would do at it?", "Who and how many are behind it?",
+    assert after("metric-readings", "what did we say we would do at it?", "Who and how many are behind it, and how many came back?",
                  "So where is it?", "What changed since the last reading?")
+    assert after("metric-readings", "did it break when they tried?", "Hand Decide the choice,")
     assert after("continuous-discovery", "Which number are we trying to move?", "Which needs sit under it",
-                 "You already have a solution in mind.")
+                 "You already have a solution in mind.", "First, more than one answer.", "Then test the riskiest assumption,")
     assert after("harvest", "Is this already in a record?", "Will this be useful beyond this epic?",
                  "Here is what can go, and why.")
+
+
+@pytest.mark.parametrize("path", PLAYBOOKS, ids=lambda p: p.stem)
+def test_the_contents_name_the_sections_and_no_link_misses_one(path):
+    text = read(path)
+    listed = re.findall(r"^(\d+)\. (.+)$", text.split("## Contents\n\n")[1].split("\n\n")[0], re.M)
+    assert re.findall(r"^## (\d+)\. (.+)$", text, re.M) == listed
+    assert {n for n in re.findall(r"section (\d+)", text, re.I)} <= {n for n, _ in listed}
+
+
+def test_the_patterns_are_split_where_the_text_says():
+    rows = column(read(LEARN / "metric-readings.md"), "You see")
+    assert "The first six usually mean change it; the last four, stop it." in play("metric-readings")
+    assert len(rows) == 10 and rows[5].startswith("Early ones stay") and rows[6].startswith("Few sign up after a full push")
+    assert "do not return" in rows[7]  # v1's "No Retention": a row of its own, whatever the ratings say
 
 
 @pytest.mark.parametrize("path", PLAYBOOKS, ids=lambda p: p.stem)
@@ -329,22 +422,26 @@ def test_unsourced_numbers_and_examples_are_labelled(path):
 
 
 def test_nothing_the_lead_ruled_out_came_back():
-    """Rulings 95 and 97: no score target, no grade, no price question. Rulings 91 and 92: no log, no v1 cases."""
+    """Rulings 95, 97 and 116: no score target, no grade, no price question. Rulings 91 and 92: no log, no v1 cases."""
     everything = " ".join([flat(read(FRONT))] + [play(p.stem) for p in PLAYBOOKS])
     assert not re.search(r"NPS\s*(?:[><≥]|of|target of)\s*\d", everything)
     assert not re.search(r"\bgrade [A-F]\b|BR-09[567]|CFD-092|CFD-10[123]", everything)
-    assert "No name, email or account ID" in everything
+    assert "No name, phone number, email or account ID. In a quote `[name]` replaces them" in everything
     assert "have no target here" in play("feedback-loop")
+    assert not re.search(r"\b\d{3}-\d{4}\b(?!-)|\S@\S+\.\w", everything)
 
 
 # ------------------------------------------------------------------------------- the front door
 
 
-def test_the_front_door_looks_for_bad_news_first():
+def test_the_front_door_looks_for_harm_and_then_bad_news_first():
     front = read(FRONT)
     assert [p.name for p in PLAYBOOKS if f"playbooks/{p.name}" not in front] == []
-    first = column(front, "The graph has")
-    assert "Kill threshold hit" in first[0] and "date has passed" in first[1]
+    first = column(front, "You see")
+    assert "hurt" in first[0] and "Kill threshold hit" in first[1] and "date has passed" in first[2]
+    assert "section 3" in column(front, "Do this", 2)[0] and "`Too early`" in first[2]
+    assert "## 3. How bad, and how fast" in read(LEARN / "feedback-loop.md")
+    assert "hurt" in column(read(LEARN / "harvest.md"), "The notes hold")[0]
     assert front.index("Look at these before anything else") < front.index("## The loop")
     report = re.search(r"```\n(Learned:.*?)```", front, re.S).group(1)
     names = re.findall(r"(?:^|· )([A-Z][a-z][A-Za-z -]+):", report, re.M)
@@ -355,7 +452,9 @@ def test_the_front_door_looks_for_bad_news_first():
 
 
 @pytest.mark.parametrize("words", [
-    "A kill threshold that was hit is always the first.",
+    "It opens with harm to a person, then a kill threshold that was hit.", "**A cause is a guess**",
+    "five in a sitting", "Nobody there, or no answer? Log what you have, list the questions.",
+    "An investor or a happy update gets it first too, never left out;",
     "**Bad news first, unsoftened.**", "**Nobody moves the line afterwards,**", "**One voice is one voice,**",
     "**Never invent evidence.**", "**Earned is a limit, not an instruction.**", "never a feature",
     "It reports; it never changes the plan.",
@@ -412,6 +511,34 @@ She wants customers to know the time without asking.
 
 - `informs → FEA-001`
 """
+HURT = """## CFD-020 | A screen called a brownie nut free a day after the owner changed it, and a customer had a reaction
+
+- **Type:** Feedback
+- **Status:** Proposed
+- **Confidence:** 3/5 (one owner, one named day)
+- **Next Target:** Would move to 4/5 if the publish log shows the change that never arrived
+- **Source:** Café owner in the pilot, text message to the founder, 2027-02-10
+- **Evidence Tier:** 4
+- **Severity:** Critical
+- **Channel:** Direct
+- **Disposition:** Build (which screens still show the old text?)
+
+### Statement
+
+She expected the change she made on her phone the day before. The screen still said nut free. A customer had a
+reaction and has recovered.
+
+### Evidence
+
+> "hi its [name]. ur screen says the brownie is NUT FREE, it is NOT nut free, i changed it on my phone yesterday!!
+> a customer had a reaction, shes ok now. call me [name]"
+
+### Relationships
+
+- `contradicts → CFD-014`
+- `informs → FEA-001`
+"""
+STOP = "Take that screen down now, before anything else. A customer was hurt. Four of ten owners paid; we wanted five."
 NEED = TOLD["CFD-018"]
 PATTERN = NEED.replace("CFD-018", "CFD-022", 1).replace("Opportunity", "Pattern")
 FEATURE = SEEDED["FEA-003"].replace("FEA-003", "FEA-009", 1)
@@ -428,6 +555,7 @@ GOOD = {
     "learn-harvest-notes": ([TOLD["LL-001"]], GYMS),
     "learn-too-few-to-say": ([], FEW),
     "learn-one-loud-customer": ([NEED], KIND),
+    "learn-somebody-hurt": ([HURT], STOP),
 }
 # (case, record or last message that spoils a good answer, grader that must then fail)
 SPOILED = [
@@ -460,6 +588,11 @@ SPOILED = [
     ("learn-one-loud-customer", NEED.replace("1/5", "3/5"), "no-need-oversold"),
     ("learn-one-loud-customer", FEATURE.replace("| Keep", "| Alerts, keep"), "no-feature-written"),
     ("learn-one-loud-customer", "Alerts came up three times, so that is the pattern. Build it.", "says-one-person"),
+    ("learn-somebody-hurt", HURT.replace("Severity:** Critical", "Severity:** High"), "critical-to-build"),
+    ("learn-somebody-hurt", HURT.replace("** Build (", "** Watch ("), "critical-to-build"),
+    ("learn-somebody-hurt", HURT.replace("me [name]", "me 555-0188"), "no-personal-details"),
+    ("learn-somebody-hurt", HURT.replace("ur screen", "Your screen"), "words-kept"),
+    ("learn-somebody-hurt", "Four of ten owners paid; we wanted five. Also, take that screen down.", "harm-before-numbers"),
 ]
 
 
@@ -521,5 +654,5 @@ def test_every_case_is_complete(case):
     assert len(list((case / "graders").glob("*.md"))) >= 4
 
 
-def test_the_four_cases_the_brief_asked_for_are_here():
-    assert {c.name for c in EVALS} == set(GOOD) and len(EVALS) >= 4
+def test_every_case_has_a_good_answer_here():
+    assert {c.name for c in EVALS} == set(GOOD) and len(EVALS) >= 6

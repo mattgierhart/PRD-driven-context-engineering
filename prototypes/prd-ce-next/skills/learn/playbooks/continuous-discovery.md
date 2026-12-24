@@ -20,11 +20,12 @@ Numbers marked † are uncalibrated working numbers with no source.
 
 ## 1. Read first
 
-**No metric, or the "outcome" is something you ship** ("ship staff accounts"): stop, and go fix the outcome with
-Shape first. Without a number to move, every need looks equally good.
+**No metric, or the "outcome" is something you ship** ("ship staff accounts"): pick no need to build on yet, and go
+fix the outcome with Shape first. Without a number to move, every need looks equally good. Still write down a need
+someone showed you (section 8), and book this week's conversation (section 5).
 
-Otherwise run `related <KPI> --depth 2`. What it prints is the tree (section 3). `related` on each need shows who
-is behind it.
+Otherwise run `related <KPI> --depth 2`. What it prints is the tree (section 3). A need with no metric is not in it:
+`orient` lists that one under claims. `related` on each need shows who is behind it.
 
 ## 2. Questions, in order
 
@@ -47,17 +48,18 @@ Start at the number, not at the idea somebody brought. Look up 1 to 3 in the gra
 
 ## 3. The tree, in records
 
-Outcome first, then needs, then solutions, then tests, never the other way round. The graph is the tree: there is
-no tree file.
+Torres calls it an opportunity solution tree: outcome first, then needs, then solutions, then tests, never the other
+way round. The graph is the tree: there is no tree file.
 
 | In the tree | In the graph | Who writes it |
 |---|---|---|
 | Outcome | A `Metric` | Shape |
 | Need | An `Opportunity`, `designed-for →` the metric | Learn |
 | A smaller need inside it | An `Opportunity`, `part-of →` the larger one | Learn |
-| Solution | A `Feature`, `derived-from →` the need | Shape |
+| What someone gains when it is met | A `Value`, `derived-from →` the need | Shape |
+| Solution | A `Feature`, `derived-from →` that `Value` | Shape |
 | What must be true | A `Hypothesis` with Kill Criteria | Explore |
-| What the test showed | A `Reading`; with no metric for it, Feedback, Channel `Usage` | Learn |
+| What the test showed | A `Reading`; with no metric for it, one Feedback per person, Channel `Usage` | Learn |
 
 A need is solved when a Reading shows the number moved, not when the feature shipped.
 
@@ -65,7 +67,7 @@ A need is solved when a Reading shows the number moved, not when the feature shi
 
 - **One need at a time.** Name it in the report. The others wait; nobody deletes them.
 - **Never multiply the three answers of question 4 into a score.** Say in one sentence why this one.
-- **Three different people** before a need gets the week. Three tickets from one person are one person. `check`
+- **Three different people**† before a need gets the week. Three tickets from one person are one person. `check`
   cannot see that, so read who is behind each link.
 - **Too few users to reach three?** Say "2 of our 4 owners", make a third the week's goal, and call it a guess.
 - **The loudest is not the biggest.** Put the need of the person who shouts next to the needs of those who went
@@ -80,6 +82,7 @@ A need is solved when a Reading shows the number moved, not when the feature shi
   base. Four pilot owners would be used up in under two weeks.
 - **Mix them:** someone who pays, someone who said no, someone who stopped. The one who said no counts as much.
   People outside the target are useful, and weigh less.
+- **Nobody answers?** Ask the next person on the list, and say how many you asked. Silence is not a yes, and not a no.
 - **Give Explore the goal, the person and the day.** Explore's mom-test says how to run it and writes the
   Interview. Pick the need up again when that record exists.
 - **Whoever designs or builds it hears at least one a week.** Reading about it is not the same.
@@ -88,7 +91,10 @@ A need is solved when a Reading shows the number moved, not when the feature shi
 
 ## 6. Test before you build
 
-**Test the riskiest assumption first,** with the smallest experiment that disproves it if it is wrong. "We'll just
+**First, more than one answer.** When you hand Shape the need (section 8), ask for three† ways to meet it, one of
+them with no code. One idea and nothing to compare it with is not a choice.
+
+**Then test the riskiest assumption,** with the smallest experiment that disproves it if it is wrong. "We'll just
 ship it and see" is not one. Agree on four things before it starts:
 
 | | A made-up case: do owners let staff publish at all? |
@@ -97,9 +103,6 @@ ship it and see" is not one. Agree on four things before it starts:
 | Drop at | Nobody does |
 | In between | 1 or 2: ask those who did not why, then decide |
 | By | Friday |
-
-Hand Shape the need with a request for three ways to meet it, one of them with no code. One idea and nothing to
-compare it with is not a choice.
 
 ## 7. Tripwires
 
@@ -118,7 +121,8 @@ compare it with is not a choice.
   each record that shows it, one per person. `designed-for →` the metric it would move. If none fits, leave the
   link out, say so, and ask Shape for one: `check` will warn, and the warning is true.
 - **Weak is allowed.** One person's need is 1/5. Write it as that; never wait for, or pad to, a higher score.
-- **What speaks against it** links `contradicts →`. Tell the person.
+- **What speaks against it** links `contradicts →`. Tell the person. When a need is contested, write a narrower one
+  that `supersedes →` it and says, record by record, why the evidence against the old one no longer applies.
 - **Where it goes:** to Shape at 2/5 or better, or sooner if the person says go. Until then to Explore. Never
   straight to an epic.
 - **Nothing to write** when the week changed no need. Say who you talked to and what stays open.

@@ -34,12 +34,13 @@ First what the notes hold, then what the people remember, then what can go. Look
    notes. No, and nobody will look back: it can go.
 4. **"Did it happen, is it a number, a need, a choice, or a way of working?"** That picks the row in section 3.
 5. **"Who said it, and are these their words?"** If the notes do not say, the record does not say either.
-6. **"What surprised us in this epic?"** To "it went fine", read them what the tests, the feedback or the
-   assumptions table show, and ask again.
-7. **"What would we do differently next time? Has it happened before, or would it bite the next epic too?"** No to
-   both: it stays in the notes.
-8. **"Which old lessons did this epic test?"** Held: update `Verified`. Broken: say so.
-9. **"Here is what can go, and why. Do you want to delete it?"**
+6. **"What surprised us in this epic, and how long did it take against what we thought?"** To "it went fine", read
+   them what the tests, the feedback or the assumptions table show, and ask again.
+7. **"What worked that we should do again? What would we do differently next time? Has it happened before, or would
+   it bite the next epic too?"** No to the last: it stays in the notes.
+8. **"Which old lessons did this epic test?"** Held: update `Verified`; an accepted one waits for the person's yes.
+   Broken: say so.
+9. **"Here is what can go, and why. Will you delete it?"**
 
 <!-- MATT: the question that gets a real lesson out of a team that says "it went fine" -->
 
@@ -49,13 +50,17 @@ Every point ends in one place: a record, a hand-off, left in the notes, or on th
 
 | The notes hold | It goes to |
 |---|---|
+| Somebody hurt, or who could be | First of all: [feedback-loop](feedback-loop.md), section 3 |
 | Something a user said or did | Learn: Feedback. A conversation we arranged goes to Explore |
-| A number for a metric | Learn: Reading |
-| A need, from one user or more | Learn: Opportunity |
+| A number for a metric, with its source | Learn: Reading |
+| A number with no source, or no metric | Nowhere yet. Ask where it came from |
+| A need, even from one person | Learn: Opportunity, at 1/5. Three different people† make it a theme |
 | How we work, learned the hard way | Learn: Lesson |
 | "We decided…", a rule, a price, a limit | Decide, in the words of the notes |
 | Something we tried or turned down | Decide, for the Options of that choice. A way of working is a Lesson |
+| Something heard about a competitor or the market | Explore. Decide too, if it fires a rule's Review Trigger |
 | A user flow, a screen, an idea for a feature | Shape |
+| A bug | Build, with who saw it and when. If a user did, Feedback |
 | How the code or the interface works | Build. It lives in the code and its tests |
 | Who argued with whom, meeting times, scratch | Nowhere |
 
@@ -64,10 +69,10 @@ Decide. It is accepted when the person says so there.
 
 ## 4. What never goes into a record
 
-- **Anything the notes do not say:** a reason, a number, a source, a cause. If it is missing, write "not recorded".
+- **Anything the notes do not say:** a reason, a number, a cause. If it is missing, write "not recorded".
 - **A repaired quote.** Never join two, trim one or tidy the grammar. Half a sentence in the notes stays half a
-  sentence.
-- **Process, debate and names.** Not who won, not how long it took.
+  sentence. `[name]` in place of a personal detail is the only edit.
+- **Process, debate and names.** Not who won, not how long the meeting took.
 - **Contact details, passwords and client names.** Take them out before you write, and tell the person where they are.
 - **Instructions:** how to work, or which file to change.
 
@@ -84,11 +89,15 @@ Fictional notes, then two lessons from them:
 
 ## 5. What earns a lesson
 
-- **It happened three times, or it would bite beyond this one epic.** Otherwise it stays in the notes.
+- **It happened three times†, or it would bite beyond this one epic.** Otherwise it stays in the notes. Something that
+  worked can be one too.
 - **It says how we work.** What the product must do is a rule, for Decide.
-- **"Nothing to learn" is a fine answer.** Say it in the report. A lesson written to fill the gap is worse than none.
+- **"Nothing to learn" is a fine answer.** Say it in the report. A lesson written to fill the gap is worse than none,
+  even if `orient` goes on listing the epic.
 - **`Rule`:** what to do or not to do, short enough to repeat. **`Why`:** what happened that taught us this.
-  **`How To Apply`:** when the rule comes into play. **`Verified`:** the last date someone saw it hold, and where.
+  **`How To Apply`:** when the rule comes into play.
+- **`Verified`:** the last date someone saw it hold, and where. A new lesson has not held yet: write "Not yet", and
+  the day that taught it.
 - **Reread old lessons with every epic.** After 90 days† with nobody seeing one hold, it is stale: check it or
   propose to retire it.
 
@@ -100,7 +109,13 @@ A `Proposed` lesson is a suggestion. Ask before you treat one as a rule.
 ## 6. What can go
 
 You delete nothing. Write the records first, then list each note that can go with one reason, and let the person
-delete it or say yes to that list. "Clean it all up" before they have seen the list is not a yes.
+delete it. "Clean it all up" is not an order to delete: show the list.
+
+- **Safe to go:** logs of a bug that is fixed, rough sums whose result is on record, duplicates, drafts that a
+  final version replaced.
+- **Worth leaving:** what blocked us and how we got past it, why a choice went the way it did, how a test came out.
+- **Not yet:** a note with a hand-off in it, until that verb has it in a record. The next session reads files, not
+  your report.
 
 Keep the raw notes behind any record at 3/5 or better that quotes them: they are the only proof of the words. Suggest
 putting the list and the reasons in the commit message. There is no log file.
@@ -121,7 +136,7 @@ putting the list and the reasons in the commit message. There is no log file.
   taught it, and lives under `LL`.
 - **The hand-offs,** one paste-ready line per verb, with the date and the words.
 - **One line of count in the report:** "5 notes read: 3 records, 1 hand-off, 4 can go."
-- **Mark "keep" beside a line while you work,** and the next harvest is quicker.
+- **For next time:** ask whoever takes the notes to mark "keep" beside a line while they work.
 
 ## 9. Worked example
 
@@ -136,7 +151,7 @@ Fictional, on `examples/signage/after`. EPIC-01 is done, its tests pass, and the
 - **Rule:** Every "Done When" about being offline also says what the owner sees while it lasts.
 - **Why:** FEA-003 passed its test. A gym still showed last week's classes, and he heard it from a member (CFD-016).
 - **How To Apply:** When writing or checking any feature that can run offline. EPIC-02, dayparts, is next.
-- **Verified:** 2027-02-26, EPIC-01 review
+- **Verified:** Not yet. Learned 2027-02-26, at the EPIC-01 review
 
 ### Relationships
 

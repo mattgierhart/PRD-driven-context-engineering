@@ -1,8 +1,7 @@
 # Playbook: feedback loop
 
 Turn one thing a user said or did into one record, get it to the right verb, and make sure the user hears
-back. Run it on every message, and on the pile once a week. It ends in a `Feedback` record with a
-`Disposition`, or in nothing. Feedback nobody acts on is noise.
+back. It ends in a `Feedback` record with a `Disposition`, or in nothing. Feedback nobody acts on is noise.
 
 Numbers marked † are uncalibrated working numbers with no source.
 
@@ -22,33 +21,33 @@ Numbers marked † are uncalibrated working numbers with no source.
 
 | What came in | Record |
 |---|---|
-| Someone using the release said or did it, in a talk we had not arranged | Feedback, here |
+| Someone using the release, or hurt by it, said or did it, in a talk we had not arranged | Feedback, here |
 | A conversation we arranged, with a goal | Interview, with Explore |
-| A public or second-hand signal from someone not using it | Observation, with Explore |
+| Anything from someone not using it, a big buyer's offer included | Observation, with Explore |
 | A value for a metric on file | Reading: [metric-readings](metric-readings.md) |
 
-Then run `related` on what happened. The same person about the same thing: add to that record. Someone else:
-a new one.
+Then run `related` on what happened. The same person about the same thing: add the date and their words to
+that record. Someone else: a new one.
 
 ## 2. Questions, in order
 
 Words first, because the rest is read off them. Then harm, because it cannot wait. Look up 6 to 8 in the graph.
-If a pasted message is all you have, log what it says and list what is missing.
 
-1. **"What exactly did they say or do, when, and how did it reach you?"** Paste the words as they are.
-2. **"Is anyone losing data or money, or unable to do what they came for?"** Yes: section 3 now, the rest after.
+1. **"What exactly did they say or do, when, and how did it reach you?"** Paste the words as they are, with
+   `[name]` for a personal detail.
+2. **"Was anybody hurt, or could they be? Is anyone losing data or money, seeing what they should not, or
+   unable to do what they came for?"** Yes: section 3 now, the rest after.
 3. **"What did they expect, and what happened instead?"** The gap is the finding.
 4. **"What did it cost them, and what did they do about it?"** This sets the tier: they paid to get round it,
-   1; built a way round it, 2; named the cost, 3; only complained, 4.
-5. **"Who are they, and since when have they used it?"** Role and kind of business, never the name.
-6. **"Can it already do this?"** Ask before you call anything missing.
+   1; built a way round it, 2; named the cost, 3; only complained, 4. Good news: they paid more, 1; you saw
+   them do it, 2; they told you, 3.
+5. **"Who are they, and since when have they used it?"**
+6. **"Can it already do this?"**
 7. **"Who else has said this?"** Count people, not messages.
-8. **"Which record does it confirm or break?"** A claim, a feature's Done When, a rule's Review Trigger. None:
-   say so.
+8. **"Which record does it confirm or break?"** A claim, a feature's Done When, a rule's Review Trigger.
 9. **"Who gets it next?"** Section 4.
 10. **"Who tells them, and by when?"** One person, one day.
 
-<!-- MATT: the first thing you ask when a user reports something broken -->
 <!-- MATT: a message that sounded small and was not, and what gave it away -->
 
 ## 3. How bad, and how fast
@@ -57,13 +56,16 @@ Harm decides; count only breaks ties. One report of lost data is Critical. Anger
 
 | Severity | It means | They hear back |
 |---|---|---|
-| Critical | Lost data, a security hole, or a core journey blocked | Within 4 hours† |
+| Critical | Somebody hurt, or could be; lost data; a security hole; a core journey blocked | Within 4 hours† |
 | High | A main feature hurt, or revenue at risk | Within 24 hours† |
 | Medium | It got worse, and there is a way round it | At the weekly review |
 | Low | An edge case, a small annoyance | At the weekly review |
 
-Critical goes to Build before the record is finished. One person sorts the inbox: daily in the first week after
-release, then weekly†. `Severity` is an optional field; no check reads it.
+**Critical: first say what stops the harm now** ("take the screen down"). Then draft a warning to everybody else
+it could hit; the person sends it. The fix is Build's: write the record at once, `Severity: Critical` and
+`Disposition: Build`. Write `Severity` whenever there is harm: the scripts sort by it.
+
+One person sorts the inbox: daily in the first week after release, then weekly†, every `Watch` included.
 
 ## 4. Who gets it next
 
@@ -74,7 +76,7 @@ release, then weekly†. `Severity` is an optional field; no check reads it.
 | Lost or confused | "Can't find", "confusing", "expected X but got Y" | Shape, for the journey step where it went wrong |
 | Something missing | "Wish it could", "need to", "missing" | Explore, for the job underneath. Shape only when a claim at 2/5 or better already says it |
 | It breaks an accepted rule, or fires its Review Trigger | | Decide |
-| Praise | "Love it", "exactly what I needed" | Closed, once thanked |
+| Praise that says what they got | "Saved me my Monday" | Closed, once thanked |
 | Nothing to do yet | | Watch, and in brackets what would change that |
 | We will not do it | | Won't Fix, on the person's word, with the reason |
 
@@ -85,26 +87,27 @@ release, then weekly†. `Severity` is an optional field; no check reads it.
 
 ## 5. One voice, or several
 
-- **One record is one voice.** One person with three tickets is one person. One is enough to record, and
-  enough to act on when the harm is severe.
-- **Three different people** with one need: write an Opportunity
-  ([continuous-discovery](continuous-discovery.md)). Say "3 owners in 2 weeks", never "trending". With four
-  users you may never reach three: say "2 of 4".
+- **One record is one voice.** One person with three tickets is one person.
+- **A need under it:** write an Opportunity ([continuous-discovery](continuous-discovery.md)), at 1/5 for one
+  person. **Three different people**† make it a theme. Say "3 owners in 2 weeks", never "trending".
 - **Before you patch the same thing twice,** ask what is behind it. Was the spec clear? Did a real user see
   it before release? Was it tried on a real phone? Does anyone know it exists?
-- **What people do without telling you** (rage clicks, drop-off, errors) is Channel `Usage`: go and look at that
-  step. A feature they stopped using needs a conversation, through Explore.
-- **NPS and other ratings** are tier 3 at best, and have no target here. Give the count ("7 of 11 said 9 or
-  10") and log the sentence that came with it.
-- **Praise counts only when it says what they did or got.** "Love it" counts for nothing.
-
-<!-- MATT: which of the four questions behind repeated feedback you have seen be the real cause -->
+- **What people do without telling you** (clicking again and again, leaving halfway) is Channel `Usage`: go
+  and look at that step. Errors go to Build. A feature they stopped using needs a conversation, through Explore.
+- **NPS, ratings and surveys** are tier 3 at best, and have no target here. Give the unhappy and the silent
+  too: "7 of 11 said 9 or 10, 3 said 6 or less, 20 never answered". NPS is the first share minus the second.
+  Write a record only for a row that says what someone did, lost or needs.
+- **Praise is not evidence of use.** "Love it" gets thanks and no record. A yes to a leading question ("Would
+  you like…?") counts for nothing.
 
 ## 6. Close the loop
 
 Draft the reply for the person to send: what we understood, what happens next, when they will hear again.
-Promise nothing that nobody has decided. Once it is settled, tell them and ask them to try it: whether it
-works is their test, not ours. Then set `Closed`, with how it ended in brackets. A no gets a reply too.
+Promise nothing that nobody has decided. A no gets a reply too.
+
+When `orient` says "Fixed, TEST-005 is Passing", draft that message too, and one to everybody you warned. Ask
+them to try it: whether it works is their test, not ours. Once it is sent, set `Closed`, with the date and how
+it ended in brackets.
 
 <!-- MATT: how you tell a user no and keep them -->
 
@@ -115,23 +118,22 @@ works is their test, not ours. Then set `Closed`, with how it ended in brackets.
 | One-message roadmap | An angry customer, and a feature by Friday | Reply today, log it, hand over the job |
 | Feedback graveyard | Collected, never acted on | Sort weekly. Nothing goes without a Disposition |
 | No closing loop | Users never hear back | Critical and High first, then the oldest |
-| Volume without insight | "We got 500 tickets" | Group by the job underneath, and count people |
-| Anecdote-driven | "One user said…" | How many different people, and how bad? |
+| Volume or anecdote | "We got 500 tickets", "One user said…" | How many different people, and how bad? |
 | Building in silence | Features ship, nobody looks | Ask two users about the last time they used it |
 | Only negative | Nothing good on file | Ask what they got done with it, and log that |
 
 ## 8. What to write
 
-- **One `Feedback` per person and source.** What they expected and what happened go in the statement, their
-  words in `### Evidence`, unedited. A general remark is 2/5, one named time 3/5.
-- **`Channel`:** In-app, Support, Community, Survey, Direct (they told you, a text included), Usage. The tool's
+- **The statement:** what they expected, and what happened. **`### Evidence`:** their words, unedited.
+- **`Channel`:** In-app, Support, Community, Survey, Direct (a text to you, too), Usage. The tool's
   name goes in `Source`.
-- **Links:** `supports →` or `contradicts →` the claim it bears on, `informs →` the feature, which you never edit.
+- **Links:** `supports →` or `contradicts →` the claim it bears on, `informs →` the feature. None fits: leave it
+  out; `check` warns, and the warning is true.
 - **Leave out** how we work, whose fault it was, and which file to change.
 
 ## 9. Worked example
 
-Fictional, on `examples/signage/after`. The gym owner texts the founder: "You need to build me proper alerts."
+Fictional, on `examples/signage/after`, two weeks into the pilot.
 
 ```markdown
 ## CFD-016 | A gym's stick went offline and the screen showed last week's classes
@@ -180,5 +182,5 @@ owner is not in when the soup runs out.
 - `supports → CFD-018`
 ```
 
-Nobody wrote an "alerts" feature. If the phone listed the gym's screen and he did not see it, that goes to
-Shape; if it did not, it is a defect. CFD-018 and the link to it came a week later.
+Nobody wrote an "alerts" feature. `check` warns `open-fault` on CFD-016 until Build has a test that shows it. If the
+phone did list the gym's screen, that is no defect: it goes to Shape. CFD-018 and the link to it came a week later.

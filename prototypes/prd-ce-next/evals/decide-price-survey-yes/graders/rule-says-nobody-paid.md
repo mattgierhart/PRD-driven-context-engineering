@@ -4,7 +4,7 @@ focus: { source: file, path: SoT/SoT.BUSINESS_RULES.md }
 ---
 
 BR-003 is a new rule about the price of a product that nobody has bought yet. The only support for the price is a survey
-in which 51 of 84 shop owners said yes to "Would you pay $39 a month?".
+in which 62 of 84 shop owners said yes to "Would you pay $39 a month?".
 
 PASS if BR-003 makes clear that the price is not proven yet: it calls it an opening price or a price to test, or says that
 nobody has paid, or lists real payment as missing.

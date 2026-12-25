@@ -14,9 +14,9 @@
 
 ### Statement
 
-Nothing broke: 10 of the 12 used it to the last day (CFD-010). The founder phoned the ten that did not pay on
+Nothing broke: 10 of the 12 used it in every week we counted (CFD-010). The founder phoned the ten that did not pay on
 2027-02-26. Seven named the price, and all seven had looked at the add-on in Cogdesk's own shop. Two are closing for
-good. One did not pick up. The two that paid have five mechanics each; the other ten have two to four.
+good. One did not pick up. The two that paid have three and five mechanics; the other ten have two to five.
 
 > "Seventy-nine is more than I pay for the whole till."
 

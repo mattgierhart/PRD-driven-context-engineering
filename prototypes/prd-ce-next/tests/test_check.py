@@ -1241,6 +1241,13 @@ def test_questions_never_change_the_verdict(tmp_path):
     assert questions["two-targets"] == ["BR-002", "BR-009"]
 
 
+def test_two_prices_are_asked_about_until_one_replaces_the_other(tmp_path):
+    graph = change("BR-005", like="BR-002", Kind="Pricing", graph=change("BR-004", like="BR-002", Kind="Pricing"))
+    assert asked(verdict(write_graph(tmp_path / "both", graph), "--to", "build"))["two-prices"] == ["BR-004", "BR-005"]
+    graph["BR-005"]["links"] = ["informed-by → CFD-001", "supersedes → BR-004"]
+    assert "two-prices" not in asked(verdict(write_graph(tmp_path / "one", graph), "--to", "build"))
+
+
 def test_a_reading_is_asked_about_only_while_it_does_not_say(tmp_path):
     for name, graph in (("said", SOUND), ("silent", change("CFD-015", drop="Against Target"))):
         questions = asked(verdict(write_graph(tmp_path / name, graph), "--to", "build"))

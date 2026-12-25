@@ -23,7 +23,7 @@ Read one. Usual order: type, target, price, Shape, technology.
 |----------------------|----------|--------|
 | Know what kind of product this is | [product-type](playbooks/product-type.md) | Rule: Product Type |
 | Choose or change the target, or who to turn away | [targeting](playbooks/targeting.md) | Rules: Target, Avoid, Wedge, Focus |
-| Set or change a price or plans | [pricing](playbooks/pricing.md) | Rule: Pricing |
+| Set or change a price, or answer a competitor's | [pricing](playbooks/pricing.md) | Rule: Pricing |
 | Carry on, change course, or stop after a bad result | [pivot](playbooks/pivot.md) | The changed Rule, or a Policy |
 | Build, buy, connect, or reuse technology | [build-buy-reuse](playbooks/build-buy-reuse.md) | Decisions |
 
@@ -37,8 +37,8 @@ These need only the loop:
   came and nothing fired, move it. A Kill Threshold was hit: use pivot.
 - **A choice already made.** Ask who made it, when, in what words, and which holds if an accepted rule
   disagrees. It stays `Proposed` until they confirm.
-- **A conflict.** Limit each record to its own scope, let one win, or merge both.
-- **A risk to live with.** Can we reduce, avoid, or pass it on? If not, apply protocol section 3 and name
+- **A conflict.** Limit each record to its own scope, let one win, or merge.
+- **A risk to live with.** Reduce, avoid, or pass it on? If not, apply protocol section 3 and name
   any part it fails.
 - **A scope change, a security concern, breaking an accepted rule, more time for a metric** (move its Window
   and Kill Threshold too). Kind Policy, unless another fits.
@@ -61,7 +61,7 @@ These need only the loop:
    - "What would change your mind?" This is the Review Trigger: each number or event, with the ISO
      date to check it and no other. Mark your own "(suggested)".
 
-   **Add a short pre-mortem** for a Costly or One-way choice, a product type, a target, or "what could go
+   **Add a short pre-mortem** for a Costly or One-way choice, a product type, target or price, or "what could go
    wrong?": "It is six months later and this failed. What went wrong?" Two or three reasons, the likeliest
    named, yours marked. Never list them in the record: each becomes, or already is, the Review Trigger, a
    question for Explore after `Still missing:`, a limit for Shape in the Statement, or an accepted risk.

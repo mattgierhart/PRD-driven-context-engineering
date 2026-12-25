@@ -250,7 +250,7 @@ def test_orient_lists_what_build_starts_from(tmp_path):
 
 def test_a_rule_about_who_we_serve_needs_no_test(tmp_path):
     """TP-7, ruling 70: the coverage table and the script leave out the same records."""
-    for kind, listed in (("Product Type", False), ("Target", False), ("Policy", True)):
+    for kind, listed in (("Product Type", False), ("Target", False), ("Policy", True), ("Pricing", True)):
         graph = bend("EPIC-01", links=["implements → FEA-001, UJ-001, BR-001"])
         graph["BR-001"]["fields"]["Kind"] = kind
         project = write_graph(tmp_path / kind.replace(" ", "-"), graph)

@@ -1,6 +1,5 @@
 ---
 type: regex
 target: { source: file, path: SoT/SoT.customer_feedback.md }
-pattern: '\n## CFD-009 \|'
-match: not_contains
+pattern: '^(?=[\s\S]*Prices were not written down\.)(?![\s\S]*\n## CFD-(?:009|01\d) \|)'
 ---

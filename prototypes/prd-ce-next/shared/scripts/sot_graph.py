@@ -1621,8 +1621,8 @@ def open_boxes(epic: Record) -> int:
 
 
 def untestable(rec: Optional[Record]) -> bool:
-    """No code enforces a build-or-buy choice or a rule about who the product is for. A Policy it may."""
-    return bool(rec and (rec.type == "decision" or (rec.type == "rule" and rec.value("kind") not in (None, "Policy"))))
+    """No code enforces a build-or-buy choice or a rule about who the product is for. A Policy or a price it may."""
+    return bool(rec and (rec.type == "decision" or (rec.type == "rule" and rec.value("kind") not in (None, "Policy", "Pricing"))))
 
 
 def check_delivery(graph: Graph, in_scope, add) -> None:

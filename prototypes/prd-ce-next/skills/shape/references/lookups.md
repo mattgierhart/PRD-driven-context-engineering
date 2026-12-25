@@ -53,7 +53,7 @@ The full set, in time, is five: revenue, conversion, time to first value, churn,
 
 With small numbers, write the count: "3 of 10 owners", not "30%".
 
-**What usually follows a missed stop line.** Too few paid pilots: reopen the target or product type. Slow
+**What usually follows a missed stop line.** Too few paid pilots: reopen the price, the target or the product type. Slow
 first value, or poor trial to paid: fix the product before adding to it. High churn, or low LTV:CAC: do not
 scale.
 

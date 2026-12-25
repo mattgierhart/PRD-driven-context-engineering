@@ -8,7 +8,7 @@
 - **Evidence Tier:** 4 (public feature page)
 - **Confidence:** 2/5 (secondary research)
 - **Next Target:** Would move to 3/5 if an owner on the dearer plan describes using it
-- **Source:** Feature page, read 2026-11-24 (fictional company)
+- **Source:** Feature page, read 2026-11-24 (fictional company); both owners gave their plan by phone, 2026-11-25
 
 ### Statement
 
@@ -32,7 +32,7 @@ its Basic plan, which has no messages. Prices were not written down.
 
 ### Statement
 
-A student two days a week. The mechanics keep working; customers still miss half of the calls.
+A student two days a week. The mechanics keep working.
 
 ### Relationships
 

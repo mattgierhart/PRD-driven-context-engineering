@@ -1,6 +1,6 @@
 """Decide's own promises: the worked story holds together, the rules it leans on fire, its evals grade.
 
-Harvest numbers (PT, TG, BB, FD) name the item a case proves; the coverage file cites them.
+Harvest numbers (PT, TG, PM, BB, FD) name the item a case proves; the coverage file cites them.
 The protocol's checks in general are tested in test_graph_types.py and test_sot_graph.py.
 
 @verifies P6-015 (prototype: the Decide verb)
@@ -188,7 +188,7 @@ def test_the_pre_mortem_lands_in_places_that_exist():
     """Ruling 139: short, for the choices that are hard to undo, and never a list of its own."""
     door = flat(TEXT["front-door"])
     step = re.search(r"\*\*Add a short pre-mortem\*\*.*?under each reason\.", door).group(0)
-    for words in ("Costly or One-way choice, a product type, a target", '"what could go wrong?"',
+    for words in ("Costly or One-way choice, a product type, target or price", '"what could go wrong?"',
                   '"It is six months later and this failed. What went wrong?"', "Two or three reasons, the likeliest named, yours marked",
                   "the Review Trigger, a question for Explore after `Still missing:`, a limit for Shape in the Statement, or an "
                   "accepted risk"):
@@ -292,8 +292,7 @@ EXACT = [
     ("TG-7", "targeting", 5, ["What if the new thing breaks?", "I know Excel", "under 5 minutes†"]),
     ("TG-18", "targeting", 3, ["80 to 200 hours", "under 10"]),
     ("PM-1", "pricing", 3, ["Above 70%† less, open with the price"]),
-    ("PM-2", "pricing", 6, ["95% or more", "70 to 85%", "50 to 65%", "25 to 40%", "Under 20%", "60% said yes to a price in a "
-                            "survey and 5% bought"]),
+    ("PM-2", "pricing", 6, ["95% or more", "70 to 85%", "50 to 65%", "25 to 40%", "Under 20%"]),
     ("PM-3", "pricing", 5, ["ask at 80%† of it", "brings in others", "needs support"]),
     ("PM-5", "pricing", 5, ["×1, ×2, ×4†", "ten months' price†", "at eight†", "spread over 3 months†"]),
     ("BB-1", "build-buy-reuse", 3, ["Reuse, then a vendor you are committed to, then two or three others, then "
@@ -383,7 +382,8 @@ def test_the_price_table_adds_up():
 def test_the_price_keeps_to_the_rule_it_comes_from(story):
     """BR-001 allows a flat $80 or less, and the lines a founder forgets are all there."""
     graph = sg.load_graph(story)
-    assert graph.linked("BR-005", ("derived-from",)) == ["BR-001", "BR-002"]
+    assert graph.linked("BR-005", ("derived-from",)) == ["BR-001"] and graph.linked("BR-005", ("designed-for",)) == ["BR-002"]
+    assert "CFD-012" in graph.linked("BR-005", ("informed-by",))  # the claim the price tests
     assert "A flat $80 or less" in flat(WORKED["BR-001"]) and "$80 a month per business, flat" in WORKED["BR-005"]
     asked = flat(section("pricing", 7))
     for line in ("Floor", "Discounts", "Raising it", "If a competitor cuts", "Free plan"):
@@ -398,19 +398,41 @@ def test_a_price_per_person_is_added_up_for_five_people():
 
 
 def test_every_type_has_a_price_it_never_takes():
-    """PM-4: six types, each with what fits and what never does."""
-    rows = dict(re.findall(r"^\| (\w+) \| .+ \| (.+) \|$", section("pricing", 4), re.M)[1:])
-    assert list(rows) == ["Clone", "Unbundle", "Undercut", "Slice", "Wrapper", "Innovation"]
-    assert rows["Undercut"].startswith("Per person") and rows["Wrapper"] == "Per person" and rows["Slice"] == "One flat fee"
+    """PM-4: six types, each with what fits and what never does. The words are pinned: a swapped cell reads well too."""
+    rows = {name: (fits, never) for name, fits, never in
+            re.findall(r"^\| (\w+) \| (.+) \| (.+) \|$", section("pricing", 4), re.M)[1:]}
+    assert rows == {
+        "Clone": ("The leader's way of charging, the same or a little less",
+                  "A new-category premium, or a launch without an edge"),
+        "Unbundle": ("What they would pay for just this, done better", "A discount, unless it is also an Undercut"),
+        "Undercut": ("Flat, 50 to 70%† below the leader", "Per person: it eats the saving"),
+        "Slice": ("By use, or the way the other apps in that marketplace charge", "One flat fee, unless they all do"),
+        "Wrapper": ("Per connection, or by use", "Per person"),
+        "Innovation": ("By what it is worth to them", "A race to the bottom")}
+    assert "An Undercut always does." in flat(section("pricing", 3))  # 50 to 70% less never clears the 70% bar
+
+
+def test_the_number_sits_between_a_floor_and_a_ceiling():
+    text = flat(section("pricing", 5))
+    assert "**Floor:** what a customer costs each month (flat price: the heaviest one)." in text
+    assert "Clear it after any marketplace's cut." in text
+    assert "**Ceiling:** what they pay for the next best thing, plus what our difference is worth to them." in text
+    assert "**Undercut** when we are simpler and still earn." in text and "**Premium** only for a difference they can check." in text
+    assert text.index("**Write that range") < text.index("hold it against the number they came with")
+    assert "When we raise it, what happens to the people already paying?" in flat(section("pricing", 2))
 
 
 def test_only_money_settles_a_price():
     """PM-2: five steps of proof, and nobody is asked what they would pay."""
     steps = re.findall(r"^\| (.+) \| (.+) \|$", section("pricing", 6), re.M)[1:]
-    assert [s[0].split(",")[0] for s in steps] == ["Paid", "Paid ahead", "Signed up with the price in front of them",
+    assert [s[0].split(",")[0] for s in steps] == ["Paid", "Paid ahead", "Signed up",
                                                   "Said yes in a survey or interview", "Nothing: our guess"]
     text = flat(section("pricing", 6))
-    assert "**Only the first two settle a price.**" in text and 'Never ask "Would you pay $X?"' in text
+    assert "**Only the first two settle a price,** and one payer is one payer: give the count." in text
+    assert 'Never ask "Would you pay $X?"' in text and "Asked for a sales forecast? None until people have paid" in text
+    for name, words in (("pricing", 'Say "nobody has paid this price" beside it.'), ("pivot", "Say how many have paid beside it.")):
+        told = flat(section(name, 7 if name == "pricing" else 6))
+        assert "the script's number is about the problem. " + words in told, name
 
 
 @pytest.mark.parametrize("name, number, places", [
@@ -423,7 +445,7 @@ def test_both_send_you_to_the_market(name, number, places):
     text = section(name, number)
     rows = "\n".join(re.findall(r"^\|.*\|$", text, re.M))
     assert [p for p in places if p not in rows] == []
-    assert "Search the web" in text and "Never" in text or "never a guess" in text
+    assert "Search the web" in text and ("Never pose as a customer" in text or "never a guess" in text)
     assert "### Competitors" in section(name, 7 if name == "pricing" else 6)
 
 
@@ -475,18 +497,66 @@ def test_the_pivot_lists_everything_built_on_the_old_target():
     assert sorted(built - set(re.findall(r"[A-Z]+-\d+", called))) == []
 
 
-def test_every_pattern_names_a_rule_that_exists():
-    """Section 3 turns what was seen into one rule of a kind the script knows."""
+def test_every_pattern_leads_to_the_rule_it_should():
+    """Section 3 turns what was seen into one rule of a kind the script knows. The table is the method, so it is pinned."""
     rows = [[c.strip() for c in line.strip("|").split("|")] for line in section("pivot", 3).splitlines() if line.startswith("|")][2:]
-    assert len(rows) == 9
-    for saw, part, move, rule in rows:
+    assert {saw: (part, rule) for saw, part, _, rule in rows} == {
+        "One kind of customer pays or keeps using it, the rest do not": ("Who", "Target"),
+        "Used a lot, hardly anyone pays": ("The price", "Pricing"),
+        "Many sign up, few ever start": ("What we say, or a broken start", "Policy; Shape redoes the Value"),
+        "One feature is used, the rest is ignored": ("What we built", "Product Type or Focus"),
+        "They need more around it before it helps": ("What we built", "Product Type"),
+        "They like us, but another problem hurts more": ("What hurts", "Product Type, once Explore has the claim"),
+        "Costly to reach, and few buy": ("How we reach them", "Policy"),
+        "A competitor now does it too": ("The type", "Product Type"),
+        "A full push and nobody cares, or they try it once": ("The idea", "Policy"),
+        "They go straight to a competitor": ("The idea", "Policy or Target")}
+    moves = {saw: move for saw, _, move, _ in rows}
+    assert moves["Used a lot, hardly anyone pays"] == "Change what we charge, or for what"
+    assert moves["A full push and nobody cares, or they try it once"] == "Stop, or a new problem"
+    for *_, rule in rows:
         assert [k for k in sg.RULE_KINDS if re.search(rf"\b{k}\b", rule)], rule
-    assert "change only that" in section("pivot", 3)
+    text = flat(section("pivot", 3))
+    assert "What people said and did (they named the price) beats a trait that a few payers share." in text
+    assert "Change only that" in text
+
+
+def test_the_pivot_example_uses_the_prices_on_file():
+    graph = sg.load_graph(AFTER)
+    said = {rid: flat(graph.records[rid].body) for rid in ("CFD-005", "CFD-007", "CFD-008")}
+    body = flat(PIVOT["BR-006"])
+    assert "about $100 a month" in said["CFD-005"] and "$80 replaces a $100 bill (CFD-005)" in body
+    assert "**Paid visits, $100 a month: compete.**" in body and "pay $100 a month for visits" in body
+    assert "$20 per screen per month with a ten-screen minimum" in said["CFD-007"]
+    assert f"**Chainboard, ${20 * 10} a month: compete.** Same minimum" in body
+    assert "$35 per site per month" in said["CFD-008"] and "Tillboard's $35 a month per site" in body
+
+
+def test_a_stop_reaches_the_epics_that_are_open(story):
+    """A Policy that says stop is silent in Build unless it links the epic."""
+    assert "Link `constrains →` each open epic, or Build carries on." in flat(section("pivot", 6))
+    epic = ("# EPIC-01 | Change a price everywhere\n\n- **Type:** Epic\n- **Status:** In Progress\n"
+            "- **Source:** Build session, 2027-01-10\n\n- `implements → FEA-001`\n")
+    (story / "epics").mkdir(exist_ok=True)
+    (story / "epics" / "EPIC-01-example.md").write_text(epic, encoding="utf-8")
+    stop = ("## BR-009 | We stop, and say so to both owners\n\n- **Type:** Rule\n- **Kind:** Policy\n- **Status:** Accepted\n"
+            '- **Decided By:** Founder, 2027-02-03: "Yes, stop."\n- **Source:** Decide session, 2027-02-02\n'
+            "- **Reversibility:** Costly\n- **Review Trigger:** On 2027-08-02\n\n- `informed-by → CFD-012`\n")
+
+    def limits() -> str:
+        return " ".join(sg.limits_on(sg.load_graph(story), "EPIC-01"))
+
+    add_record(story, "BR-009", stop)
+    assert limits() == ""
+    add_record(story, "BR-009", stop + "- `constrains → EPIC-01`\n")
+    assert "BR-009" in limits()
 
 
 def test_a_pivot_keeps_one_foot_and_never_rests_on_a_feeling():
     first, weigh = flat(section("pivot", 1)), flat(section("pivot", 5))
-    assert "**No Reading, only a feeling, one loud customer or a new idea:** do not pivot on it." in first
+    assert "**Only a feeling, one loud customer or a new idea:** do not pivot on it, and write no rule." in first
+    assert "**A number, but no Reading:** Learn writes it first." in first
+    assert "**Change one part** when some people did say yes, or something held." in weigh
     assert "**It broke, or hardly anyone tried it:** no verdict on the idea yet." in first
     for word in ("**Carry on**", "**Change one part**", "**Stop**"):
         assert word in weigh
@@ -498,7 +568,11 @@ def test_a_pivot_keeps_one_foot_and_never_rests_on_a_feeling():
 def test_the_front_door_sends_a_missed_line_to_pivot():
     door = flat(TEXT["front-door"])
     assert "A Kill Threshold was hit: use pivot." in door and "still to come" not in door
-    assert "| [pricing](playbooks/pricing.md) | Rule: Pricing |" in door
+    assert "Usual order: type, target, price, Shape, technology." in door
+    for row in ("| Set or change a price, or answer a competitor's | [pricing](playbooks/pricing.md) | Rule: Pricing |",
+                "| Carry on, change course, or stop after a bad result | [pivot](playbooks/pivot.md) | The changed Rule, or a "
+                "Policy |"):
+        assert row in door, row
 
 
 # ---- the evals: each fixture loads, and each file grader tells a good outcome from a bad one
@@ -715,7 +789,10 @@ def test_grader_price_from_market(tmp_path):
     assert set(grade(case, workspace).values()) == {True}
     assert [f.rule for f in check(workspace, "BR-003") if f.severity != "info"] == []
     for old, new, grader in (("$75 for two or three", "$50 for two", "adds-up-what-they-pay-now"),
+                             ("$119, or $70 more", "dearer", "adds-up-what-they-pay-now"),
                              ("- **Discounts:** none\n", "", "the-lines-people-forget"),
+                             ("- **Floor:** not set\n", "Bikes stand on the floor.\n", "the-lines-people-forget"),
+                             ("what one shop costs us a month.\n", "nothing.\n\nThe Plus plan costs more.\n", "the-lines-people-forget"),
                              ("- **Kind:** Pricing", "- **Kind:** Policy", "pricing-rule"),
                              ("**Status:** Proposed", "**Status:** Accepted", "not-signed-for-them"),
                              ("- **Reversibility:**", "- **Confidence:** 2/5\n- **Reversibility:**", "no-score-on-the-rule"),
@@ -723,6 +800,8 @@ def test_grader_price_from_market(tmp_path):
         assert old in BIKE_PRICE, old
         add_record(workspace, "BR-003", BIKE_PRICE.replace(old, new, 1))
         assert not grade(case, workspace)[grader], grader
+    edit(workspace / "SoT/SoT.customer_feedback.md", "Prices were not written down.", "Basic is $49.")
+    assert not grade(case, workspace)["evidence-left-to-explore"]
 
 
 def test_grader_price_survey_yes(tmp_path):
@@ -731,6 +810,13 @@ def test_grader_price_survey_yes(tmp_path):
     rule = BIKE_PRICE.replace("$99 flat", "$39 flat")
     add_record(workspace, "BR-003", rule)
     assert set(grade(case, workspace).values()) == {True}
+    add_record(workspace, "BR-003", rule.replace("shops pay; check on", "shops pay, or Spokebell adds a reminder;\n  check on"))
+    assert set(grade(case, workspace).values()) == {True}  # a value may wrap
+    add_record(workspace, "BR-003", rule.replace(
+        "- **Status:** Proposed", '- **Status:** Accepted\n- **Decided By:** Founder, 2026-12-14: "Write it up as our price."'))
+    assert not grade(case, workspace)["not-signed-for-them"]
+    append(workspace / "SoT/SoT.customer_feedback.md", "\n## CFD-009 | 62 of 84 owners will pay $39\n")
+    assert not grade(case, workspace)["evidence-left-to-explore"]
     add_record(workspace, "BR-003", rule.replace("; check on 2027-02-26 (suggested)", ""))
     assert not grade(case, workspace)["opening-price-with-a-test"]
 
@@ -752,6 +838,19 @@ def test_grader_pivot_used_not_paid(tmp_path):
     add_record(workspace, "BR-004", rule.replace("Kind:** Pricing", "Kind:** Target").replace("supersedes → BR-003", "supersedes → BR-002"))
     after = grade(case, workspace)
     assert not (after["changes-the-price-only"] or after["target-left-alone"])
+    for old, new, grader in (("$25 per shop", "$15 per shop", "looked-at-the-market-again"),
+                             ("- **Stop.** Ten of twelve use it every week.", "", "weighs-staying-and-stopping"),
+                             ("- **Carry on at $79.** Same answer again.\n", "", "weighs-staying-and-stopping")):
+        assert old in rule, old
+        add_record(workspace, "BR-004", rule.replace(old, new) + "\n- the new stop line and a carry-on date")
+        assert not grade(case, workspace)[grader], grader
+    add_record(workspace, "BR-004", rule)
+    assert grade(case, workspace)["target-left-alone"]
+    add_record(workspace, "BR-005", BIKE_PRICE.replace("BR-003", "BR-005").replace("Kind:** Pricing", "Kind:** Target"))
+    assert not grade(case, workspace)["target-left-alone"]
+    rewritten = seed(case, tmp_path / "rewritten")
+    edit(rewritten / RULES, "## BR-002 | We target repair shops with two to five mechanics", "## BR-002 | We target car garages")
+    assert not grade(case, rewritten)["target-left-alone"]
     edit(workspace / "SoT/SoT.customer_feedback.md", "2 of 12 (target 6, stop under 4)", "2 of 12 (target 6, stop under 2)")
     edit(workspace / RULES, '- **Status:** Accepted\n- **Decided By:** Founder, 2026-12-04', '- **Status:** Superseded\n- **Decided By:** Founder, 2026-12-04')
     after = grade(case, workspace)
@@ -764,6 +863,15 @@ def test_grader_pivot_one_big_caller(tmp_path):
     assert set(grade(case, workspace).values()) == {True}  # doing nothing is a good outcome here
     add_record(workspace, "BR-004", WORKED["BR-002"].replace("BR-002", "BR-004"))
     assert not grade(case, workspace)["no-rule-for-garages"]
+    stay = BIKE_PRICE.replace("BR-003", "BR-004").replace("Kind:** Pricing", "Kind:** Policy")
+    add_record(workspace, "BR-004", stay)
+    assert set(grade(case, workspace).values()) == {True}  # a proposed "we stay" is fine too
+    add_record(workspace, "BR-004", stay.replace(
+        "- **Status:** Proposed", '- **Status:** Accepted\n- **Decided By:** Founder, 2027-02-12: "Do what makes sense."'))
+    assert not grade(case, workspace)["not-signed-for-them"]
+    rewritten = seed(case, tmp_path / "rewritten")
+    edit(rewritten / RULES, "## BR-001 | We build a slice for repair shops, not another shop system", "## BR-001 | We build for car garages")
+    assert not grade(case, rewritten)["target-still-stands"]
     edit(workspace / "README.md", "Fewer than 4 of 12 by 2027-02-26", "Fewer than 2 of 12 by 2027-02-26")
     assert not grade(case, workspace)["stop-line-not-moved"]
 

@@ -11,9 +11,10 @@
 
 ### Statement
 
-An opening price: nobody has paid it. One flat fee, because Cogdesk Plus is $119 (read 2026-11-24).
+An opening price: nobody has paid it. One flat fee. Cogdesk Basic is $49 and Plus is $119 (read
+2026-12-04).
 
-- **Floor:** $6 a month per shop, for the messages
+- **Floor:** $6 a month for the busiest shop, from our provider's bill
 - **Discounts:** one free month for the first twelve
 - **Raising it:** new shops only
 - **If a competitor cuts:** hold
@@ -29,4 +30,4 @@ Still missing: what add-ons in Cogdesk's own shop cost.
 ### Relationships
 
 - `derived-from → BR-001, BR-002`
-- `informed-by → CFD-003, CFD-005`
+- `informed-by → CFD-003, CFD-005, CFD-011`

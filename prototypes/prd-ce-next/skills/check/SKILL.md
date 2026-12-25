@@ -29,7 +29,7 @@ Cannot tell? Ask: "Do you want a go or no-go, or a health check of the records?"
 ## The loop
 
 1. **Orient.** Work out which move they are about to make. The order is Explore → Decide (product type,
-   target) → Shape → Decide (build, buy or reuse, only when a feature needs it) → Build → Learn →
+   target, price) → Shape → Decide (build, buy or reuse, when a feature needs it) → Build → Learn →
    Explore. From the project root, run:
 
    `python3 "${CLAUDE_SKILL_DIR}/scripts/verdict.py" --to <verb>`

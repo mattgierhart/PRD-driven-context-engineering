@@ -11,7 +11,7 @@ script that knows every record type, and templates. It is not the released plugi
 ship these skills inside the existing `prd-ce` plugin as a major version, because a plugin's name is
 permanent and current users should get the upgrade.
 
-The verbs run in this order: Explore, then Decide (product type and target), Shape, Decide again
+The verbs run in this order: Explore, then Decide (product type, target and price), Shape, Decide again
 (build, buy or reuse, only when a feature needs a technology choice), Build, Learn, and back to
 Explore. Check can run at any point. Asked "are we ready to build?", it names the first move that
 is not yet sound and sends you there, not further down the line.
@@ -112,6 +112,10 @@ every run, at 5 or 10 runs a case. The exception is `learn-harvest-notes`, 6 of 
 decision in the notes beside the question it should have kept apart, and one told a question as a fact. It took
 six rounds and 955 runs. Of the 97 that failed on the way, separate reviewers put 72 on the skill, 17 on the eval
 and 8 on a one-off slip.
+
+Four cases came later, with Decide's pricing and pivot playbooks, and are not in those numbers. In their latest rounds
+all four pass every time (25 of 25 runs). On the way the pivot case failed 5 of 40: four times the reply buried or left
+out that the stop line was hit, and once it blamed the customers for a missed count.
 
 What that does not show: how the skills compare with no plugin (these runs had no such arm), how other models do,
 the app's choice prompt (eval runs do not offer it), or slips rarer than one in ten.

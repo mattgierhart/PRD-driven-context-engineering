@@ -233,7 +233,7 @@ class TypeSpec(NamedTuple):
 SOURCED = ("status", "source")
 SCORED = ("status", "confidence", "source")  # evidence and claims; a choice or design has no score of its own
 STATUS = {"status": STATUSES}
-RULE_KINDS = ("Product Type", "Target", "Avoid", "Wedge", "Focus", "Policy")
+RULE_KINDS = ("Product Type", "Target", "Avoid", "Wedge", "Focus", "Pricing", "Policy")
 DECISION_KINDS = ("Build", "Buy", "Integrate", "Reuse")
 REVERSIBILITY = ("Easy", "Costly", "One-way")
 STILL_OPEN = ("Explore", "Shape", "Decide", "Build")  # Feedback that waits for one of these verbs
@@ -1621,8 +1621,8 @@ def open_boxes(epic: Record) -> int:
 
 
 def untestable(rec: Optional[Record]) -> bool:
-    """No code enforces a build-or-buy choice or a rule about who the product is for. A Policy it may."""
-    return bool(rec and (rec.type == "decision" or (rec.type == "rule" and rec.value("kind") not in (None, "Policy"))))
+    """No code enforces a build-or-buy choice or a rule about who the product is for. A Policy or a price it may."""
+    return bool(rec and (rec.type == "decision" or (rec.type == "rule" and rec.value("kind") not in (None, "Policy", "Pricing"))))
 
 
 def check_delivery(graph: Graph, in_scope, add) -> None:

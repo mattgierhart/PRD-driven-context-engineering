@@ -640,6 +640,8 @@ def ask_about(project: Project, move: str, named: List[str], scope: Scope) -> Li
             ask("all-p0", "every feature is P0, so which would you drop?", top)
     targets = [r.id for r in here if r.value("kind") == "Target" and not successor(graph, r.id)]
     ask("two-targets", "more than one Target rule: who comes first?", targets if targets[1:] else [])
+    prices = [r.id for r in here if r.value("kind") == "Pricing" and not successor(graph, r.id)]
+    ask("two-prices", "more than one Pricing rule: which one holds?", prices if prices[1:] else [])
     ask("small-print", "does the rest of the line take back its first word?",
         [f"{r.id} says `{textwrap.shorten(more, 60, placeholder='...')}`" for r in here for more in [small_print(r)] if more])
     if move == "learn":

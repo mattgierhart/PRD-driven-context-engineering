@@ -115,8 +115,8 @@ tomorrow, not "SMBs who need efficiency".
   redo, or drop. On their yes, set the old rule to `Superseded` and settle the list with them. Redo rules and
   decisions here; a drop is a `Rejected` they sign. Hand over the rest by ID, to be reread before anyone links
   it to the new rule.
-- **A changed target:** check what its links miss: the Product Type, Avoid, Wedge, and Focus rules. Do
-  their price, channel, and competitors still suit the new people? Run `related "<the old people>"` for the
+- **A changed target:** check what its links miss: the Product Type, Pricing, Avoid, Wedge, and Focus rules. Do
+  price, channel, and competitors still suit the new people? Run `related "<the old people>"` for the
   rest.
 - **Nothing to write** when every segment is Strong or Impenetrable and none is ignored: revisit the type.
 

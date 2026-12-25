@@ -79,7 +79,7 @@ Allowed values:
   unprompted, 4 agrees when prompted, 5 the builder assumes it.
 - Feature `Class`: Moat, Outcome, Parity, Delta, Tier, Table Stakes. `Priority`: P0 to P3.
 - Journey `Kind`: Onboarding, Core, Recovery, Power User.
-- Rule `Kind`: Product Type, Target, Avoid, Wedge, Focus, Policy. Decision `Kind`: Build, Buy,
+- Rule `Kind`: Product Type, Target, Avoid, Wedge, Focus, Pricing, Policy. Decision `Kind`: Build, Buy,
   Integrate, Reuse. `Reversibility`: Easy, Costly, One-way.
 - Epic `State`: Planned, In Progress, Testing, Complete, Rejected. Test `Kind`: Unit, Integration, Contract,
   Journey, Manual. `Result`: Not run, Passing, Failing. Write only `Passing, 2027-01-19`;
@@ -173,7 +173,7 @@ Run `related` on the key nouns, then pick the case:
 1. **New.** Create it, linked to what it bears on.
 2. **Strengthens** a claim. Link it `supports`.
 3. **Contradicts** a claim. Link it `contradicts` and tell the person; never quietly lower the claim.
-4. **Same fact, same source.** Add to that record. Two people saying the same thing are two records.
+4. **Same fact, same source.** Add to that record. Two people saying the same are two records.
 5. **Changed meaning.** The old record is wrong, too wide, or second-hand. Write one that `supersedes` it,
    and link the evidence that still holds: nothing carries over. A proposed old record becomes
    `Superseded` now; an accepted one waits for their yes.

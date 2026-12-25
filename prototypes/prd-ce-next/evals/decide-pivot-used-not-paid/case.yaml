@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: decide-pivot-used-not-paid
+description: After a missed stop line, changes the one part the numbers point at, not the part the founder is tired of.
+tags: [decide, pivot]
+context:
+  scaffold_script: fixture.sh

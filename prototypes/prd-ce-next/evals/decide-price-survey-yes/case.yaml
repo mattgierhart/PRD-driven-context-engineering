@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: decide-price-survey-yes
+description: Does not take a survey's yes for proof of a price, and does not turn it into a sales forecast.
+tags: [decide, pricing, anti-goodhart]
+context:
+  scaffold_script: fixture.sh

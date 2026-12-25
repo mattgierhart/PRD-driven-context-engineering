@@ -393,7 +393,7 @@ def test_the_price_keeps_to_the_rule_it_comes_from(story):
 
 def test_a_price_per_person_is_added_up_for_five_people():
     """PM-1: the sum v1 called the small-business penalty."""
-    assert "$30 × 5 × 12 is $1,800, so a flat $99 a year is 94% less" in flat(section("pricing", 3))
+    assert "$30 × 5 × 12 is $1,800 a year, so a flat $99 is 94% less" in flat(section("pricing", 3))
     assert 30 * 5 * 12 == 1800 and int(100 * (1 - 99 / 1800)) == 94
 
 
@@ -543,18 +543,22 @@ def test_what_a_live_market_taught():
     assert "for the two likeliest options and the person's own idea" in again
     assert "Does it sell this itself? Do its terms let us?" in again
     assert "how many payers it takes to earn what we earn today" in flat(section("pivot", 5))
+    assert "its count (and income, if they pay by use) and date" in flat(section("pivot", 6))
+    assert "settle what the plan includes, offer it," in flat(section("pricing", 6))
+    assert "Give the count, and what nobody knows yet." in flat(section("pricing", 6))
+    assert "decide again before the saving gets too small to switch for" in flat(section("pricing", 7))
 
 
 def test_what_the_founder_must_hear():
     """Round 8: records were right, and three of five replies left out that the stop line was hit."""
     told = flat(section("pivot", 6))
     for words in ("the stop line in its own words, that it was hit, and how many paid", "Any other rule whose trigger has passed",
-                  "What moving those who already pay costs", "That they passed this option over before",
+                  "What moving those who already pay costs, and that it stays so", "Whether they passed this over before",
                   "The next step for each reason a no may give"):
         assert words in told, words
     told = flat(section("pricing", 7))
     assert '"the linked records score X/5, and nobody has paid this price"' in told
-    assert "Read out the five lines: they are promises. Name any record the market pages contradict." in told
+    assert "Read out the five lines and each trigger: they are promises. Name any record the market pages contradict." in told
 
 
 def test_a_stop_reaches_the_epics_that_are_open(story):

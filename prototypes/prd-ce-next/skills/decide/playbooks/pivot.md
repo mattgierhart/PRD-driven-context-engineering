@@ -15,7 +15,7 @@ Run `related` on the Reading, the claim it contradicts, and each rule that rests
   date.
 - **The window is still open:** wait, unless the stop line can no longer be avoided.
 - **A number, but no Reading:** Learn writes it first.
-- **Only a feeling, one loud customer or a new idea:** do not pivot on it, and write no rule. Say what the numbers
+- **Only a feeling, one loud customer or a new idea:** do not pivot, and write no rule. Say what the numbers
   show; hand Explore the question. Interviews that turned, or a competitor's move on file, do count.
 - **The Landscape is over 90 days† old:** section 4 matters most.
 
@@ -50,13 +50,13 @@ The answers to 7 and 8 start the pre-mortem (front door, step 3).
 | They go straight to a competitor | The idea | Stop, unless section 4 finds who it serves badly | Policy or Target |
 
 Two rows fit? Look at those who share the payers' trait and said no. They named the price: change the price.
-Hardly any said no: narrow the target. Not known: say so, and ask them first. Change only that: with two changes, you
-will not know which one worked.
+Hardly any said no: narrow the target. Not known: say so, and ask them first. Change only that: with two, you will not
+know which one worked.
 
 ## 4. Look at the market again, for each option
 
-Search the web and answer these for the two likeliest options and the person's own idea; one line will do for the
-rest. Say what each answer changes in that option's line under `### Options`. The prices go under `### Competitors`.
+Search the web and answer these for the two likeliest options and the person's own idea; one line for the rest. Say
+what each answer changes in that option's line under `### Options`. The prices go under `### Competitors`.
 
 | Ask | Where to look |
 |-----|---------------|
@@ -70,8 +70,8 @@ rest. Say what each answer changes in that option's line under `### Options`. Th
 
 **Read it like this:**
 
-- **People who pay a competitor and complain** are the strongest sign there is. Where nobody pays or works around it
-  is the weakest: look for who tried it and closed.
+- **People who pay a competitor and complain** are the strongest sign. Where nobody pays or works around it is the
+  weakest: look for who tried it and closed.
 - **People switch when what annoys them today and what draws them to the new outweigh worry and habit** (the four
   forces). Name what stopped ours. For worry, show proof. For habit, wait for the day the old way fails. If nothing
   annoys or draws them, it is the wrong product.
@@ -82,8 +82,8 @@ rest. Say what each answer changes in that option's line under `### Options`. Th
 - **Carry on** when it broke, too few tried it, or one named thing has changed since. Same number, new date. Their
   call, but say which time this is.
 - **Change one part** when some people did say yes, or something held. Prefer the option that keeps the most, has
-  proof on file, and can be tested soonest. A new price? Work out what moving those who already
-  pay costs, and how many payers it takes to earn what we earn today.
+  proof on file, and can be tested soonest. A new price? Work out what moving those who already pay costs, and how
+  many payers it takes to earn what we earn today.
 - **Stop** when a full push found nobody, when they go back to what they had, when it takes more from the main product
   than it brings, or when no option has proof or money to get it. Stop while there is still money to do it well: give
   notice, hand people their data, pay what is owed. Say what it taught.
@@ -99,13 +99,13 @@ rest. Say what each answer changes in that option's line under `### Options`. Th
 - **Carry on:** Kind Policy, naming the Reading. Move the metric's Window and Kill Threshold date too.
 - **Stop:** Kind Policy, naming the Reading. Link `constrains →` each open epic, or Build carries on. List them, and
   who must be told.
-- **Review Trigger:** the new stop line, with its count and date, from question 8. Ask each no why: a missed count
-  alone cannot say what is wrong.
+- **Review Trigger:** the new stop line, with its count (and income, if they pay by use) and date, from question 8.
+  Ask each no why: a missed count alone cannot say what is wrong.
 - **Leave the Reading as it is.** The line was hit, whatever you choose. `check` stops warning about it once a rule
   that names it is accepted. Other rules on the same claim warn until they are signed again.
-- **Tell them:** the stop line in its own words, that it was hit, and how many paid. Any other rule whose
-  trigger has passed. What moving those who already pay costs. That they passed this option over before, if they did.
-  The next step for each reason a no may give: the price again, another cause, no need.
+- **Tell them:** the stop line in its own words, that it was hit, and how many paid. Any other rule whose trigger has
+  passed. What moving those who already pay costs, and that it stays so. Whether they passed this over before. The
+  next step for each reason a no may give: the price again, another cause, no need.
 - **Hand over:** the claim about the new people to Explore, the new metric to Shape. Build waits for both.
 
 ## 7. Worked example

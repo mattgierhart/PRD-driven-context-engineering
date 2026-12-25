@@ -49,9 +49,8 @@ cheapest that covers our largest customer, free plans included, and two more the
 Never pose as a customer for a quote.
 
 **Then add it up for three customers:** the smallest we target, a typical one, and the largest. What would each really
-pay a month, minimums and fees included? For a price per person, take five people for a year: $30 × 5 × 12 is $1,800,
-so a flat $99 a year is 94% less. **Above 70%† less than what they use now, open with the price.** An Undercut always
-does.
+pay a month, minimums and fees included? Per person? Take five people: $30 × 5 × 12 is $1,800 a year, so a flat $99 is
+94% less. **Above 70%† less than what they use now, open with the price.** An Undercut always does.
 
 **Read the table:**
 
@@ -63,7 +62,6 @@ does.
 ## 4. Choose what to charge for
 
 Start from the type, then the value. All the time: a subscription. Each time: by use. Once: one fee. In steps: plans.
-A tool that pays off per site is priced per site, not per person.
 
 | Type | Fits | Never |
 |------|------|-------|
@@ -89,7 +87,7 @@ A tool that pays off per site is priced per site, not per person.
 - **A year** at ten months' price†. **First customers** at eight†, a named number of them: it proves only that price.
 - **A free plan** only if it brings in others, lets people reach the value alone, teaches a new idea, or fills the
   product with data. Its limit is one they reach by succeeding; ask at 80%† of it. Never if it needs support, or is
-  enough for most, unless others pay (sellers, or companies on open source).
+  enough for most, unless others pay, such as sellers.
 
 ## 6. Say how much is proven
 
@@ -102,20 +100,22 @@ A tool that pays off per site is priced per site, not per person.
 | Nothing: our guess, or a competitor's price | Under 20% |
 
 **Only the first two settle a price,** and one payer is one payer: give the count. Until then call it the opening
-price, and make the test the Review Trigger. Never ask "Would you pay $X?": offer the plan, not only to those who said
-yes, and count who takes it. Asked for a sales forecast? None until people have paid. Give the count.
+price, and make the test the Review Trigger. Never ask "Would you pay $X?": settle what the plan includes, offer it,
+not only to those who said yes, and count who takes it. Asked for a sales forecast? None until people have paid. Give
+the count, and what nobody knows yet.
 
 ## 7. What to write
 
-- **One Rule, Kind Pricing:** the price, per what, for whom. Then the lines people forget, each with this project's
-  reason: **Floor**, **Discounts**, **Raising it**, **If a competitor cuts** (the floor wins), **Free plan** or none.
+- **One Rule, Kind Pricing:** the price, per what, for whom. Then five lines, each with this project's reason:
+  **Floor**, **Discounts**, **Raising it**, **If a competitor cuts** (decide again before the saving gets too small to
+  switch for; the floor wins), **Free plan** or none.
 - **`### Competitors`:** the table for three customers: list prices, each with its record, or its page and the
   copy's date.
 - **Links:** `derived-from →` the Product Type rule, `designed-for →` the Target rule, `informed-by →` the prices, who
   paid, and the claim it tests. A new price `supersedes →` the old ([targeting](targeting.md), section 7).
 - **Review Trigger:** the test, with its count, or a competitor's move. Read theirs each quarter.
 - **When you ask,** say "the linked records score X/5, and nobody has paid this price", no more. Read out the five
-  lines: they are promises. Name any record the market pages contradict.
+  lines and each trigger: they are promises. Name any record the market pages contradict.
 - **Hand Shape** what each plan includes, and the count that proves it.
 
 ## 8. Worked example

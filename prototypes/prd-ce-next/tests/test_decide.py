@@ -545,16 +545,16 @@ def test_what_a_live_market_taught():
     assert "how many payers it takes to earn what we earn today" in flat(section("pivot", 5))
     assert "its count (and income, if they pay by use) and date" in flat(section("pivot", 6))
     assert "settle what the plan includes, offer it," in flat(section("pricing", 6))
-    assert "Give the count, and what nobody knows yet." in flat(section("pricing", 6))
-    assert "decide again before the saving gets too small to switch for" in flat(section("pricing", 7))
+    assert "Give the count and, in the same text, what nobody knows." in flat(section("pricing", 6))
+    assert "decide again before the saving falls to one rejected under Options" in flat(section("pricing", 7))
 
 
 def test_what_the_founder_must_hear():
     """Round 8: records were right, and three of five replies left out that the stop line was hit."""
     told = flat(section("pivot", 6))
     for words in ("the stop line in its own words, that it was hit, and how many paid", "Any other rule whose trigger has passed",
-                  "What moving those who already pay costs, and that it stays so", "Whether they passed this over before",
-                  "The next step for each reason a no may give"):
+                  "What moving those who already pay costs, even if the test fails", "Whether they passed this over before",
+                  "If the test fails, a next step per reason: the price again, another cause, no need."):
         assert words in told, words
     told = flat(section("pricing", 7))
     assert '"the linked records score X/5, and nobody has paid this price"' in told

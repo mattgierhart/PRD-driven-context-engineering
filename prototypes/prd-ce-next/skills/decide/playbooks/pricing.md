@@ -54,7 +54,7 @@ pay a month, minimums and fees included? Per person? Take five people: $30 × 5 
 
 **Read the table:**
 
-- **What they use now, or would pick next, is what we are compared with,** not the famous name. Say which.
+- **What they use now, or would pick next, is what we are compared with,** not the famous name.
 - **A minimum, a contract or a locked feature that hits only our people** is the opening.
 - **Everyone charges the same way:** buyers expect it, unless it punishes our people.
 - **No price found:** write "not public".
@@ -102,13 +102,13 @@ Start from the type, then the value. All the time: a subscription. Each time: by
 **Only the first two settle a price,** and one payer is one payer: give the count. Until then call it the opening
 price, and make the test the Review Trigger. Never ask "Would you pay $X?": settle what the plan includes, offer it,
 not only to those who said yes, and count who takes it. Asked for a sales forecast? None until people have paid. Give
-the count, and what nobody knows yet.
+the count and, in the same text, what nobody knows.
 
 ## 7. What to write
 
 - **One Rule, Kind Pricing:** the price, per what, for whom. Then five lines, each with this project's reason:
-  **Floor**, **Discounts**, **Raising it**, **If a competitor cuts** (decide again before the saving gets too small to
-  switch for; the floor wins), **Free plan** or none.
+  **Floor**, **Discounts**, **Raising it**, **If a competitor cuts** (decide again before the saving falls to one
+  rejected under Options; the floor wins), **Free plan** or none.
 - **`### Competitors`:** the table for three customers: list prices, each with its record, or its page and the
   copy's date.
 - **Links:** `derived-from →` the Product Type rule, `designed-for →` the Target rule, `informed-by →` the prices, who
@@ -116,7 +116,7 @@ the count, and what nobody knows yet.
 - **Review Trigger:** the test, with its count, or a competitor's move. Read theirs each quarter.
 - **When you ask,** say "the linked records score X/5, and nobody has paid this price", no more. Read out the five
   lines and each trigger: they are promises. Name any record the market pages contradict.
-- **Hand Shape** what each plan includes, and the count that proves it.
+- **Hand Shape** the plan as settled, and the count that proves it.
 
 ## 8. Worked example
 
@@ -134,7 +134,7 @@ Fictional.
 
 ### Statement
 
-An opening price: nobody has paid it. Flat, as BR-001 says.
+An opening price: nobody has paid it. Flat (BR-001). One plan, everything in it.
 
 - **Floor:** not set
 - **Discounts:** none for the ten pilots: a cheaper pilot would not test $80
@@ -158,7 +158,7 @@ Still missing: our cost per venue, one owner who paid.
 
 - **Flat $80 (recommended).** Saves the gym $20 a month. Best case against it: it is new spending for the café, about
   $13 for each hour she gets back.
-- **$8 a screen.** $24 to $80. Easier on the smallest, but it may not cover our cost there.
+- **$8 a screen.** $24 to $80. Easier on the smallest, but may not cover our cost.
 
 ### Relationships
 

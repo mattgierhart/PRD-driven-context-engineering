@@ -131,8 +131,23 @@ def test_what_is_not_recorded_names_who_writes_it(tmp_path):
     missing = pm.build_map(project(tmp_path))["summary"]["missing"]
     assert {(m["label"], m["verb"]) for m in missing} == {  # the healthy graph holds no Explore research
         ("interview", "explore"), ("competitor", "explore"), ("landscape", "explore"),
-        ("pricing", None), ("positioning", None), ("screen", None), ("code", "build")}
+        ("pricing", pm.pricing_verb()), ("positioning", None), ("screen", None), ("code", "build")}
     assert all(verb in {"explore", "shape", "decide", "build", "learn", None} for _, _, verb in pm.EXPECTED)
+
+
+def test_a_price_goes_to_decide_once_its_rules_know_the_pricing_kind(tmp_path, monkeypatch):
+    knows = pm.pricing_verb() == "decide"  # true once Decide's pricing playbook is in
+    assert ("market", "pricing", pm.pricing_verb()) in pm.EXPECTED
+    monkeypatch.setattr(pm.sg, "RULE_KINDS", ("Product Type", "Target", "Pricing", "Policy"), raising=False)
+    assert pm.pricing_verb() == "decide"
+    monkeypatch.setattr(pm.sg, "RULE_KINDS", ("Product Type", "Target", "Policy"), raising=False)
+    assert pm.pricing_verb() is None
+    monkeypatch.undo()
+    records = copy.deepcopy(HEALTHY)  # a Pricing rule fills the hole only where the rules know that kind
+    records["BR-003"] = copy.deepcopy(records["BR-002"])
+    records["BR-003"]["fields"]["Kind"] = "Pricing"
+    labels = {m["label"] for m in pm.build_map(project(tmp_path, records))["summary"]["missing"]}
+    assert ("pricing" in labels) is not knows and "positioning" in labels
 
 
 # ----------------------------------------------------------------------------- code that names a record
@@ -294,5 +309,6 @@ def test_the_front_door_costs_nothing_until_it_is_called():
 def test_the_front_door_and_the_script_name_the_same_holes():
     text = " ".join((SKILL / "SKILL.md").read_text(encoding="utf-8").split())
     no_type = [label for _, label, verb in pm.EXPECTED if verb is None]
-    assert no_type == ["pricing", "positioning", "screen"]
-    assert "Pricing, positioning and screens have no record type in this release" in text
+    assert no_type == (["pricing"] if pm.pricing_verb() is None else []) + ["positioning", "screen"]
+    assert ('Positioning, screens and whatever else the report lists as "no record type yet" have no record '
+            "type in this release") in text and '"no record type yet"' in pm.Path(pm.__file__).read_text()

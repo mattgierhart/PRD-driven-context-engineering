@@ -52,8 +52,8 @@ Nothing in the records was changed.
 - **A choice has no score.** Give the evidence behind it in the report's words, such as
   `evidence behind it 2/5 (CFD-012)`. A claim shows the score it states, and what it earns when that is lower.
 - **A hole is not a fault.** "Not recorded yet" shows where the product is not described. A new project has
-  many; say so once. Pricing, positioning and screens have no record type in this release: name them as
-  questions for the person, and never invent a record to fill one.
+  many; say so once. Positioning, screens and whatever else the report lists as "no record type yet" have
+  no record type in this release: name them as questions for the person, and never invent a record to fill one.
 - **No score for the project:** no percent complete, no grade, no verdict.
 - **Generated, not edited.** Never change the three files by hand. To change the map, change the records
   with the verb that owns them, then run it again.

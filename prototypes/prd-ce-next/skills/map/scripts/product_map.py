@@ -65,13 +65,20 @@ PREFIX_LAYER = {
     "TEST": "build", "TECH": "build", "ARC": "build", "API": "build", "DBT": "build", "ENV": "build",
     "DEP": "build", "SEC": "build", "KPI": "learning", "RUN": "learning", "MON": "learning", "LL": "learning",
 }
+
+
+def pricing_verb() -> Optional[str]:
+    """Decide writes a price once its rules know the Pricing kind (the pricing playbook); before that, nobody."""
+    return "decide" if "Pricing" in getattr(sg, "RULE_KINDS", ()) else None
+
+
 # What a whole product records in each layer, and the verb that writes it. None: this release has no
 # record type for it, so the map shows the hole and nothing but a note can fill it yet.
 EXPECTED: Tuple[Tuple[str, str, Optional[str]], ...] = (
     ("customers", "interview", "explore"), ("customers", "problem", "explore"),
     ("market", "competitor", "explore"), ("market", "landscape", "explore"),
     ("market", "product type", "decide"), ("market", "target", "decide"),
-    ("market", "pricing", None), ("market", "positioning", None),
+    ("market", "pricing", pricing_verb()), ("market", "positioning", None),
     ("experience", "persona", "shape"), ("experience", "journey", "shape"), ("experience", "screen", None),
     ("offer", "value", "shape"), ("offer", "feature", "shape"),
     ("build", "epic", "build"), ("build", "test", "build"), ("build", "code", "build"),
@@ -213,7 +220,7 @@ def dependents(live: Set[str], links: List[dict]) -> Dict[str, Set[str]]:
 def present(label: str, graph: sg.Graph, live: List[sg.Record], has_code: bool) -> bool:
     if label == "code":
         return has_code
-    if label in ("product type", "target"):
+    if label in ("product type", "target", "pricing"):
         return any(type_key(r) == "rule" and (r.value("kind") or "").lower() == label for r in live)
     if label == "support":
         return any(type_key(r) == "feedback" and r.value("channel") == "Support" for r in live)

@@ -100,7 +100,7 @@ The first six usually mean change it; the last four, stop it. In brackets: what 
 |---|---|
 | Few sign up, but a small group uses it a lot | Wrong audience (the Target rule) |
 | Many sign up, few start | Wrong message, or a broken start (the Value). Explore asks people who never started |
-| Heavy use, nobody pays | Wrong price, or a free plan that gives too much (the price in the Product Type rule). Offer the paid plan and count who takes it. Never ask "Would you pay?" |
+| Heavy use, nobody pays | Wrong price, or a free plan that gives too much (the Pricing rule). Offer the paid plan and count who takes it. Never ask "Would you pay?" |
 | Customers cost a lot to win, few buy | Wrong channel (where we sell it) |
 | Heavy use, no growth | A niche, if users will not bring a friend; the message, if the friends do not join (how big it can get) |
 | Early ones stay, later ones leave | The new ones are the wrong fit (the Target rule) |

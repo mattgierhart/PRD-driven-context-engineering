@@ -11,7 +11,7 @@ script that knows every record type, and templates. It is not the released plugi
 ship these skills inside the existing `prd-ce` plugin as a major version, because a plugin's name is
 permanent and current users should get the upgrade.
 
-The verbs run in this order: Explore, then Decide (product type and target), Shape, Decide again
+The verbs run in this order: Explore, then Decide (product type, target and price), Shape, Decide again
 (build, buy or reuse, only when a feature needs a technology choice), Build, Learn, and back to
 Explore. Check can run at any point. Asked "are we ready to build?", it names the first move that
 is not yet sound and sends you there, not further down the line.

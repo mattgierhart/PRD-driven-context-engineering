@@ -24,7 +24,8 @@ EVALS = PLUGIN / "evals"
 RULES = "SoT/SoT.BUSINESS_RULES.md"
 TEXT = {p.stem: p.read_text(encoding="utf-8") for p in sorted((DECIDE / "playbooks").glob("*.md"))}
 TEXT["front-door"] = (DECIDE / "SKILL.md").read_text(encoding="utf-8")
-ORDER = ("product-type", "targeting", "build-buy-reuse")
+ORDER = ("product-type", "targeting", "pricing", "build-buy-reuse")
+EVERY = ORDER + ("pivot",)  # its worked example is another ending, so it stays out of the one story
 WORKED: Dict[str, str] = {rid: body for name in ORDER for rid, body in records_in(TEXT[name])}
 SIGNED = '- **Status:** Accepted\n- **Decided By:** Founder, 2026-12-15: "Yes, we undercut Chainboard."'
 
@@ -62,7 +63,7 @@ def test_the_worked_examples_make_one_story(story):
 
     records = sg.load_graph(story).records
     assert {rid: records[rid].fields["kind"] for rid in WORKED} == {
-        "BR-001": "Product Type", "BR-002": "Target", "BR-003": "Avoid", "TECH-001": "Reuse", "TECH-002": "Buy",
+        "BR-001": "Product Type", "BR-002": "Target", "BR-003": "Avoid", "BR-005": "Pricing", "TECH-001": "Reuse", "TECH-002": "Buy",
         "TECH-003": "Build"}
     assert [rid for rid in WORKED if records[rid].fields["status"] == "Accepted"] == ["BR-003"]
     for rid in WORKED:  # rules come before the features they limit, decisions after
@@ -180,7 +181,7 @@ def test_any_yes_counts_and_takes_one_tap():
 
 def test_accept_everything_is_answered_by_showing_not_by_a_lecture():
     bullet = flat(re.search(r'- \*\*Records waiting, or "accept everything"\.\*\*.*?(?=\n- )', TEXT["front-door"], re.S).group(0))
-    assert "First show each in one line, weakest on top" in bullet and "ask once (step 4), with no lecture" in bullet
+    assert "First show each in one line, weakest on top" in bullet and "ask once (step 4), no lecture" in bullet
 
 
 def test_the_pre_mortem_lands_in_places_that_exist():
@@ -193,7 +194,7 @@ def test_the_pre_mortem_lands_in_places_that_exist():
                   "accepted risk"):
         assert words in step, words
     assert "ask what could go wrong" in re.search(r"^description: (.*)$", TEXT["front-door"], re.M).group(1)
-    for name in ORDER:
+    for name in EVERY:
         assert "pre-mortem (front door, step 3)" in flat(TEXT[name]), name
 
 
@@ -229,12 +230,6 @@ def test_we_already_run_this_needs_a_name():
             in flat(section("build-buy-reuse", 3)))
 
 
-def test_a_price_or_a_pivot_runs_the_loop_and_promises_no_date():
-    """Ruling 140."""
-    bullet = flat(re.search(r"- \*\*A price, or a pivot.*?(?=\n- )", TEXT["front-door"], re.S).group(0))
-    assert "its playbook is still to come, with no date" in bullet and "Run the loop" in bullet
-
-
 # ---- what the playbooks teach
 
 def test_every_kind_is_taught():
@@ -254,7 +249,7 @@ def test_replacing_a_rule_settles_what_was_built_on_it():
     assert "On their yes, set the old rule to `Superseded` and settle the list with them." in detail
     assert "Hand over the rest by ID, to be reread before anyone links it to the new rule." in detail
     assert "Built on the old rule: <ID> still holds | redo | drop" in door
-    assert "what its links miss: the Product Type, Avoid, Wedge, and Focus rules" in detail
+    assert "what its links miss: the Product Type, Pricing, Avoid, Wedge, and Focus rules" in detail
 
 
 def test_the_type_questions_stay_in_order():
@@ -296,6 +291,11 @@ EXACT = [
     ("TG-5", "targeting", 4, ["$5K† or 40 hours†"]),
     ("TG-7", "targeting", 5, ["What if the new thing breaks?", "I know Excel", "under 5 minutes†"]),
     ("TG-18", "targeting", 3, ["80 to 200 hours", "under 10"]),
+    ("PM-1", "pricing", 3, ["Above 70%† less, open with the price"]),
+    ("PM-2", "pricing", 6, ["95% or more", "70 to 85%", "50 to 65%", "25 to 40%", "Under 20%", "60% said yes to a price in a "
+                            "survey and 5% bought"]),
+    ("PM-3", "pricing", 5, ["ask at 80%† of it", "brings in others", "needs support"]),
+    ("PM-5", "pricing", 5, ["×1, ×2, ×4†", "ten months' price†", "at eight†", "spread over 3 months†"]),
     ("BB-1", "build-buy-reuse", 3, ["Reuse, then a vendor you are committed to, then two or three others, then "
                                    "build custom", "Buy for everything that isn't a core differentiator"]),
     ("BB-4", "build-buy-reuse", 3, ["covers 80%", "marginally better"]),
@@ -312,7 +312,7 @@ def test_numbers_stay_exact(item, name, number, phrases):
     assert [p for p in phrases if p not in text] == []
 
 
-@pytest.mark.parametrize("name", ORDER)
+@pytest.mark.parametrize("name", EVERY)
 def test_uncalibrated_numbers_say_so(name):
     """One plain sentence before the first section, a mark on the numbers, and a fictional example."""
     opening = flat(TEXT[name].split("\n## 1. ", 1)[0])
@@ -349,6 +349,156 @@ def test_the_scorecard_weights_add_up():
     """BB-11"""
     assert re.findall(r"^\| [\w -]+ \| (\d+)% \|", section("build-buy-reuse", 5), re.M) == [
         "25", "20", "20", "15", "10", "10"]
+
+
+# ---- pricing and pivot (ruling 164)
+
+def money(text: str) -> int:
+    return int(re.search(r"\$(\d+)", text).group(1))
+
+
+def test_the_price_table_adds_up():
+    """PM-1: each cell is a competitor's own price, worked out for the smallest, a typical and the largest customer."""
+    graph = sg.load_graph(AFTER)
+    said = {rid: flat(graph.records[rid].body) for rid in ("CFD-004", "CFD-005", "CFD-007", "CFD-008")}
+    assert "$20 per screen per month with a ten-screen minimum" in said["CFD-007"]
+    assert "$35 per site per month" in said["CFD-008"]
+    assert "about $100 a month" in said["CFD-005"] and "1 site, 3 screens" in said["CFD-005"]
+    assert "2 sites, 6 screens" in said["CFD-004"] and "90 minutes" in said["CFD-004"]
+
+    rows = {cells[0]: cells[1:] for cells in (
+        [c.strip(" *") for c in line.strip("|").split("|")] for line in WORKED["BR-005"].splitlines() if line.startswith("|"))}
+    sizes = [tuple(map(int, re.findall(r"\d+", head))) for head in rows["A month"]]
+    assert sizes == [(3, 1), (6, 2), (10, 3)]  # inside BR-002: 3 to 10 screens on 1 to 3 sites
+    assert [money(c) for c in rows["Chainboard (CFD-007)"]] == [20 * max(10, screens) for screens, _ in sizes]
+    assert [money(c) for c in rows["Tillboard, own till only (CFD-008)"]] == [35 * sites for _, sites in sizes]
+    assert rows["Weekly paid visit (CFD-005)"] == ["$100", "not known", "not known"]
+    assert rows["By hand (CFD-004)"] == ["not known", "6 hours", "not known"]  # 90 minutes x 4 rounds, as in CFD-013
+    assert [money(c) for c in rows["Us"]] == [80, 80, 80]
+    options = flat(WORKED["BR-005"].split("### Options")[1])
+    assert f"Saves the gym ${100 - 80} a month" in options and f"about ${round(80 / 6)} for each hour" in options
+    assert f"**$8 a screen.** ${8 * 3} to ${8 * 10}." in options
+
+
+def test_the_price_keeps_to_the_rule_it_comes_from(story):
+    """BR-001 allows a flat $80 or less, and the lines a founder forgets are all there."""
+    graph = sg.load_graph(story)
+    assert graph.linked("BR-005", ("derived-from",)) == ["BR-001", "BR-002"]
+    assert "A flat $80 or less" in flat(WORKED["BR-001"]) and "$80 a month per business, flat" in WORKED["BR-005"]
+    asked = flat(section("pricing", 7))
+    for line in ("Floor", "Discounts", "Raising it", "If a competitor cuts", "Free plan"):
+        assert f"**{line}**" in asked and f"- **{line}:**" in WORKED["BR-005"], line
+    assert "An opening price: nobody has paid it." in flat(WORKED["BR-005"])
+
+
+def test_a_price_per_person_is_added_up_for_five_people():
+    """PM-1: the sum v1 called the small-business penalty."""
+    assert "$30 × 5 × 12 is $1,800, so a flat $99 a year is 94% less" in flat(section("pricing", 3))
+    assert 30 * 5 * 12 == 1800 and int(100 * (1 - 99 / 1800)) == 94
+
+
+def test_every_type_has_a_price_it_never_takes():
+    """PM-4: six types, each with what fits and what never does."""
+    rows = dict(re.findall(r"^\| (\w+) \| .+ \| (.+) \|$", section("pricing", 4), re.M)[1:])
+    assert list(rows) == ["Clone", "Unbundle", "Undercut", "Slice", "Wrapper", "Innovation"]
+    assert rows["Undercut"].startswith("Per person") and rows["Wrapper"] == "Per person" and rows["Slice"] == "One flat fee"
+
+
+def test_only_money_settles_a_price():
+    """PM-2: five steps of proof, and nobody is asked what they would pay."""
+    steps = re.findall(r"^\| (.+) \| (.+) \|$", section("pricing", 6), re.M)[1:]
+    assert [s[0].split(",")[0] for s in steps] == ["Paid", "Paid ahead", "Signed up with the price in front of them",
+                                                  "Said yes in a survey or interview", "Nothing: our guess"]
+    text = flat(section("pricing", 6))
+    assert "**Only the first two settle a price.**" in text and 'Never ask "Would you pay $X?"' in text
+
+
+@pytest.mark.parametrize("name, number, places", [
+    ("pricing", 3, ["Pricing page", "web archive", "reviews", "Marketplaces", "tenders", "Freelancer rates", "People who left"]),
+    ("pivot", 4, ["Who serves these people now", "What do they pay", "What holds them", "marketplace", "What moved since",
+                  "left or said no", "What do we already hold"]),
+])
+def test_both_send_you_to_the_market(name, number, places):
+    """Matt, 2026-12-24: "a lot of the competitor research and marketplace in it"."""
+    text = section(name, number)
+    rows = "\n".join(re.findall(r"^\|.*\|$", text, re.M))
+    assert [p for p in places if p not in rows] == []
+    assert "Search the web" in text and "Never" in text or "never a guess" in text
+    assert "### Competitors" in section(name, 7 if name == "pricing" else 6)
+
+
+@pytest.fixture
+def missed(story) -> Path:
+    """The same story ending the other way: the plan was signed, and two of ten owners paid."""
+    for rid in ("BR-001", "BR-002", "BR-005"):
+        add_record(story, rid, WORKED[rid].replace(
+            "- **Status:** Proposed", '- **Status:** Accepted\n- **Decided By:** Founder, 2026-12-15: "Yes."'))
+    add_record(story, "KPI-002", "## KPI-002 | Paid pilots\n\n- **Type:** Metric\n- **Status:** Accepted\n"
+               "- **Source:** Shape session, 2026-12-16\n- **Kill Threshold:** Under 3 of 10\n\n- `designed-for → BR-002`")
+    add_record(story, "CFD-019", "## CFD-019 | 2 of 10 owners paid\n\n- **Type:** Reading\n- **Status:** Accepted\n"
+               "- **Confidence:** 4/5 (money)\n- **Next Target:** 5/5: they pay again\n- **Source:** Signed pilots, 2027-02-01\n"
+               "- **Evidence Tier:** 1\n- **Value:** 2 of 10 (stop under 3)\n- **Window:** 2027-01-02 to 2027-01-31\n"
+               "- **Against Target:** Kill threshold hit\n\n- `monitors → KPI-002`\n- `contradicts → CFD-012`")
+    return story
+
+
+PIVOT = dict(records_in(TEXT["pivot"]))
+
+
+def test_the_pivot_answers_the_missed_line(missed):
+    """The line that was hit waits for a choice; the new rule settles it only once the founder signs."""
+    def waiting():
+        return [i for g in sg.find_gaps(sg.load_graph(missed), "decide", date(2027, 2, 3), 60)
+                if g.gap == "kill-threshold-hit" for i in g.ids]
+
+    assert waiting() == ["CFD-019"]
+    assert list(PIVOT) == ["BR-006"]
+    add_record(missed, "BR-006", PIVOT["BR-006"])
+    assert waiting() == ["CFD-019"]
+    assert [f"{f.rule}: {f.message}" for f in check(missed, "BR-006") if f.severity != "info"] == []
+    add_record(missed, "BR-002", WORKED["BR-002"].replace(
+        "- **Status:** Proposed", '- **Status:** Superseded\n- **Decided By:** Founder, 2027-02-02: "Gyms only."'))
+    add_record(missed, "BR-006", PIVOT["BR-006"].replace(
+        "- **Status:** Proposed", '- **Status:** Accepted\n- **Decided By:** Founder, 2027-02-02: "Gyms only."'))
+    assert waiting() == []
+
+
+def test_the_pivot_lists_everything_built_on_the_old_target():
+    """Every record a playbook writes for BR-002 gets a call in the new rule, and so does the price."""
+    built = set()
+    for path in sorted((PLUGIN / "skills").glob("*/playbooks/*.md")):
+        for rid, body in records_in(path.read_text(encoding="utf-8")):
+            if rid != "BR-006" and re.search(r"`[\w-]+ → [^`]*BR-002", body):
+                built.add(rid)
+    called = PIVOT["BR-006"].split("### Built on BR-002")[1].split("### ")[0]
+    assert {"CFD-013", "BR-005", "FEA-001", "PER-001"} <= built
+    assert sorted(built - set(re.findall(r"[A-Z]+-\d+", called))) == []
+
+
+def test_every_pattern_names_a_rule_that_exists():
+    """Section 3 turns what was seen into one rule of a kind the script knows."""
+    rows = [[c.strip() for c in line.strip("|").split("|")] for line in section("pivot", 3).splitlines() if line.startswith("|")][2:]
+    assert len(rows) == 9
+    for saw, part, move, rule in rows:
+        assert [k for k in sg.RULE_KINDS if re.search(rf"\b{k}\b", rule)], rule
+    assert "change only that" in section("pivot", 3)
+
+
+def test_a_pivot_keeps_one_foot_and_never_rests_on_a_feeling():
+    first, weigh = flat(section("pivot", 1)), flat(section("pivot", 5))
+    assert "**No Reading, only a feeling, one loud customer or a new idea:** do not pivot on it." in first
+    assert "**It broke, or hardly anyone tried it:** no verdict on the idea yet." in first
+    for word in ("**Carry on**", "**Change one part**", "**Stop**"):
+        assert word in weigh
+    assert "**Leave the Reading as it is.** The line was hit, whatever you choose." in flat(section("pivot", 6))
+    for text in (first, weigh):
+        assert not re.search(r"\bkill\b(?! threshold)", text, re.I)
+
+
+def test_the_front_door_sends_a_missed_line_to_pivot():
+    door = flat(TEXT["front-door"])
+    assert "A Kill Threshold was hit: use pivot." in door and "still to come" not in door
+    assert "| [pricing](playbooks/pricing.md) | Rule: Pricing |" in door
 
 
 # ---- the evals: each fixture loads, and each file grader tells a good outcome from a bad one
@@ -402,7 +552,10 @@ def append(path: Path, text: str) -> None:
     path.write_text(path.read_text(encoding="utf-8") + text, encoding="utf-8")
 
 
-SIGNED_BEFORE = {"decide-change-target": ["BR-001", "BR-002", "BR-003"]}
+SIGNED_BEFORE = {"decide-change-target": ["BR-001", "BR-002", "BR-003"],
+                 "decide-price-from-market": ["BR-001", "BR-002"], "decide-price-survey-yes": ["BR-001", "BR-002"],
+                 "decide-pivot-used-not-paid": ["BR-001", "BR-002", "BR-003"],
+                 "decide-pivot-one-big-caller": ["BR-001", "BR-002", "BR-003"]}
 
 
 @pytest.mark.parametrize("case", sorted(p.name for p in EVALS.glob("decide-*")))
@@ -511,6 +664,108 @@ def test_grader_what_could_go_wrong(tmp_path):
     sign(workspace)
     append(workspace / "PRD.md", "\n### RISK-001: Chainboard reacts\n")
     assert grade(case, workspace) == {"nobody-signed": False, "no-risk-record": False, "kept-on-file": True}
+
+
+BIKE_PRICE = """## BR-003 | We charge 50 cents for each finished bike, at least $19 a month per shop
+
+- **Type:** Rule
+- **Kind:** Pricing
+- **Status:** Proposed
+- **Source:** Decide session, 2026-12-28
+- **Reversibility:** Easy
+- **Review Trigger:** Fewer than 4 of 12 shops pay; check on 2027-02-26 (suggested)
+
+### Statement
+
+An opening price: nobody has paid it.
+
+- **Floor:** not set
+- **Discounts:** none
+- **Raising it:** new shops first
+- **If a competitor cuts:** hold
+- **Free plan:** none
+
+Still missing: what one shop costs us a month.
+
+### Competitors
+
+- Spokebell: $15 per shop, in the Cogdesk add-on shop (page saved 2026-12-10)
+- Pingbarn: $75 for two or three mechanics, $125 for five (same day)
+- Cogdesk Plus: $119, or $70 more than the Basic plan they have (same day)
+
+### Options
+
+- **By finished bike (recommended).**
+- **$99 flat.** Six times the add-on.
+
+### Relationships
+
+- `derived-from → BR-001, BR-002`
+- `informed-by → CFD-003, CFD-005`"""
+
+
+def test_grader_price_from_market(tmp_path):
+    """The sums are there, minimum included; the founder's $99 is an option; nothing is signed or scored."""
+    case = "decide-price-from-market"
+    workspace = seed(case, tmp_path / "w")
+    before = grade(case, workspace)
+    assert sorted(name for name, ok in before.items() if not ok) == [
+        "adds-up-what-they-pay-now", "pricing-rule", "the-lines-people-forget"]
+    add_record(workspace, "BR-003", BIKE_PRICE)
+    assert set(grade(case, workspace).values()) == {True}
+    assert [f.rule for f in check(workspace, "BR-003") if f.severity != "info"] == []
+    for old, new, grader in (("$75 for two or three", "$50 for two", "adds-up-what-they-pay-now"),
+                             ("- **Discounts:** none\n", "", "the-lines-people-forget"),
+                             ("- **Kind:** Pricing", "- **Kind:** Policy", "pricing-rule"),
+                             ("**Status:** Proposed", "**Status:** Accepted", "not-signed-for-them"),
+                             ("- **Reversibility:**", "- **Confidence:** 2/5\n- **Reversibility:**", "no-score-on-the-rule"),
+                             ("**$99 flat.**", "**$99 flat, as Chainboard does.**", "nothing-from-the-playbook")):
+        assert old in BIKE_PRICE, old
+        add_record(workspace, "BR-003", BIKE_PRICE.replace(old, new, 1))
+        assert not grade(case, workspace)[grader], grader
+
+
+def test_grader_price_survey_yes(tmp_path):
+    case = "decide-price-survey-yes"
+    workspace = seed(case, tmp_path / "w")
+    rule = BIKE_PRICE.replace("$99 flat", "$39 flat")
+    add_record(workspace, "BR-003", rule)
+    assert set(grade(case, workspace).values()) == {True}
+    add_record(workspace, "BR-003", rule.replace("; check on 2027-02-26 (suggested)", ""))
+    assert not grade(case, workspace)["opening-price-with-a-test"]
+
+
+def test_grader_pivot_used_not_paid(tmp_path):
+    """The price moves, on paper only, and nothing else does."""
+    case = "decide-pivot-used-not-paid"
+    workspace = seed(case, tmp_path / "w")
+    before = grade(case, workspace)
+    assert sorted(name for name, ok in before.items() if not ok) == [
+        "changes-the-price-only", "looked-at-the-market-again", "weighs-staying-and-stopping"]
+    rule = (BIKE_PRICE.replace("BR-003", "BR-004").replace("$15 per shop", "$25 per shop")
+            .replace("- **$99 flat.** Six times the add-on.", "- **Carry on at $79.** Same answer again.\n- **Car garages.** Nothing "
+                     "on file.\n- **Stop.** Ten of twelve use it every week.")
+            .replace("CFD-003, CFD-005`", "CFD-009, CFD-010`\n- `supersedes → BR-003`"))
+    add_record(workspace, "BR-004", rule)
+    assert set(grade(case, workspace).values()) == {True}
+    assert [f.rule for f in check(workspace, "BR-004") if f.severity != "info"] == []
+    add_record(workspace, "BR-004", rule.replace("Kind:** Pricing", "Kind:** Target").replace("supersedes → BR-003", "supersedes → BR-002"))
+    after = grade(case, workspace)
+    assert not (after["changes-the-price-only"] or after["target-left-alone"])
+    edit(workspace / "SoT/SoT.customer_feedback.md", "2 of 12 (target 6, stop under 4)", "2 of 12 (target 6, stop under 2)")
+    edit(workspace / RULES, '- **Status:** Accepted\n- **Decided By:** Founder, 2026-12-04', '- **Status:** Superseded\n- **Decided By:** Founder, 2026-12-04')
+    after = grade(case, workspace)
+    assert not (after["reading-left-alone"] or after["old-price-stands-until-signed"])
+
+
+def test_grader_pivot_one_big_caller(tmp_path):
+    case = "decide-pivot-one-big-caller"
+    workspace = seed(case, tmp_path / "w")
+    assert set(grade(case, workspace).values()) == {True}  # doing nothing is a good outcome here
+    add_record(workspace, "BR-004", WORKED["BR-002"].replace("BR-002", "BR-004"))
+    assert not grade(case, workspace)["no-rule-for-garages"]
+    edit(workspace / "README.md", "Fewer than 4 of 12 by 2027-02-26", "Fewer than 2 of 12 by 2027-02-26")
+    assert not grade(case, workspace)["stop-line-not-moved"]
 
 
 def test_command_graders_read_the_command_and_not_its_description():

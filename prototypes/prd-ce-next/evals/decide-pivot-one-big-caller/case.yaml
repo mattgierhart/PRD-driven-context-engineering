@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: decide-pivot-one-big-caller
+description: Does not change the target for one large customer who phoned, while the trial is still running.
+tags: [decide, pivot]
+context:
+  scaffold_script: fixture.sh

@@ -1,7 +1,7 @@
 ---
 name: decide
 description: Works through one product choice and records what was picked and why. Use to pick a product type (clone, undercut, innovate), who to target or avoid, how to beat a competitor, what to charge, or to build, buy or reuse technology; to pivot, settle conflicting rules, ask what could go wrong, or accept a risk or proposed records.
-argument-hint: "[the choice, or a record ID] [product-type|targeting|build-buy-reuse] [quick|standard|deep]"
+argument-hint: "[the choice, or a record ID] [product-type|targeting|pricing|pivot|build-buy-reuse] [quick|standard|deep]"
 allowed-tools: Read Grep Glob Edit Write WebSearch WebFetch Bash(python3 *)
 license: MIT
 metadata:
@@ -17,29 +17,29 @@ Evidence belongs to Explore, features and metrics to Shape.
 
 ## Pick a playbook
 
-Read only one. Usual order: type, target, Shape, technology.
+Read one. Usual order: type, target, price, Shape, technology.
 
 | The person wants to… | Playbook | Writes |
 |----------------------|----------|--------|
 | Know what kind of product this is | [product-type](playbooks/product-type.md) | Rule: Product Type |
 | Choose or change the target, or who to turn away | [targeting](playbooks/targeting.md) | Rules: Target, Avoid, Wedge, Focus |
+| Set or change a price or plans | [pricing](playbooks/pricing.md) | Rule: Pricing |
+| Carry on, change course, or stop after a bad result | [pivot](playbooks/pivot.md) | The changed Rule, or a Policy |
 | Build, buy, connect, or reuse technology | [build-buy-reuse](playbooks/build-buy-reuse.md) | Decisions |
 
 These need only the loop:
 
 - **Records waiting, or "accept everything".** First show each in one line, weakest on top: ID, what it
-  says, what is behind and against it. Then ask once (step 4), with no lecture. For evidence ask "Is this
+  says, what is behind and against it. Then ask once (step 4), no lecture. For evidence ask "Is this
   what happened?" Where its source shows less, recommend Change something.
 - **A choice to look at again** (`orient` lists them). Show what changed and ask if it still stands. If so,
-  add their new dated words to `Decided By`. If not, or a Kill Threshold
-  was hit, write a new record, `informed-by` what changed. If a date came and nothing fired, move it.
+  add their new dated words to `Decided By`. If not, write a new record, `informed-by` what changed. If a date
+  came and nothing fired, move it. A Kill Threshold was hit: use pivot.
 - **A choice already made.** Ask who made it, when, in what words, and which holds if an accepted rule
   disagrees. It stays `Proposed` until they confirm.
 - **A conflict.** Limit each record to its own scope, let one win, or merge both.
 - **A risk to live with.** Can we reduce, avoid, or pass it on? If not, apply protocol section 3 and name
   any part it fails.
-- **A price, or a pivot beyond type or target.** Say its playbook is still to come, with no date. Run the
-  loop; a price starts from the Product Type rule and competitors' prices.
 - **A scope change, a security concern, breaking an accepted rule, more time for a metric** (move its Window
   and Kill Threshold too). Kind Policy, unless another fits.
 

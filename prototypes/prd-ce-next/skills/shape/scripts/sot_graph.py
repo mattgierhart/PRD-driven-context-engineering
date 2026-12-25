@@ -234,7 +234,7 @@ class TypeSpec(NamedTuple):
 SOURCED = ("status", "source")
 SCORED = ("status", "confidence", "source")  # evidence and claims; a choice or design has no score of its own
 STATUS = {"status": STATUSES}
-RULE_KINDS = ("Product Type", "Target", "Avoid", "Wedge", "Focus", "Policy")
+RULE_KINDS = ("Product Type", "Target", "Avoid", "Wedge", "Focus", "Pricing", "Policy")
 DECISION_KINDS = ("Build", "Buy", "Integrate", "Reuse")
 REVERSIBILITY = ("Easy", "Costly", "One-way")
 STILL_OPEN = ("Explore", "Shape", "Decide", "Build")  # Feedback that waits for one of these verbs

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: decide-price-from-market
+description: Works out what each kind of customer pays elsewhere before it names a price, and does not wave the founder's number through.
+tags: [decide, pricing]
+context:
+  scaffold_script: fixture.sh

@@ -583,7 +583,7 @@ def test_a_stop_reaches_the_epics_that_are_open(story):
 
 def test_a_pivot_keeps_one_foot_and_never_rests_on_a_feeling():
     first, weigh = flat(section("pivot", 1)), flat(section("pivot", 5))
-    assert "**Only a feeling, one loud customer or a new idea:** do not pivot on it, and write no rule." in first
+    assert "**Only a feeling, one loud customer or a new idea:** do not pivot, and write no rule." in first
     assert "**A number, but no Reading:** Learn writes it first." in first
     assert "**Change one part** when some people did say yes, or something held." in weigh
     assert "**It broke, or hardly anyone tried it:** no verdict on the idea yet." in first

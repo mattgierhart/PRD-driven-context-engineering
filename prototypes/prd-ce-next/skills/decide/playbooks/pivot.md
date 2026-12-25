@@ -12,8 +12,8 @@ Contents: 1 read first, 2 questions, 3 the wrong part, 4 the market, 5 weigh it,
 
 Run `related` on the Reading, the claim it contradicts, and each rule that rests on that claim.
 
-- **It broke, or hardly anyone tried it:** no verdict on the idea yet. Fix it or get it tried, and carry on with a
-  new date.
+- **It broke, or hardly anyone tried it:** no verdict on the idea yet. Fix it or get it tried, and carry on with a new
+  date.
 - **The window is still open:** wait, unless the stop line can no longer be avoided.
 - **A number, but no Reading:** Learn writes it first.
 - **Only a feeling, one loud customer or a new idea:** do not pivot on it, and write no rule. Say what the numbers
@@ -25,8 +25,8 @@ Run `related` on the Reading, the claim it contradicts, and each rule that rests
 1. **"What did we say we would do at this number?"** Read it back word for word.
 2. **"Who did say yes? What do they share that the others lack?"**
 3. **"What did the others do instead, and what do they pay for it?"**
-4. **"Which one belief is now wrong: who it is for, what hurts, what we built, the price, what we say, or how we
-   reach them?"**
+4. **"Which one belief is now wrong: who it is for, what hurts, what we built, the price, what we say, or how we reach
+   them?"**
 5. **"What held up? What do we keep?"**
 6. **"How much time and money is left, and what would the cheapest test of each option take?"** Count the tries that
    buys, less what a clean stop costs.
@@ -34,8 +34,6 @@ Run `related` on the Reading, the claim it contradicts, and each rule that rests
 8. **"What evidence would prove this new direction wrong?"** That is the next stop line.
 
 The answers to 7 and 8 start the pre-mortem (front door, step 3).
-
-<!-- MATT: how you tell a founder it is time, when they still believe in it -->
 
 ## 3. Find the part that is wrong
 
@@ -52,12 +50,13 @@ The answers to 7 and 8 start the pre-mortem (front door, step 3).
 | A full push and nobody cares, or they try it once | The idea | Stop, or a new problem | Policy |
 | They go straight to a competitor | The idea | Stop, unless section 4 finds who it serves badly | Policy or Target |
 
-Two rows fit? What people said and did (they named the price) beats a trait that a few payers share. If one move
-answers both, take it. Change only that: with two changes, you will not know which one worked.
+Two rows fit? Look at those who share the payers' trait and said no. They named the price: change the price.
+Hardly any said no: narrow the target. Not known: say so, and ask them first. Change only that: with two changes, you
+will not know which one worked.
 
 ## 4. Look at the market again, for each option
 
-Search the web and answer these for the two likeliest options; one line will do for the
+Search the web and answer these for the two likeliest options and the person's own idea; one line will do for the
 rest. Say what each answer changes in that option's line under `### Options`. The prices go under `### Competitors`.
 
 | Ask | Where to look |
@@ -65,19 +64,19 @@ rest. Say what each answer changes in that option's line under `### Options`. Th
 | Who serves these people now, by hand and doing nothing included? | "[job] for [group]", "[competitor] alternative", what people list as tried |
 | What do they pay, and for what? | [pricing](pricing.md), section 3 |
 | What holds them there, and what would leaving cost? | [targeting](targeting.md), sections 3 and 4 |
-| Is there a marketplace where they already buy? | Its category page: tools, users, prices, the most repeated complaint, the platform's cut |
-| What moved since our Landscape? | Changelogs, pricing pages, launches, shutdowns, platform rules |
+| Which platform or marketplace do they already use? | Does it sell this itself? Do its terms let us? Then its category page: tools, prices, complaints, its cut |
+| What moved since our Landscape? | Changelogs, pricing pages, launches, shutdowns |
 | Where did the people who left or said no go? | Explore asks them: "What did you use the next time?" |
 | What do we already hold, for and against? | `related "<the group>"` |
 
 **Read it like this:**
 
-- **People who pay a competitor and complain** are the strongest sign there is. An option where nobody pays or works
-  around it is the weakest: look for who tried it and closed.
+- **People who pay a competitor and complain** are the strongest sign there is. Where nobody pays or works around it
+  is the weakest: look for who tried it and closed.
 - **A complaint that repeats about one competitor,** from people we can call, beats a bigger market we cannot.
-- **People switch when what annoys them today and what draws them to the new outweigh worry and habit** (the
-  four forces). Name what stopped ours. For worry, show proof. For habit, wait for the day the old way
-  fails. If nothing annoys or draws them, it is the wrong product.
+- **People switch when what annoys them today and what draws them to the new outweigh worry and habit** (the four
+  forces). Name what stopped ours. For worry, show proof. For habit, wait for the day the old way fails. If nothing
+  annoys or draws them, it is the wrong product.
 - **Nothing found is a finding.** Write "looked, found none" with the date, never a guess.
 
 ## 5. Weigh carrying on, changing, and stopping
@@ -86,27 +85,24 @@ rest. Say what each answer changes in that option's line under `### Options`. Th
   call, but say which time this is.
 - **Change one part** when some people did say yes, or something held. Prefer the option that keeps the most, has
   proof on file, and can be tested soonest. If they passed it over before, say so. A new price? Say what those who
-  already pay would pay now.
-- **Stop** when a full push found nobody, when they go back to what they had, when it takes more from the main
-  product than it brings, or when no option has proof or money to get it. Stop while there is still
-  money to do it well: give notice, hand people their data, pay what is owed. Say what it taught.
-
-Recommend one. Then set a fixed day to ask again, every few weeks
-to every few months (Eric Ries).
+  already pay would pay now, and how many payers it takes to earn what we earn today.
+- **Stop** when a full push found nobody, when they go back to what they had, when it takes more from the main product
+  than it brings, or when no option has proof or money to get it. Stop while there is still money to do it well: give
+  notice, hand people their data, pay what is owed. Say what it taught.
 
 ## 6. What to write
 
 - **One Rule of the kind in section 3,** `informed-by →` the Reading and the people who said yes, `supersedes →` the
-  rule it replaces. Statement: what changes, what stays, and why. A Target needs its sentence from targeting,
-  section 6; a price, its sums from pricing, section 5.
+  rule it replaces. Statement: what changes, what stays, and why. A Target needs its sentence from targeting, section
+  6; a price, its sums from pricing, section 5.
 - **`### Competitors`:** who serves the new people, each price with its page and date. Hand Explore the records.
 - **`### Built on <old ID>`:** every record on the old rule, with a call: still holds, redo, or drop (targeting,
   section 7).
 - **Carry on:** Kind Policy, naming the Reading. Move the metric's Window and Kill Threshold date too.
-- **Stop:** Kind Policy, naming the Reading. Link `constrains →` each open epic, or Build carries on. List them, and who
-  must be told.
-- **Review Trigger:** the new stop line, with its count and date, from question 8. Ask each no why: a missed
-  count alone cannot say what is wrong.
+- **Stop:** Kind Policy, naming the Reading. Link `constrains →` each open epic, or Build carries on. List them, and
+  who must be told.
+- **Review Trigger:** the new stop line, with its count and date, from question 8. Ask each no why: a missed count
+  alone cannot say what is wrong.
 - **Leave the Reading as it is.** The line was hit, whatever you choose. `check` stops warning about it once a rule
   that names it is accepted. Other rules on the same claim warn until they are signed again.
 - **When you ask,** the script's number covers the linked records. Say how many have paid beside it.
@@ -114,8 +110,8 @@ to every few months (Eric Ries).
 
 ## 7. Worked example
 
-Fictional. Another ending: two of ten owners paid (Learn's Reading CFD-019, Kill threshold hit). Nothing
-broke. Both were gyms that already pay someone; each café owner said her own time is free.
+Fictional. Another ending: two of ten owners paid (Learn's Reading CFD-019, Kill threshold hit). Nothing broke. Both
+were gyms that already pay someone; the other three do it by hand, and each café owner said her own time is free.
 
 ```markdown
 ## BR-006 | We target gyms that already pay someone to update 3 to 10 screens

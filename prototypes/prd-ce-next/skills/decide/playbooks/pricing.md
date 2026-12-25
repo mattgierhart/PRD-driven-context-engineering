@@ -9,8 +9,7 @@ Contents: 1 read first, 2 questions, 3 the market, 4 what to charge for, 5 the n
 
 ## 1. Read first
 
-Run `related` on the Product Type and Target rules, each Competitor, and any Interview or Reading that mentions
-money.
+Run `related` on the Product Type and Target rules, each Competitor, and any Interview or Reading that mentions money.
 
 - **A Pricing rule in force:** read its **Raising it** line first: the promise to those already paying.
 - **No Competitor record, one without a price, or one read over 90 days† ago:** do section 3 now, and hand Explore the
@@ -20,8 +19,8 @@ money.
 
 ## 2. Questions, in order
 
-1. **"What do these people pay for this job today, in money and in hours? Who signs for it?"** If
-   nobody spends anything, even nearby, the market may not exist: say so first.
+1. **"What do these people pay for this job today, in money and in hours? Who signs for it?"** If nobody spends
+   anything, even nearby, the market may not exist: say so first.
 2. **"When do they get the value: all the time, each time, once, or in steps?"**
 3. **"What grows as they get more out of it: sites, jobs, screens, people?"** Charge for that.
 4. **"What does one customer cost us a month, support included? What do we spend to win one?"**
@@ -31,41 +30,40 @@ money.
 
 The answer to 6 starts the pre-mortem (front door, step 3).
 
-<!-- MATT: how you get an owner to say what they really paid last time -->
-
 ## 3. Find out what the market charges
 
-Search the web. Take every Competitor on file, then what these people would find: "[job] pricing",
-"[competitor] alternative", "[the system they use] add-ons". Include hired help, the homemade way and doing nothing.
-Price three they could choose, or say why fewer.
+Search the web. Take every Competitor on file, then what these people would find: "[job] pricing", "[competitor]
+alternative", "[the system they use] add-ons". Include hired help, the homemade way and doing nothing. Find the
+cheapest that covers our largest customer, free plans included, and two more they could choose.
 
 | Where to look | What it gives you | How far to trust it |
 |---------------|-------------------|---------------------|
 | Pricing page and terms | Price, per what, minimum, contract, set-up fee, the plan where each key feature unlocks | The list price that day, not what they pay |
 | Old copies of that page (a web archive) | What they raised, cut or moved to a dearer plan, and when | The direction |
 | 1 to 3 star reviews, forums | What people resent paying for, rises at renewal | The complaint and its count, not the amount |
-| Marketplaces where these people already shop: app stores, add-ons, templates | The going price of a small tool, how many use it, and the cut the platform keeps | Price and rank. The cut changes: read today's terms |
+| Marketplaces where these people already shop: app stores, add-ons, templates | How many rivals, how many free, the going price, what the platform itself sells, its cut | Price and rank. The cut changes: read today's terms |
 | Published tenders and contracts, cloud marketplaces | A price behind "Contact us" | One deal |
-| Freelancer rates, job ads | What a person costs to do it by hand | What the job is worth |
+| Freelancer rates, job ads, vendors' usage reports | What it costs by hand, how often it is done, what it brings in | What the job is worth |
 | People who left, or said no | What they paid, and why they stopped | The most. Hand Explore the question |
 
 Never pose as a customer for a quote.
 
-**Then add it up for three customers:** the smallest we target, a typical one, and the largest. What would each
-really pay a month, minimums and fees included? For a price per person, take five people for a year: $30 × 5 × 12
-is $1,800, so a flat $99 a year is 94% less. **Above 70%† less, open with the price.** An Undercut always does.
+**Then add it up for three customers:** the smallest we target, a typical one, and the largest. What would each really
+pay a month, minimums and fees included? For a price per person, take five people for a year: $30 × 5 × 12 is $1,800,
+so a flat $99 a year is 94% less. **Above 70%† less than what they use now, open with the price.** An Undercut always
+does.
 
 **Read the table:**
 
 - **What they use now, or would pick next, is what we are compared with,** not the famous name. Say which.
 - **A minimum, a contract or a locked feature that hits only our people** is the opening.
 - **Everyone charges the same way:** buyers expect it, unless it punishes our people.
-- **No price to be found:** write "not public".
+- **No price found:** write "not public".
 
 ## 4. Choose what to charge for
 
-Start from the type, then the value. All the time: a subscription. Each time: by use. Once: one fee.
-In steps: plans. A tool that pays off per site is priced per site, not per person.
+Start from the type, then the value. All the time: a subscription. Each time: by use. Once: one fee. In steps: plans.
+A tool that pays off per site is priced per site, not per person.
 
 | Type | Fits | Never |
 |------|------|-------|
@@ -76,23 +74,22 @@ In steps: plans. A tool that pays off per site is priced per site, not per perso
 | Wrapper | Per connection, or by use | Per person |
 | Innovation | By what it is worth to them | A race to the bottom |
 
-If we run the marketplace ourselves: a share of each sale, and say which side pays.
-
 ## 5. Set the number
 
-- **Floor:** what a customer costs each month (flat price: the heaviest one). On a self-serve plan, add what it cost to
-  win them, spread over 3 months†. Clear it after any marketplace's cut.
-- **Ceiling:** what they pay for the next best thing, plus what our difference is worth to them. Leave them a good
-  part of that, for the trouble of switching.
+- **Floor:** what a customer costs each month (flat price: the heaviest one). On a self-serve plan, add what it cost
+  to win them, spread over 3 months†. Clear it after any marketplace's cut.
+- **Ceiling:** what they pay for the next best thing, plus what our difference is worth to them. Leave them part of
+  that, for the trouble of switching. If the next best thing is free, only the difference counts; with none, no price
+  holds.
 - **Write that range, then one number and why.** Only then compare it with theirs.
 - **Undercut** when we are simpler and still earn. **Match** when we win on something else. **Premium** only for a
   difference they can check.
-- **One plan is enough** until two groups want different things. Then about ×1, ×2, ×4†. More use moves people up,
-  not a locked feature. A top plan only if we can support it.
+- **One plan is enough** until two groups want different things. Then about ×1, ×2, ×4†. More use moves people up, not
+  a locked feature. A top plan only if we can support it.
 - **A year** at ten months' price†. **First customers** at eight†, a named number of them: it proves only that price.
 - **A free plan** only if it brings in others, lets people reach the value alone, teaches a new idea, or fills the
-  product with data. Its limit is one they reach by succeeding; ask at 80%† of it. Never if it needs support, or
-  is enough for most, unless others pay (sellers, or companies on open source).
+  product with data. Its limit is one they reach by succeeding; ask at 80%† of it. Never if it needs support, or is
+  enough for most, unless others pay (sellers, or companies on open source).
 
 ## 6. Say how much is proven
 
@@ -105,14 +102,14 @@ If we run the marketplace ourselves: a share of each sale, and say which side pa
 | Nothing: our guess, or a competitor's price | Under 20% |
 
 **Only the first two settle a price,** and one payer is one payer: give the count. Until then call it the opening
-price, and make the test the Review Trigger. Never ask "Would you pay $X?": offer the plan, not only to those who
-said yes, and count who takes it. Asked for a sales forecast? None until people have paid. Give the count.
+price, and make the test the Review Trigger. Never ask "Would you pay $X?": offer the plan, not only to those who said
+yes, and count who takes it. Asked for a sales forecast? None until people have paid. Give the count.
 
 ## 7. What to write
 
 - **One Rule, Kind Pricing:** the price, per what, for whom. Then the lines people forget, each with this project's
   reason: **Floor**, **Discounts**, **Raising it**, **If a competitor cuts** (the floor wins), **Free plan** or none.
-- **`### Competitors`:** the table for three customers, each price with its record, or its page and date.
+- **`### Competitors`:** the table for three customers, each price with its record, or its page and the copy's date.
 - **Links:** `derived-from →` the Product Type rule, `designed-for →` the Target rule, `informed-by →` the prices, who
   paid, and the claim it tests. A new price `supersedes →` the old ([targeting](targeting.md), section 7).
 - **Review Trigger:** the test, with its count, or a competitor's move. Read theirs each quarter.

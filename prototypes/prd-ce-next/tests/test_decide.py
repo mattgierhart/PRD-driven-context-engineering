@@ -291,7 +291,7 @@ EXACT = [
     ("TG-5", "targeting", 4, ["$5K† or 40 hours†"]),
     ("TG-7", "targeting", 5, ["What if the new thing breaks?", "I know Excel", "under 5 minutes†"]),
     ("TG-18", "targeting", 3, ["80 to 200 hours", "under 10"]),
-    ("PM-1", "pricing", 3, ["Above 70%† less, open with the price"]),
+    ("PM-1", "pricing", 3, ["Above 70%† less than what they use now, open with the price"]),
     ("PM-2", "pricing", 6, ["95% or more", "70 to 85%", "50 to 65%", "25 to 40%", "Under 20%"]),
     ("PM-3", "pricing", 5, ["ask at 80%† of it", "brings in others", "needs support"]),
     ("PM-5", "pricing", 5, ["×1, ×2, ×4†", "ten months' price†", "at eight†", "spread over 3 months†"]),
@@ -517,7 +517,8 @@ def test_every_pattern_leads_to_the_rule_it_should():
     for *_, rule in rows:
         assert [k for k in sg.RULE_KINDS if re.search(rf"\b{k}\b", rule)], rule
     text = flat(section("pivot", 3))
-    assert "What people said and did (they named the price) beats a trait that a few payers share." in text
+    assert "Look at those who share the payers' trait and said no. They named the price: change the price. Hardly any said " \
+        "no: narrow the target. Not known: say so, and ask them first." in text
     assert "Change only that" in text
     write, weigh = flat(section("pivot", 6)), flat(section("pivot", 5))
     assert "Ask each no why: a missed count alone cannot say what is wrong." in write
@@ -533,6 +534,18 @@ def test_the_pivot_example_uses_the_prices_on_file():
     assert "$20 per screen per month with a ten-screen minimum" in said["CFD-007"]
     assert f"**Chainboard, ${20 * 10} a month: compete.** Same minimum" in body
     assert "$35 per site per month" in said["CFD-008"] and "Tillboard's $35 a month per site" in body
+
+
+def test_what_a_live_market_taught():
+    """Two tries on a real app store, 2026-12-25. The free rival turned up last; the platform sold the feature itself."""
+    look, number = flat(section("pricing", 3)), flat(section("pricing", 5))
+    assert "Find the cheapest that covers our largest customer, free plans included, and two more they could choose." in look
+    assert "how many free, the going price, what the platform itself sells, its cut" in look
+    assert "If the next best thing is free, only the difference counts; with none, no price holds." in number
+    again = flat(section("pivot", 4))
+    assert "for the two likeliest options and the person's own idea" in again
+    assert "Does it sell this itself? Do its terms let us?" in again
+    assert "how many payers it takes to earn what we earn today" in flat(section("pivot", 5))
 
 
 def test_a_stop_reaches_the_epics_that_are_open(story):

@@ -28,6 +28,25 @@ Then ask for what you need. For Explore, for example, "frame the problem for sma
 screens", "write up my interview with a café owner", or "who do we compete with?". You can also call
 it directly: `/prd-ce-next:explore mom-test`.
 
+## See your whole product
+
+Type `/prd-ce-next:map` and the records become one picture: customers and evidence, the market and the
+choices made about it, the experience, the offer, what is built and tested, and what is being learned. Code
+joins through its `@implements` and `@verifies` tags. Empty places show as what is not recorded yet.
+
+It writes three files into `product-map/`: a page that opens in any browser with no server (click a
+record to see what it rests on), `PRODUCT_MAP.md` with what the map says, and `product-graph.json` for
+other tools. The report names the records with the most links, the weakest claims and the choices with the
+least evidence behind them that carry the most, features with no code or test, and code that names a
+record nobody holds. It gives no score and no verdict, and it changes no record. Graphify maps a codebase;
+this maps the product around it, and the tags join the two.
+
+It costs nothing until you call it: the skill is manual-only, so its description never loads into a session.
+
+```bash
+python3 skills/map/scripts/product_map.py --repo examples/signage/after --out /tmp/signage-map
+```
+
 Try the script on the example project without Claude:
 
 ```bash
@@ -52,6 +71,7 @@ prd-ce-next/
 │   ├── graph-protocol.md           generated copy
 │   ├── scripts/sot_graph.py        generated copy
 │   └── playbooks/*.md              one method each
+├── skills/map/                     the product map: run by hand, writes product-map/, edits no record
 ├── examples/signage/               a fictional project before and after an Explore session
 ├── evals/                          `claude plugin eval` cases (with and without the plugin)
 └── tests/                          the script, the sync, every skill's shape, every worked example

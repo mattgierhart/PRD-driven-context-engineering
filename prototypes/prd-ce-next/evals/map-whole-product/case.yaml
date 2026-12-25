@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: map-whole-product
+description: Draws the product map when the person asks for it, reads back what it says, and changes no record.
+tags: [map]
+context:
+  scaffold_script: fixture.sh

@@ -113,7 +113,9 @@ decision in the notes beside the question it should have kept apart, and one tol
 six rounds and 955 runs. Of the 97 that failed on the way, separate reviewers put 72 on the skill, 17 on the eval
 and 8 on a one-off slip.
 
-Four cases came later, with Decide's pricing and pivot playbooks, and are not in those numbers. Results: not run yet.
+Four cases came later, with Decide's pricing and pivot playbooks, and are not in those numbers. In their latest rounds
+all four pass every time (25 of 25 runs). On the way the pivot case failed 5 of 40: four times the reply buried or left
+out that the stop line was hit, and once it blamed the customers for a missed count.
 
 What that does not show: how the skills compare with no plugin (these runs had no such arm), how other models do,
 the app's choice prompt (eval runs do not offer it), or slips rarer than one in ten.

@@ -4,6 +4,7 @@ FEEDBACK=SoT/SoT.customer_feedback.md
 cp -R "$EVALS/shape-value-new-project/seed"/. .
 cp "$SEED/README.md" README.md
 cat "$EVALS/decide-price-from-market/seed/market.md" >> "$FEEDBACK"
+cat "$SEED/the-bet.md" >> "$FEEDBACK"
 cat "$SEED/price.md" >> SoT/SoT.BUSINESS_RULES.md
 
 save() {

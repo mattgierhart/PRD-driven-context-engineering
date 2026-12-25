@@ -175,7 +175,7 @@ def test_any_yes_counts_and_takes_one_tap():
     assert "the app's choice prompt (`AskUserQuestion` in Claude Code)" in door
     assert "Accept all, Accept some, Change something, Not now." in door
     assert "A One-way choice, or one with 1/5 or less behind it, gets its own question." in door
-    assert "No prompt, or no answer now? End on one line with those choices; never wait." in door
+    assert "No prompt or answer now? End on those choices, one line per question; never wait." in door
     assert "AskUserQuestion" not in re.search(r"^allowed-tools: (.*)$", TEXT["front-door"], re.M).group(1)
 
 
@@ -418,7 +418,7 @@ def test_the_number_sits_between_a_floor_and_a_ceiling():
     assert "Clear it after any marketplace's cut." in text
     assert "**Ceiling:** what they pay for the next best thing, plus what our difference is worth to them." in text
     assert "**Undercut** when we are simpler and still earn." in text and "**Premium** only for a difference they can check." in text
-    assert text.index("**Write that range") < text.index("hold it against the number they came with")
+    assert text.index("**Write that range") < text.index("Only then compare it with theirs.")
     assert "When we raise it, what happens to the people already paying?" in flat(section("pricing", 2))
 
 
@@ -432,7 +432,7 @@ def test_only_money_settles_a_price():
     assert 'Never ask "Would you pay $X?"' in text and "Asked for a sales forecast? None until people have paid" in text
     for name, words in (("pricing", 'Say "nobody has paid this price" beside it.'), ("pivot", "Say how many have paid beside it.")):
         told = flat(section(name, 7 if name == "pricing" else 6))
-        assert "the script's number is about the problem. " + words in told, name
+        assert "the script's number covers the linked records. " + words in told, name
 
 
 @pytest.mark.parametrize("name, number, places", [
@@ -519,6 +519,9 @@ def test_every_pattern_leads_to_the_rule_it_should():
     text = flat(section("pivot", 3))
     assert "What people said and did (they named the price) beats a trait that a few payers share." in text
     assert "Change only that" in text
+    write, weigh = flat(section("pivot", 6)), flat(section("pivot", 5))
+    assert "Ask each no why: a missed count alone cannot say what is wrong." in write
+    assert "If they passed it over before, say so." in weigh and "what those who already pay would pay now" in weigh
 
 
 def test_the_pivot_example_uses_the_prices_on_file():

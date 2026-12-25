@@ -1,8 +1,8 @@
 # Playbook: pivot
 
-Choose between carrying on, changing one part of the plan, and stopping. Run it when a Kill Threshold was hit, when
-the evidence under a rule has turned, or when they want to change direction. A pivot changes one part and keeps
-what has held up: "one foot rooted in what we've learned so far" (Eric Ries).
+Choose between carrying on, changing one part of the plan, and stopping. Run it when a Kill Threshold was hit, the
+evidence under a rule has turned, or they want to change direction. A pivot changes one part and keeps what has held
+up.
 
 Numbers marked † are uncalibrated working numbers with no source. Never quote one as a benchmark.
 
@@ -13,12 +13,12 @@ Contents: 1 read first, 2 questions, 3 the wrong part, 4 the market, 5 weigh it,
 Run `related` on the Reading, the claim it contradicts, and each rule that rests on that claim.
 
 - **It broke, or hardly anyone tried it:** no verdict on the idea yet. Fix it or get it tried, and carry on with a
-  new date (section 5).
+  new date.
 - **The window is still open:** wait, unless the stop line can no longer be avoided.
 - **A number, but no Reading:** Learn writes it first.
 - **Only a feeling, one loud customer or a new idea:** do not pivot on it, and write no rule. Say what the numbers
   show; hand Explore the question. Interviews that turned, or a competitor's move on file, do count.
-- **The Landscape is over 90 days† old:** section 4 is most of the work.
+- **The Landscape is over 90 days† old:** section 4 matters most.
 
 ## 2. Questions, in order
 
@@ -57,7 +57,7 @@ answers both, take it. Change only that: with two changes, you will not know whi
 
 ## 4. Look at the market again, for each option
 
-Do not choose from memory. Search the web and answer these for the two likeliest options; one line will do for the
+Search the web and answer these for the two likeliest options; one line will do for the
 rest. Say what each answer changes in that option's line under `### Options`. The prices go under `### Competitors`.
 
 | Ask | Where to look |
@@ -85,12 +85,13 @@ rest. Say what each answer changes in that option's line under `### Options`. Th
 - **Carry on** when it broke, too few tried it, or one named thing has changed since. Same number, new date. Their
   call, but say which time this is.
 - **Change one part** when some people did say yes, or something held. Prefer the option that keeps the most, has
-  proof on file, and can be tested soonest.
+  proof on file, and can be tested soonest. If they passed it over before, say so. A new price? Say what those who
+  already pay would pay now.
 - **Stop** when a full push found nobody, when they go back to what they had, when it takes more from the main
   product than it brings, or when no option has proof or money to get it. Stop while there is still
   money to do it well: give notice, hand people their data, pay what is owed. Say what it taught.
 
-Recommend one, and say what you would need to see to pick another. Then set a fixed day to ask again, every few weeks
+Recommend one. Then set a fixed day to ask again, every few weeks
 to every few months (Eric Ries).
 
 ## 6. What to write
@@ -104,10 +105,11 @@ to every few months (Eric Ries).
 - **Carry on:** Kind Policy, naming the Reading. Move the metric's Window and Kill Threshold date too.
 - **Stop:** Kind Policy, naming the Reading. Link `constrains →` each open epic, or Build carries on. List them, and who
   must be told.
-- **Review Trigger:** the new stop line, with its count and date, from question 8.
+- **Review Trigger:** the new stop line, with its count and date, from question 8. Ask each no why: a missed
+  count alone cannot say what is wrong.
 - **Leave the Reading as it is.** The line was hit, whatever you choose. `check` stops warning about it once a rule
-  that names it is accepted. Other rules on the same claim keep their warning until they are signed again.
-- **When you ask,** the script's number is about the problem. Say how many have paid beside it.
+  that names it is accepted. Other rules on the same claim warn until they are signed again.
+- **When you ask,** the script's number covers the linked records. Say how many have paid beside it.
 - **Hand over:** the claim about the new people to Explore, the new metric to Shape. Build waits for both.
 
 ## 7. Worked example
@@ -140,7 +142,7 @@ third one that pays.
 ### Options
 
 - **Gyms that pay someone (recommended).** Both who paid are here, and pay $100 a month for visits. Keeps the most.
-  Test: ten such gyms by March 15. Gives up cafés.
+  Test: ten such gyms by March 15, and why each no. Gives up cafés.
 - **Cafés, at Tillboard's $35 a month per site.** Five said no, and none named the price: doing it by hand costs them no
   cash. Test: offer it to those five.
 - **Carry on to the end of March.** Nothing broke: expect the same.

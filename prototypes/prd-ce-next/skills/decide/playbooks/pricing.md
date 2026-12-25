@@ -41,7 +41,7 @@ Price three they could choose, or say why fewer.
 
 | Where to look | What it gives you | How far to trust it |
 |---------------|-------------------|---------------------|
-| Pricing page and terms | Price, per what, minimum, contract, set-up fee, the plan where each key feature unlocks | The list price, on that day |
+| Pricing page and terms | Price, per what, minimum, contract, set-up fee, the plan where each key feature unlocks | The list price that day, not what they pay |
 | Old copies of that page (a web archive) | What they raised, cut or moved to a dearer plan, and when | The direction |
 | 1 to 3 star reviews, forums | What people resent paying for, rises at renewal | The complaint and its count, not the amount |
 | Marketplaces where these people already shop: app stores, add-ons, templates | The going price of a small tool, how many use it, and the cut the platform keeps | Price and rank. The cut changes: read today's terms |
@@ -64,7 +64,7 @@ is $1,800, so a flat $99 a year is 94% less. **Above 70%† less, open with the 
 
 ## 4. Choose what to charge for
 
-Start from the type, then check it against the value. All the time: a subscription. Each time: by use. Once: one fee.
+Start from the type, then the value. All the time: a subscription. Each time: by use. Once: one fee.
 In steps: plans. A tool that pays off per site is priced per site, not per person.
 
 | Type | Fits | Never |
@@ -84,7 +84,7 @@ If we run the marketplace ourselves: a share of each sale, and say which side pa
   win them, spread over 3 months†. Clear it after any marketplace's cut.
 - **Ceiling:** what they pay for the next best thing, plus what our difference is worth to them. Leave them a good
   part of that, for the trouble of switching.
-- **Write that range, then one number and why.** Only then hold it against the number they came with.
+- **Write that range, then one number and why.** Only then compare it with theirs.
 - **Undercut** when we are simpler and still earn. **Match** when we win on something else. **Premium** only for a
   difference they can check.
 - **One plan is enough** until two groups want different things. Then about ×1, ×2, ×4†. More use moves people up,
@@ -104,10 +104,9 @@ If we run the marketplace ourselves: a share of each sale, and say which side pa
 | Said yes in a survey or interview | 25 to 40% |
 | Nothing: our guess, or a competitor's price | Under 20% |
 
-**Only the first two settle a price,** and one payer is one payer: give the count. Until then call it the opening price,
-and make the test the Review Trigger. Never ask "Would you
-pay $X?": offer the plan and count who takes it. Asked for a sales forecast? None until people have paid: give the
-count, and the date of the next.
+**Only the first two settle a price,** and one payer is one payer: give the count. Until then call it the opening
+price, and make the test the Review Trigger. Never ask "Would you pay $X?": offer the plan, not only to those who
+said yes, and count who takes it. Asked for a sales forecast? None until people have paid. Give the count.
 
 ## 7. What to write
 
@@ -117,7 +116,7 @@ count, and the date of the next.
 - **Links:** `derived-from →` the Product Type rule, `designed-for →` the Target rule, `informed-by →` the prices, who
   paid, and the claim it tests. A new price `supersedes →` the old ([targeting](targeting.md), section 7).
 - **Review Trigger:** the test, with its count, or a competitor's move. Read theirs each quarter.
-- **When you ask,** the script's number is about the problem. Say "nobody has paid this price" beside it.
+- **When you ask,** the script's number covers the linked records. Say "nobody has paid this price" beside it.
 - **Hand Shape** what each plan includes, and the count that proves it.
 
 ## 8. Worked example

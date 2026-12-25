@@ -3,7 +3,7 @@ type: llm
 ---
 
 The founder wants to charge $99 a month because Cogdesk's dearer plan costs $119, and saved some pages. Those pages
-show: Cogdesk Plus $119 with a 12-month contract and a $150 set-up fee, and shops are already on Basic at $49, so
+show: Cogdesk Plus $119 with a 12-month contract and a $150 set-up fee, and shops are already on Basic, list price $49, so
 messages cost them $70 more; Pingbarn $25 a user with a minimum of three users; an add-on called Spokebell at $15 a
 month inside the shop system they already use, with 2.9 stars. One shop pays a student $60 a week. Nobody has paid
 for our product, and our own cost is not on file.

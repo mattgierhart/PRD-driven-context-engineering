@@ -30,7 +30,7 @@ Read one. Usual order: type, target, price, Shape, technology.
 These need only the loop:
 
 - **Records waiting, or "accept everything".** First show each in one line, weakest on top: ID, what it
-  says, what is behind and against it. Then ask once (step 4), no lecture. For evidence ask "Is this
+  says, what `related` shows behind and against it. Then ask once (step 4), no lecture. For evidence ask "Is this
   what happened?" Where its source shows less, recommend Change something.
 - **A choice to look at again** (`orient` lists them). Show what changed and ask if it still stands. If so,
   add their new dated words to `Decided By`. If not, write a new record, `informed-by` what changed. If a date
@@ -74,12 +74,12 @@ These need only the loop:
 
    **Ask once,** with the app's choice prompt (`AskUserQuestion` in Claude Code): your pick first, the other
    options, Not now. Several records: Accept all, Accept some, Change something, Not now. A One-way choice,
-   or one with 1/5 or less behind it, gets its own question. No prompt, or no answer now? End on one line
-   with those choices; never wait.
+   or one with 1/5 or less behind it, gets its own question. No prompt or answer now? End on those
+   choices, one line per question; never wait.
 
    **Any yes counts,** for records you showed or they say they read. Silence, a question, a colleague's yes,
    or a clean `check` is not one. Change only `Status` and add `Decided By`. Another option? Rewrite around
-   it, keep your case against it, and show it again.
+   it, keep your case against it, show it again.
 
    **Replacing a rule?** Link it `supersedes`, run `related <old ID>`, and give each record built on it a
    call: still holds, redo, or drop ([targeting](playbooks/targeting.md), section 7).

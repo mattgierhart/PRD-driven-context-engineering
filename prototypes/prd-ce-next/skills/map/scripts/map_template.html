@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<!-- Template for product_map.py. The script puts the map's data where the placeholder is. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product map</title>
+<style>
+  :root { color-scheme: light; --ink: #14120e; --muted: #6b6458; --paper: #faf7f0; --line: #d9d2c3; --panel: #fffdf8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font: 600 17px/1.2 Georgia, "Times New Roman", serif; margin: 0 12px 0 0; }
+  header h1 small { display: block; font: 12px/1.3 -apple-system, system-ui, sans-serif; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  #search { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; min-width: 200px; font: inherit; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 3px 10px 3px 8px; cursor: pointer; font: inherit; font-size: 12.5px; color: var(--ink); }
+  .chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .chip b { font-weight: 600; }
+  .chip.empty { color: var(--muted); border-style: dashed; }
+  .chip.off { opacity: .35; }
+  main { display: grid; grid-template-columns: 1fr 360px; height: calc(100vh - 58px); }
+  #mapwrap { position: relative; overflow: hidden; }
+  svg#svg { width: 100%; height: 100%; display: block; }
+  aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 16px 18px 24px; }
+  aside h2 { font: 600 12px/1.3 -apple-system, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+  aside h2:first-child { margin-top: 0; }
+  aside ul { margin: 0 0 10px; padding-left: 18px; }
+  aside li { margin: 3px 0; }
+  .idlink { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: #efe9dc; border-radius: 4px; padding: 0 4px; cursor: pointer; border: 0; }
+  .idlink:hover, .idlink:focus-visible { background: #e3d9c2; }
+  #detail .title { font: 600 16px/1.3 Georgia, serif; margin: 4px 0 6px; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  .lead { font-weight: 600; font-size: 12.5px; color: var(--muted); }
+  .tag { display: inline-block; font-size: 11.5px; border-radius: 4px; padding: 0 6px; margin-right: 4px; border: 1px solid var(--line); background: #fff; }
+  .legend { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .hint { position: absolute; left: 14px; bottom: 10px; font-size: 12px; color: var(--muted); background: rgba(250, 247, 240, .85); padding: 4px 8px; border-radius: 6px; }
+  svg text { pointer-events: none; }
+  .node { cursor: pointer; }
+  .dim { opacity: .12; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; height: auto; } #mapwrap { height: 70vh; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="h1">Product map<small id="sub"></small></h1>
+  <input id="search" type="search" placeholder="Search records" aria-label="Search records">
+  <div class="chips" id="chips"></div>
+</header>
+<main>
+  <div id="mapwrap">
+    <svg id="svg" role="img" aria-label="Product map: records grouped in six layers, with their links"></svg>
+    <div class="hint">Click a record to see what it rests on. Click a layer to focus it. A dashed outline is still Proposed.</div>
+  </div>
+  <aside>
+    <div id="detail"></div>
+    <h2>What this map says</h2>
+    <div id="says"></div>
+    <h2>How to read it</h2>
+    <div class="legend">
+      <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="#888"/></svg>Accepted</span>
+      <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="#fff" stroke="#888" stroke-width="1.6" stroke-dasharray="2.2 1.6"/></svg>Proposed</span>
+      <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="#cfc8b8"/></svg>Rejected or replaced</span>
+      <span><svg width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" fill="#3d6b35"/></svg>Code that names a record</span>
+      <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#a39a88" stroke-width="1.4" stroke-dasharray="2 2.5"/></svg>Not recorded yet</span>
+      <span><svg width="22" height="14" aria-hidden="true"><line x1="1" y1="7" x2="21" y2="7" stroke="#8a8172" stroke-width="1.3"/></svg>Typed link</span>
+      <span><svg width="22" height="14" aria-hidden="true"><line x1="1" y1="7" x2="21" y2="7" stroke="#b9b09f" stroke-width="1" stroke-dasharray="2 3"/></svg>Mention</span>
+    </div>
+    <p class="meta">Size shows how many typed links a record has. Generated from the project's Markdown records: edit those, not this page, then run the map again. It gives no score and no verdict.</p>
+  </aside>
+</main>
+<script>
+"use strict";
+const DATA = /*DATA*/null;
+const NS = "http://www.w3.org/2000/svg";
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const h = (tag, text, parent, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
+const text = (parent, words) => parent.appendChild(document.createTextNode(words));
+
+const S = DATA.summary, layers = DATA.layers, byKey = Object.fromEntries(layers.map((l) => [l.key, l]));
+const nodes = DATA.nodes.map((n) => ({ ...n }));
+S.missing.forEach((m) => nodes.push({ id: "ghost:" + m.layer + ":" + m.label, title: m.label, type: "ghost", layer: m.layer,
+  status: "ghost", active: false, rests: 0, label: m.label + "?", verb: m.verb }));
+const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+const links = DATA.links.filter((l) => byId[l.source] && byId[l.target]);
+
+$("h1").firstChild.textContent = DATA.title + " · product map";
+$("sub").textContent = `${S.records} records · ${S.links} links · ${S.code_units} code units · ${S.proposed.length} waiting for a yes`;
+document.title = DATA.title + " · product map";
+
+// ---------- layout: a seeded force simulation, each layer pulled to its own neighbourhood ----------
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const W = 1000, H = 720, cx = W / 2, cy = H / 2;
+const anchor = {};
+layers.forEach((l, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / layers.length; anchor[l.key] = { x: cx + Math.cos(a) * 340, y: cy + Math.sin(a) * 260 }; });
+nodes.forEach((n) => { const a = anchor[n.layer]; n.x = a.x + (rnd() - 0.5) * 120; n.y = a.y + (rnd() - 0.5) * 120; n.vx = 0; n.vy = 0;
+  n.r = n.type === "code" ? 4.5 : n.type === "ghost" ? 7 : 5.5 + Math.sqrt(n.links || 0) * 2.1; });
+const steps = nodes.length > 900 ? 120 : nodes.length > 350 ? 300 : 600;  // the pairwise pass grows with the square of the count
+for (let t = 0; t < steps; t++) {
+  const alpha = 1 - t / steps;
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i], b = nodes[j]; let dx = b.x - a.x, dy = b.y - a.y; const d2 = dx * dx + dy * dy || 0.01;
+    const min = a.r + b.r + 24; const f = (a.layer === b.layer ? 900 : 1500) / d2 + (d2 < min * min ? 0.6 : 0);
+    const d = Math.sqrt(d2); dx /= d; dy /= d; a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+  }
+  links.forEach((l) => { const a = byId[l.source], b = byId[l.target]; const dx = b.x - a.x, dy = b.y - a.y; const d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const same = a.layer === b.layer; const k = (d - (same ? 60 : 190)) * (same ? (l.typed ? 0.012 : 0.004) : (l.typed ? 0.004 : 0.001));
+    a.vx += dx / d * k; a.vy += dy / d * k; b.vx -= dx / d * k; b.vy -= dy / d * k; });
+  nodes.forEach((n) => { const a = anchor[n.layer]; const g = n.type === "ghost" ? 0.01 : 0.03; n.vx += (a.x - n.x) * g; n.vy += (a.y - n.y) * g;
+    n.x += Math.max(-12, Math.min(12, n.vx)) * alpha; n.y += Math.max(-12, Math.min(12, n.vy)) * alpha; n.vx *= 0.55; n.vy *= 0.55; });
+}
+const anchors = Object.values(anchor), pad = 70;
+const minX = Math.min(...nodes.map((n) => n.x), ...anchors.map((a) => a.x)) - pad, minY = Math.min(...nodes.map((n) => n.y), ...anchors.map((a) => a.y)) - pad;
+const maxX = Math.max(...nodes.map((n) => n.x), ...anchors.map((a) => a.x)) + pad, maxY = Math.max(...nodes.map((n) => n.y), ...anchors.map((a) => a.y)) + pad;
+const svg = $("svg"); svg.setAttribute("viewBox", `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+
+// ---------- draw ----------
+function hull(points) {  // monotone chain
+  if (points.length < 3) return points;
+  const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = []; for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  const up = []; for (const q of p.slice().reverse()) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+const gHull = el("g", {}, svg), gLinks = el("g", {}, svg), gNodes = el("g", {}, svg), gLabels = el("g", {}, svg);
+layers.forEach((l) => {
+  const members = nodes.filter((n) => n.layer === l.key), real = members.filter((n) => n.type !== "ghost"), a = anchor[l.key];
+  const g = el("g", {}, gHull);
+  if (real.length) {
+    const pts = hull(members.map((n) => [n.x, n.y])); const d = "M" + pts.map((p) => p.join(",")).join("L") + "Z";
+    el("path", { d, fill: l.color, stroke: l.color, "stroke-width": 58, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0.09 }, g);
+  } else {
+    el("circle", { cx: a.x, cy: a.y, r: 46, fill: "none", stroke: l.color, "stroke-width": 1.5, "stroke-dasharray": "5 5", opacity: 0.7 }, g);
+  }
+  const top = (members.length ? Math.min(...members.map((n) => n.y)) : a.y) - 40;
+  const mid = members.length ? members.reduce((s, n) => s + n.x, 0) / members.length : a.x;
+  el("text", { x: mid, y: top, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: l.color, "font-family": "Georgia, serif" }, g)
+    .textContent = `${l.name} · ${S.layers[l.key] || 0}`;
+});
+links.forEach((l) => {
+  const a = byId[l.source], b = byId[l.target];
+  l.e = el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: l.typed ? "#8a8172" : "#b9b09f", "stroke-width": l.typed ? 1.2 : 0.9,
+    "stroke-dasharray": l.typed ? "" : "2 3", opacity: l.typed ? 0.55 : 0.5 }, gLinks);
+});
+nodes.forEach((n) => {
+  const color = byKey[n.layer].color; let e;
+  if (n.type === "ghost") e = el("circle", { cx: n.x, cy: n.y, r: n.r, fill: "none", stroke: "#a39a88", "stroke-width": 1.4, "stroke-dasharray": "2 2.5" }, gNodes);
+  else if (n.type === "code") e = el("rect", { x: n.x - n.r, y: n.y - n.r, width: n.r * 2, height: n.r * 2, fill: color, rx: 1.5 }, gNodes);
+  else if (!n.active) e = el("circle", { cx: n.x, cy: n.y, r: n.r * 0.8, fill: "#cfc8b8" }, gNodes);
+  else if (n.status === "proposed") e = el("circle", { cx: n.x, cy: n.y, r: n.r, fill: "#fff", stroke: color, "stroke-width": 2, "stroke-dasharray": "3 2" }, gNodes);
+  else e = el("circle", { cx: n.x, cy: n.y, r: n.r, fill: color, stroke: "#fff", "stroke-width": 1.2 }, gNodes);
+  if (n.type !== "ghost") { e.classList.add("node"); e.addEventListener("click", () => select(n.id)); }
+  el("title", {}, e).textContent = n.type === "ghost" ? `${n.label} Not recorded yet` : `${n.type === "code" ? n.file : n.id} · ${n.title}`;
+  const label = n.type === "code" ? "" : n.type === "ghost" ? n.label : n.id;
+  n.t = el("text", { x: n.x + n.r + 3, y: n.y + 3.5, "font-size": n.type === "ghost" ? 11 : 10.5, fill: n.type === "ghost" ? "#8f8676" : n.active ? "#3a352c" : "#aaa",
+    "font-style": n.type === "ghost" ? "italic" : "normal", "font-family": n.type === "ghost" ? "Georgia, serif" : "ui-monospace, Menlo, monospace" }, gLabels);
+  n.t.textContent = label; n.e = e;
+});
+
+// ---------- interaction ----------
+let focusLayer = null;
+function neighbours(id) { const s = new Set([id]); links.forEach((l) => { if (l.source === id) s.add(l.target); if (l.target === id) s.add(l.source); }); return s; }
+function paint(keep) {
+  nodes.forEach((n) => { const on = !keep || keep.has(n.id); n.e.classList.toggle("dim", !on); n.t.classList.toggle("dim", !on); });
+  links.forEach((l) => l.e.classList.toggle("dim", !!keep && !(keep.has(l.source) && keep.has(l.target))));
+}
+function idButton(id, parent) {
+  const n = byId[id]; const b = h("button", n && n.type === "code" ? n.title : id, parent, "idlink"); b.type = "button";
+  b.addEventListener("click", () => select(id)); return b;
+}
+function select(id) {
+  focusLayer = null; const n = byId[id]; const d = $("detail"); d.replaceChildren();
+  h("h2", byKey[n.layer].name, d); const meta = h("div", null, d, "meta");
+  h("span", n.type, meta, "tag"); if (n.status && n.status !== "code") h("span", n.status, meta, "tag");
+  if (n.confidence != null) h("span", `states ${n.confidence}/5`, meta, "tag");
+  if (n.earned != null) h("span", `earns ${n.earned}/5`, meta, "tag");
+  h("div", n.type === "code" ? n.title : `${n.id} · ${n.title}`, d, "title");
+  if (n.behind) h("div", n.behind, d, "meta");
+  if (n.rests) h("div", `${n.rests} ${n.rests === 1 ? "record rests" : "records rest"} on it, directly or through others`, d, "meta");
+  if (n.next) { const p = h("div", null, d, "meta"); p.style.marginTop = "6px"; h("b", "Next: ", p); text(p, n.next); }
+  const out = links.filter((l) => l.source === id), inc = links.filter((l) => l.target === id);
+  if (out.length) { h("h2", "It points to", d); const ul = h("ul", null, d); out.forEach((l) => { const li = h("li", null, ul); text(li, l.predicate + " "); idButton(l.target, li); }); }
+  if (inc.length) { h("h2", "Pointed to by", d); const ul = h("ul", null, d); inc.forEach((l) => { const li = h("li", null, ul); idButton(l.source, li); text(li, " " + l.predicate); }); }
+  h("div", `${n.file}:${n.line}`, d, "meta").style.marginTop = "8px";
+  paint(neighbours(id));
+}
+svg.addEventListener("click", (ev) => { if (ev.target === svg) { $("detail").replaceChildren(); paint(null); } });
+$("search").addEventListener("input", (ev) => { const q = ev.target.value.trim().toLowerCase(); if (!q) { paint(null); return; }
+  paint(new Set(nodes.filter((n) => n.type !== "ghost" && (n.id + " " + n.title + " " + (n.file || "")).toLowerCase().includes(q)).map((n) => n.id))); });
+const chips = layers.map((l) => {
+  const count = S.layers[l.key] || 0; const c = h("button", null, $("chips"), "chip" + (count ? "" : " empty")); c.type = "button";
+  const dot = h("i", null, c); dot.style.background = count ? l.color : "transparent"; dot.style.border = `1.5px solid ${l.color}`;
+  text(c, l.name + " "); h("b", String(count), c);
+  c.addEventListener("click", () => { focusLayer = focusLayer === l.key ? null : l.key;
+    chips.forEach((x, i) => x.classList.toggle("off", !!focusLayer && layers[i].key !== focusLayer));
+    paint(focusLayer ? new Set(nodes.filter((n) => n.layer === focusLayer).map((n) => n.id)) : null); });
+  return c;
+});
+
+// ---------- what this map says ----------
+const says = $("says");
+function section(title, items) { if (!items.length) return; h("div", title, says, "lead"); const ul = h("ul", null, says); items.forEach((fill) => fill(h("li", null, ul))); }
+const what = (n) => n.confidence != null ? `states ${n.confidence}/5` + (n.earned != null ? `, earns ${n.earned}/5` : "") : (n.behind || n.type);
+if (!S.records) h("p", "No records yet, so the map shows only what is not recorded. Explore writes the first ones.", says, "meta");
+section("The centre of the map", S.hubs.map((id) => (li) => { idButton(id, li); text(li, ` ${byId[id].title}: ${byId[id].links} links`); }));
+section("Weakest points carrying work", [...S.weak_claims, ...S.thin_choices].map((id) => (li) => {
+  idButton(id, li); text(li, ` ${what(byId[id])}; ${byId[id].rests} ${byId[id].rests === 1 ? "rests" : "rest"} on it`); }));
+section("Plan against code", !S.plan_started ? [] : [
+  ...(S.no_code_yet ? [(li) => text(li, "No code names a record yet.")] : []),
+  ...S.features_without_code.map((id) => (li) => { text(li, "No code implements "); idButton(id, li); }),
+  ...(S.no_tests_yet ? [(li) => text(li, "No test verifies a feature or journey yet.")] : []),
+  ...S.untested.map((id) => (li) => { text(li, "No test verifies "); idButton(id, li); }),
+  ...S.code_names_unknown.map((u) => (li) => text(li, `${u.file} line ${u.line} names ${u.id}, which no record holds`)),
+]);
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+section(`The graph check: ${plural(S.errors, "error")}, ${plural(S.warnings, "warning")}`, S.findings.map((f) => (li) => {
+  if (byId[f.id]) idButton(f.id, li); else text(li, f.id); text(li, ` ${f.message}`); }));
+section("Not recorded yet", S.missing.map((m) => (li) => text(li, `${byKey[m.layer].name}: ${m.label}` +
+  (m.verb ? ` (${m.verb[0].toUpperCase() + m.verb.slice(1)} writes it)` : " (no record type in this release)"))));
+</script>
+</body>
+</html>

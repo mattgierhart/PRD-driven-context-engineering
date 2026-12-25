@@ -85,7 +85,7 @@ A tool that pays off per site is priced per site, not per person.
 - **Undercut** when we are simpler and still earn. **Match** when we win on something else. **Premium** only for a
   difference they can check.
 - **One plan is enough** until two groups want different things. Then about ×1, ×2, ×4†. More use moves people up, not
-  a locked feature. A top plan only if we can support it.
+  a locked feature.
 - **A year** at ten months' price†. **First customers** at eight†, a named number of them: it proves only that price.
 - **A free plan** only if it brings in others, lets people reach the value alone, teaches a new idea, or fills the
   product with data. Its limit is one they reach by succeeding; ask at 80%† of it. Never if it needs support, or is
@@ -109,11 +109,13 @@ yes, and count who takes it. Asked for a sales forecast? None until people have 
 
 - **One Rule, Kind Pricing:** the price, per what, for whom. Then the lines people forget, each with this project's
   reason: **Floor**, **Discounts**, **Raising it**, **If a competitor cuts** (the floor wins), **Free plan** or none.
-- **`### Competitors`:** the table for three customers, each price with its record, or its page and the copy's date.
+- **`### Competitors`:** the table for three customers: list prices, each with its record, or its page and the
+  copy's date.
 - **Links:** `derived-from →` the Product Type rule, `designed-for →` the Target rule, `informed-by →` the prices, who
   paid, and the claim it tests. A new price `supersedes →` the old ([targeting](targeting.md), section 7).
 - **Review Trigger:** the test, with its count, or a competitor's move. Read theirs each quarter.
-- **When you ask,** the script's number covers the linked records. Say "nobody has paid this price" beside it.
+- **When you ask,** say "the linked records score X/5, and nobody has paid this price", no more. Read out the five
+  lines: they are promises. Name any record the market pages contradict.
 - **Hand Shape** what each plan includes, and the count that proves it.
 
 ## 8. Worked example
@@ -132,12 +134,12 @@ Fictional.
 
 ### Statement
 
-An opening price: nobody has paid it. Flat, as BR-001 says. A second site is not a second bill.
+An opening price: nobody has paid it. Flat, as BR-001 says.
 
 - **Floor:** not set
 - **Discounts:** none for the ten pilots: a cheaper pilot would not test $80
 - **Raising it:** three-screen shops feel it first, so they hear 60 days ahead (suggested)
-- **If a competitor cuts:** Chainboard at $100 is still dearer, so we hold
+- **If a competitor cuts:** we hold while Chainboard costs $100 or more; below that, decide again
 - **Free plan:** none. One-screen shops have free slides already (CFD-009)
 
 Still missing: our cost per venue, one owner who paid.

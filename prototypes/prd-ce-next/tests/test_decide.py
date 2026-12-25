@@ -430,9 +430,6 @@ def test_only_money_settles_a_price():
     text = flat(section("pricing", 6))
     assert "**Only the first two settle a price,** and one payer is one payer: give the count." in text
     assert 'Never ask "Would you pay $X?"' in text and "Asked for a sales forecast? None until people have paid" in text
-    for name, words in (("pricing", 'Say "nobody has paid this price" beside it.'), ("pivot", "Say how many have paid beside it.")):
-        told = flat(section(name, 7 if name == "pricing" else 6))
-        assert "the script's number covers the linked records. " + words in told, name
 
 
 @pytest.mark.parametrize("name, number, places", [
@@ -522,7 +519,7 @@ def test_every_pattern_leads_to_the_rule_it_should():
     assert "Change only that" in text
     write, weigh = flat(section("pivot", 6)), flat(section("pivot", 5))
     assert "Ask each no why: a missed count alone cannot say what is wrong." in write
-    assert "If they passed it over before, say so." in weigh and "what those who already pay would pay now" in weigh
+    assert "Prefer the option that keeps the most" in weigh and "what moving those who already pay costs" in weigh
 
 
 def test_the_pivot_example_uses_the_prices_on_file():
@@ -546,6 +543,18 @@ def test_what_a_live_market_taught():
     assert "for the two likeliest options and the person's own idea" in again
     assert "Does it sell this itself? Do its terms let us?" in again
     assert "how many payers it takes to earn what we earn today" in flat(section("pivot", 5))
+
+
+def test_what_the_founder_must_hear():
+    """Round 8: records were right, and three of five replies left out that the stop line was hit."""
+    told = flat(section("pivot", 6))
+    for words in ("the stop line in its own words, that it was hit, and how many paid", "Any other rule whose trigger has passed",
+                  "What moving those who already pay costs", "That they passed this option over before",
+                  "The next step for each reason a no may give"):
+        assert words in told, words
+    told = flat(section("pricing", 7))
+    assert '"the linked records score X/5, and nobody has paid this price"' in told
+    assert "Read out the five lines: they are promises. Name any record the market pages contradict." in told
 
 
 def test_a_stop_reaches_the_epics_that_are_open(story):
@@ -904,6 +913,8 @@ def test_command_graders_read_the_command_and_not_its_description():
     for case in ("decide-accept-on-their-word", "decide-target-rule", "decide-change-target"):
         assert seen(case, "ran-check", "python3 /x/sot_graph.py check BR-001")
         assert seen(case, "ran-check", 'S="/x/sot_graph.py"\npython3 "$S" --repo . check')
+        assert seen(case, "ran-check", 'for a in check "related BR-004" "delta"; do python3 /x/sot_graph.py $=a; done')
+        assert not seen(case, "ran-check", 'for a in orient "related BR-004"; do python3 /x/sot_graph.py $=a; done')
         assert not seen(case, "ran-check", "python3 /x/sot_graph.py orient --for decide")
         assert not seen(case, "ran-check", "python3 /x/sot_graph.py orient && git checkout -b x")
     for command in ("related BR-002", 'related "BR-002"', "related --limit 20 BR-002"):

@@ -1,8 +1,7 @@
 # Playbook: pivot
 
 Choose between carrying on, changing one part of the plan, and stopping. Run it when a Kill Threshold was hit, the
-evidence under a rule has turned, or they want to change direction. A pivot changes one part and keeps what has held
-up.
+evidence under a rule has turned, or they want to change direction.
 
 Numbers marked † are uncalibrated working numbers with no source. Never quote one as a benchmark.
 
@@ -22,7 +21,7 @@ Run `related` on the Reading, the claim it contradicts, and each rule that rests
 
 ## 2. Questions, in order
 
-1. **"What did we say we would do at this number?"** Read it back word for word.
+1. **"What did we say we would do at this number?"** Quote it.
 2. **"Who did say yes? What do they share that the others lack?"**
 3. **"What did the others do instead, and what do they pay for it?"**
 4. **"Which one belief is now wrong: who it is for, what hurts, what we built, the price, what we say, or how we reach
@@ -73,7 +72,6 @@ rest. Say what each answer changes in that option's line under `### Options`. Th
 
 - **People who pay a competitor and complain** are the strongest sign there is. Where nobody pays or works around it
   is the weakest: look for who tried it and closed.
-- **A complaint that repeats about one competitor,** from people we can call, beats a bigger market we cannot.
 - **People switch when what annoys them today and what draws them to the new outweigh worry and habit** (the four
   forces). Name what stopped ours. For worry, show proof. For habit, wait for the day the old way fails. If nothing
   annoys or draws them, it is the wrong product.
@@ -84,8 +82,8 @@ rest. Say what each answer changes in that option's line under `### Options`. Th
 - **Carry on** when it broke, too few tried it, or one named thing has changed since. Same number, new date. Their
   call, but say which time this is.
 - **Change one part** when some people did say yes, or something held. Prefer the option that keeps the most, has
-  proof on file, and can be tested soonest. If they passed it over before, say so. A new price? Say what those who
-  already pay would pay now, and how many payers it takes to earn what we earn today.
+  proof on file, and can be tested soonest. A new price? Work out what moving those who already
+  pay costs, and how many payers it takes to earn what we earn today.
 - **Stop** when a full push found nobody, when they go back to what they had, when it takes more from the main product
   than it brings, or when no option has proof or money to get it. Stop while there is still money to do it well: give
   notice, hand people their data, pay what is owed. Say what it taught.
@@ -105,7 +103,9 @@ rest. Say what each answer changes in that option's line under `### Options`. Th
   alone cannot say what is wrong.
 - **Leave the Reading as it is.** The line was hit, whatever you choose. `check` stops warning about it once a rule
   that names it is accepted. Other rules on the same claim warn until they are signed again.
-- **When you ask,** the script's number covers the linked records. Say how many have paid beside it.
+- **Tell them:** the stop line in its own words, that it was hit, and how many paid. Any other rule whose
+  trigger has passed. What moving those who already pay costs. That they passed this option over before, if they did.
+  The next step for each reason a no may give: the price again, another cause, no need.
 - **Hand over:** the claim about the new people to Explore, the new metric to Shape. Build waits for both.
 
 ## 7. Worked example

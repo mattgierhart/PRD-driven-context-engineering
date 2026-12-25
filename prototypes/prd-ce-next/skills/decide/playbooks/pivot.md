@@ -103,8 +103,8 @@ what each answer changes in that option's line under `### Options`. The prices g
   Ask each no why: a missed count alone cannot say what is wrong.
 - **Leave the Reading as it is.** The line was hit, whatever you choose. `check` stops warning about it once a rule
   that names it is accepted. Other rules on the same claim warn until they are signed again.
-- **Tell them:** the stop line in its own words, that it was hit, and how many paid. Any other rule whose trigger has
-  passed. What moving those who already pay costs, even if the test fails. Whether they passed this over before. If
+- **Open the reply with** the stop line, quoted, that it was hit, and how many paid. Then any other rule whose trigger
+  has passed. What moving those who already pay costs, even if the test fails. Whether they passed this over before. If
   the test fails, a next step per reason: the price again, another cause, no need.
 - **Hand over:** the claim about the new people to Explore, the new metric to Shape. Build waits for both.
 

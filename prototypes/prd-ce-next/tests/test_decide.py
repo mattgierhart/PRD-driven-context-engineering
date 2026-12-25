@@ -552,7 +552,7 @@ def test_what_a_live_market_taught():
 def test_what_the_founder_must_hear():
     """Round 8: records were right, and three of five replies left out that the stop line was hit."""
     told = flat(section("pivot", 6))
-    for words in ("the stop line in its own words, that it was hit, and how many paid", "Any other rule whose trigger has passed",
+    for words in ("**Open the reply with** the stop line, quoted, that it was hit, and how many paid.", "Then any other rule whose trigger has passed",
                   "What moving those who already pay costs, even if the test fails", "Whether they passed this over before",
                   "If the test fails, a next step per reason: the price again, another cause, no need."):
         assert words in told, words

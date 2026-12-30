@@ -1692,11 +1692,13 @@ def test_plugin_payload_is_complete_and_runnable(plugin_repo: Path) -> None:
         elif source.is_dir():
             expected_scripts.update(
                 path.relative_to(REPO_ROOT / "scripts")
-                for path in source.rglob("*") if path.is_file()
+                for path in source.rglob("*")
+                if path.is_file() and "__pycache__" not in path.parts
             )
     actual_scripts = {
         path.relative_to(PLUGIN_ROOT / "scripts")
-        for path in (PLUGIN_ROOT / "scripts").rglob("*") if path.is_file()
+        for path in (PLUGIN_ROOT / "scripts").rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
     }
     assert actual_scripts == expected_scripts
     assert "epic-01-readiness-inputs" not in (
@@ -1775,6 +1777,31 @@ def test_plugin_generated_runtime_dependencies_are_closed() -> None:
         assert (PLUGIN_ROOT / "rules" / canonical.name).read_text() == expected
 
 
+def test_plugin_meets_directory_submission_rules() -> None:
+    """The Claude plugin directory reads these from the plugin folder itself."""
+    manifest = json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text())
+    version = (REPO_ROOT / ".claude" / "VERSION").read_text().strip()
+    assert manifest["version"] == version
+    assert "hooks" not in manifest, "hooks/hooks.json loads by itself; do not list it again"
+
+    readme = (PLUGIN_ROOT / "README.md").read_text()
+    assert len(readme.split()) >= 40
+    registered = set(re.findall(
+        r"/hooks/([\w-]+\.sh)", (PLUGIN_ROOT / "hooks" / "hooks.json").read_text()
+    ))
+    assert registered
+    assert not {name for name in registered if f"`{name}`" not in readme}, "undocumented hook"
+    skills = len(list((PLUGIN_ROOT / "skills").glob("*/SKILL.md")))
+    assert f"| {skills} skills |" in readme
+    assert f"| {len(registered)} hooks |" in readme
+
+    icon = (PLUGIN_ROOT / ".claude-plugin" / "icon.png").read_bytes()
+    assert icon.startswith(b"\x89PNG\r\n\x1a\n")
+    width, height = (int.from_bytes(icon[i:i + 4], "big") for i in (16, 20))
+    assert width == height and 512 <= width <= 2048
+    assert len(icon) < 2 * 1024 * 1024
+
+
 def test_packager_refuses_preexisting_custom_output(tmp_path: Path) -> None:
     output = tmp_path / "existing-output"
     sentinel = output / "skills" / "consumer-owned.txt"
@@ -1822,6 +1849,7 @@ def test_packager_supports_new_isolated_output(tmp_path: Path) -> None:
         "--output", str(output),
     ])
     assert result.returncode == 0, result.stdout + result.stderr
+    assert (output / "README.md").read_bytes() == (PLUGIN_ROOT / "README.md").read_bytes()
     assert (output / "hooks" / "hooks.json").is_file()
     assert (output / "scripts" / "readiness.py").is_file()
     assert (output / "scripts" / "prd-ce-init.sh").is_file()

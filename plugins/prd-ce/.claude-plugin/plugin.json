@@ -15,6 +15,5 @@
     "sot",
     "claude-code",
     "spec-driven-development"
-  ],
-  "hooks": "./hooks/hooks.json"
+  ]
 }

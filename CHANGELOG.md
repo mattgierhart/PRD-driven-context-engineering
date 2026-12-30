@@ -6,6 +6,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Template version
 
 ---
 
+## [Unreleased]
+
+### Added
+- `plugins/prd-ce/README.md`: what the plugin contains and what each of its six hooks does, including the two that act on their own (`traceability-gate.sh` asks before a source write, `subagent-memory-save.sh` stages one memory file).
+- Plugin icon (`plugins/prd-ce/.claude-plugin/icon.png`) and its generator, `docs/assets/social/make_icon.py`.
+- A distribution test that holds the plugin to the Claude plugin directory's submission rules.
+
+### Changed
+- `plugin.json` no longer lists `hooks/hooks.json`, which Claude Code loads by itself.
+
+### Fixed
+- The packager, the sync check and the distribution tests now skip git-ignored `__pycache__` folders. Leftovers from earlier runs had made the sync check and two tests fail.
+
+---
+
 ## [3.3.0] — 2026-08-08
 
 Everything that landed on the template between the 3.2.0 tag and the Wave 0B authority/seed split

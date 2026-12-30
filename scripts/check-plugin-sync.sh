@@ -37,7 +37,7 @@ def files(root: Path) -> dict[Path, bytes]:
     return {
         path.relative_to(root): path.read_bytes()
         for path in root.rglob("*")
-        if path.is_file()
+        if path.is_file() and "__pycache__" not in path.parts  # git-ignored, never shipped
     }
 
 raise SystemExit(0 if files(generated) == files(payload) else 1)

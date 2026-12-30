@@ -90,6 +90,8 @@ fi
 if [ ! -f "$OUT/.claude-plugin/plugin.json" ]; then
   mkdir -p "$OUT/.claude-plugin"
   cp -R "$DEFAULT_OUT/.claude-plugin/." "$OUT/.claude-plugin/"
+  # README.md is authored next to the manifest, not generated.
+  [ ! -f "$DEFAULT_OUT/README.md" ] || cp "$DEFAULT_OUT/README.md" "$OUT/README.md"
 fi
 
 # Packaging replaces several generated directories. Serialize invocations so a sync check and a
@@ -112,7 +114,7 @@ trap 'exit 143' TERM
 
 say "▶ Packaging prd-ce plugin from .claude/ → $OUT"
 
-# Clean only the generated payload; preserve authored .claude-plugin/
+# Clean only the generated payload; preserve authored .claude-plugin/ and README.md
 for d in skills rules agents hooks scripts templates; do rm -rf "${OUT:?}/$d"; done
 mkdir -p "$OUT/skills" "$OUT/rules" "$OUT/agents" "$OUT/hooks" "$OUT/scripts" "$OUT/templates"
 
@@ -204,7 +206,9 @@ for item in framework:
     source = src_root / item
     target = out_root / Path(item).relative_to("scripts")
     if source.is_dir():
-        shutil.copytree(source, target, dirs_exist_ok=True)
+        shutil.copytree(
+            source, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__")
+        )
     elif source.is_file():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
